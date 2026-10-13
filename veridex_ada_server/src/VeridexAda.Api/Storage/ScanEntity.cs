@@ -1,0 +1,14 @@
+using VeridexAda.Api.Contracts;
+
+namespace VeridexAda.Api.Storage;
+
+public class ScanEntity
+{
+    public required string Id { get; init; }
+    public required string Url { get; init; }
+    public required string Status { get; set; }
+    public required DateTime CreatedAt { get; init; }
+    public DateTime? CompletedAt { get; set; }
+    public ScanResult? Result { get; set; }
+    public string? Error { get; set; }
+}

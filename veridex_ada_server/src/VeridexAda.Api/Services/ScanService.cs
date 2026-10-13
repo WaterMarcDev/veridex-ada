@@ -1,0 +1,127 @@
+using VeridexAda.Api.Contracts;
+using VeridexAda.Api.Scanning;
+using VeridexAda.Api.Storage;
+
+namespace VeridexAda.Api.Services;
+
+public class ScanService
+{
+    private readonly IScanRepository _repository;
+    private readonly AccessibilityScanner _scanner;
+    private readonly ILogger<ScanService> _logger;
+
+    public ScanService(
+        IScanRepository repository,
+        AccessibilityScanner scanner,
+        ILogger<ScanService> logger)
+    {
+        _repository = repository;
+        _scanner = scanner;
+        _logger = logger;
+    }
+
+    public async Task<ScanResponse> CreateScanAsync(string url, CancellationToken cancellationToken = default)
+    {
+        var scanId = Guid.NewGuid().ToString();
+        
+        var entity = new ScanEntity
+        {
+            Id = scanId,
+            Url = url,
+            Status = "pending",
+            CreatedAt = DateTime.UtcNow
+        };
+
+        await _repository.CreateAsync(entity);
+
+        // Start scan in background
+        _ = Task.Run(async () => await ExecuteScanAsync(scanId, url), cancellationToken);
+
+        return MapToResponse(entity);
+    }
+
+    private async Task ExecuteScanAsync(string scanId, string url)
+    {
+        try
+        {
+            _logger.LogInformation("Starting scan {ScanId} for URL: {Url}", scanId, url);
+
+            var entity = await _repository.GetByIdAsync(scanId);
+            if (entity == null)
+            {
+                _logger.LogWarning("Scan {ScanId} not found", scanId);
+                return;
+            }
+
+            entity.Status = "scanning";
+            await _repository.UpdateAsync(entity);
+
+            var result = await _scanner.ScanUrlAsync(url);
+
+            entity.Status = "completed";
+            entity.CompletedAt = DateTime.UtcNow;
+            entity.Result = result;
+            entity.Error = null;
+
+            await _repository.UpdateAsync(entity);
+
+            _logger.LogInformation("Completed scan {ScanId} with score {Score}", scanId, result.Score);
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "Error scanning {ScanId}", scanId);
+
+            var entity = await _repository.GetByIdAsync(scanId);
+            if (entity != null)
+            {
+                entity.Status = "failed";
+                entity.CompletedAt = DateTime.UtcNow;
+                entity.Error = ex.Message;
+                await _repository.UpdateAsync(entity);
+            }
+        }
+    }
+
+    public async Task<ScanResponse?> GetScanAsync(string id)
+    {
+        var entity = await _repository.GetByIdAsync(id);
+        return entity != null ? MapToResponse(entity) : null;
+    }
+
+    public async Task<List<ScanResponse>> GetAllScansAsync(int limit = 100)
+    {
+        var entities = await _repository.GetAllAsync(limit);
+        return entities.Select(MapToResponse).ToList();
+    }
+
+    public async Task<bool> DeleteScanAsync(string id)
+    {
+        var entity = await _repository.GetByIdAsync(id);
+        if (entity == null)
+        {
+            return false;
+        }
+
+        await _repository.DeleteAsync(id);
+        return true;
+    }
+
+    public async Task DeleteAllScansAsync()
+    {
+        await _repository.DeleteAllAsync();
+    }
+
+    private ScanResponse MapToResponse(ScanEntity entity)
+    {
+        return new ScanResponse
+        {
+            Id = entity.Id,
+            Status = entity.Status,
+            Url = entity.Url,
+            CreatedAt = entity.CreatedAt,
+            CompletedAt = entity.CompletedAt,
+            Result = entity.Result,
+            Error = entity.Error
+        };
+    }
+}

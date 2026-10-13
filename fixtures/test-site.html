@@ -1,0 +1,155 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Test Site - Accessibility Violations</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            max-width: 800px;
+            margin: 50px auto;
+            padding: 20px;
+            line-height: 1.6;
+        }
+        .header {
+            background: #333;
+            color: white;
+            padding: 20px;
+            margin-bottom: 30px;
+        }
+        .content {
+            background: #f4f4f4;
+            padding: 20px;
+            margin-bottom: 20px;
+        }
+        .form-section {
+            background: white;
+            padding: 20px;
+            border: 1px solid #ddd;
+        }
+        input, button {
+            margin: 10px 0;
+            padding: 10px;
+        }
+        .low-contrast {
+            color: #999;
+            background: #eee;
+        }
+    </style>
+</head>
+<body>
+    <!-- VIOLATION: Missing h1, wrong heading order -->
+    <div class="header">
+        <h3>Test Website</h3>
+        <p>This page contains intentional accessibility violations for testing</p>
+    </div>
+
+    <!-- VIOLATION: Image without alt text -->
+    <div class="content">
+        <h2>Section 1: Images</h2>
+        <img src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='100'%3E%3Crect fill='%23007bff' width='200' height='100'/%3E%3Ctext x='50%25' y='50%25' text-anchor='middle' dy='.3em' fill='white'%3EPlaceholder%3C/text%3E%3C/svg%3E" width="200" height="100">
+        <p>Image above is missing alt text</p>
+    </div>
+
+    <!-- VIOLATION: Form without labels -->
+    <div class="form-section">
+        <h2>Section 2: Form</h2>
+        <form>
+            <!-- Missing label -->
+            <input type="text" placeholder="Enter your name">
+            
+            <!-- Missing label -->
+            <input type="email" placeholder="Enter your email">
+            
+            <!-- VIOLATION: Button without accessible text -->
+            <button type="submit" aria-label=""></button>
+            
+            <!-- VIOLATION: Input without label association -->
+            <div>
+                <label>Phone Number</label>
+                <input type="tel" placeholder="555-1234">
+            </div>
+        </form>
+    </div>
+
+    <!-- VIOLATION: Low contrast text -->
+    <div class="content low-contrast">
+        <h2>Section 3: Color Contrast</h2>
+        <p>This text has insufficient color contrast and may be hard to read for users with low vision.</p>
+    </div>
+
+    <!-- VIOLATION: Links without descriptive text -->
+    <div class="content">
+        <h2>Section 4: Links</h2>
+        <p>
+            <a href="#">Click here</a> for more information.
+            Learn <a href="#">more</a> about accessibility.
+        </p>
+    </div>
+
+    <!-- VIOLATION: Empty button -->
+    <div class="content">
+        <h2>Section 5: Interactive Elements</h2>
+        <button></button>
+        
+        <!-- VIOLATION: Div used as button without proper attributes -->
+        <div onclick="alert('clicked')" style="cursor: pointer; padding: 10px; background: blue; color: white; display: inline-block;">
+            Not a real button
+        </div>
+    </div>
+
+    <!-- VIOLATION: Table without proper headers -->
+    <div class="content">
+        <h2>Section 6: Tables</h2>
+        <table border="1" cellpadding="10">
+            <tr>
+                <td>Name</td>
+                <td>Email</td>
+                <td>Phone</td>
+            </tr>
+            <tr>
+                <td>John Doe</td>
+                <td>john@example.com</td>
+                <td>555-1234</td>
+            </tr>
+            <tr>
+                <td>Jane Smith</td>
+                <td>jane@example.com</td>
+                <td>555-5678</td>
+            </tr>
+        </table>
+    </div>
+
+    <!-- VIOLATION: Duplicate IDs -->
+    <div class="content">
+        <h2>Section 7: Duplicate IDs</h2>
+        <div id="duplicate">First element</div>
+        <div id="duplicate">Second element with same ID</div>
+    </div>
+
+    <!-- VIOLATION: iframe without title -->
+    <div class="content">
+        <h2>Section 8: Embedded Content</h2>
+        <iframe src="about:blank" width="100%" height="200"></iframe>
+    </div>
+
+    <!-- VIOLATION: Empty heading -->
+    <div class="content">
+        <h2></h2>
+        <p>The heading above is empty</p>
+    </div>
+
+    <!-- VIOLATION: Missing language attribute on element with different language -->
+    <div class="content">
+        <h2>Section 9: Language</h2>
+        <p>Bonjour, comment allez-vous?</p>
+    </div>
+
+    <footer style="margin-top: 50px; padding: 20px; background: #333; color: white;">
+        <p>&copy; 2024 Test Site - Intentional Accessibility Violations</p>
+        <!-- VIOLATION: Footer links with no discernible text -->
+        <a href="#"><img src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='20' height='20'%3E%3Ccircle cx='10' cy='10' r='8' fill='white'/%3E%3C/svg%3E"></a>
+    </footer>
+</body>
+</html>

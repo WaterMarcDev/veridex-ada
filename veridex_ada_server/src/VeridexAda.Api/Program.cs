@@ -1,0 +1,87 @@
+using VeridexAda.Api.Configuration;
+using VeridexAda.Api.Scanning;
+using VeridexAda.Api.Services;
+using VeridexAda.Api.Storage;
+
+var builder = WebApplication.CreateBuilder(args);
+
+// Configuration
+var config = new VeridexConfiguration();
+builder.Configuration.Bind("Veridex", config);
+
+// Ensure data directory exists
+var dataDirectory = Path.IsPathRooted(config.DataDirectory) 
+    ? config.DataDirectory 
+    : Path.Combine(Directory.GetCurrentDirectory(), config.DataDirectory);
+
+if (!Directory.Exists(dataDirectory))
+{
+    Directory.CreateDirectory(dataDirectory);
+}
+
+// Add services to the container
+builder.Services.AddControllers();
+builder.Services.AddEndpointsApiExplorer();
+builder.Services.AddOpenApi();
+
+// Configure CORS
+if (config.Cors.Enabled)
+{
+    builder.Services.AddCors(options =>
+    {
+        options.AddDefaultPolicy(policy =>
+        {
+            if (config.Cors.AllowedOrigins.Contains("*"))
+            {
+                policy.AllowAnyOrigin()
+                      .AllowAnyMethod()
+                      .AllowAnyHeader();
+            }
+            else
+            {
+                policy.WithOrigins(config.Cors.AllowedOrigins.ToArray())
+                      .AllowAnyMethod()
+                      .AllowAnyHeader()
+                      .AllowCredentials();
+            }
+        });
+    });
+}
+
+// Register services
+builder.Services.AddSingleton<IScanRepository>(sp => new FileScanRepository(dataDirectory));
+builder.Services.AddSingleton<AccessibilityScanner>();
+builder.Services.AddScoped<ScanService>();
+
+var app = builder.Build();
+
+// Initialize scanner
+var scanner = app.Services.GetRequiredService<AccessibilityScanner>();
+await scanner.InitializeAsync();
+
+// Configure the HTTP request pipeline
+if (app.Environment.IsDevelopment())
+{
+    app.MapOpenApi();
+}
+
+if (config.Cors.Enabled)
+{
+    app.UseCors();
+}
+
+app.UseHttpsRedirection();
+app.UseAuthorization();
+app.MapControllers();
+
+// Serve static files from wwwroot for the widget
+var wwwrootPath = Path.Combine(Directory.GetCurrentDirectory(), "wwwroot");
+if (Directory.Exists(wwwrootPath))
+{
+    app.UseStaticFiles();
+}
+
+app.Run();
+
+// Make Program class accessible to tests
+public partial class Program { }

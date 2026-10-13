@@ -1,0 +1,215 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Widget Integration Test</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            max-width: 900px;
+            margin: 0 auto;
+            padding: 40px 20px;
+            line-height: 1.8;
+        }
+        header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 40px;
+            border-radius: 10px;
+            margin-bottom: 40px;
+            text-align: center;
+        }
+        .section {
+            background: #f8f9fa;
+            padding: 30px;
+            margin-bottom: 30px;
+            border-radius: 8px;
+            border-left: 4px solid #667eea;
+        }
+        h1 {
+            margin: 0 0 10px 0;
+            font-size: 2.5em;
+        }
+        h2 {
+            color: #667eea;
+            margin-top: 0;
+        }
+        .info-box {
+            background: #e3f2fd;
+            border: 1px solid #2196f3;
+            padding: 20px;
+            border-radius: 5px;
+            margin: 20px 0;
+        }
+        .success-box {
+            background: #e8f5e9;
+            border: 1px solid #4caf50;
+            padding: 20px;
+            border-radius: 5px;
+            margin: 20px 0;
+        }
+        code {
+            background: #f4f4f4;
+            padding: 2px 6px;
+            border-radius: 3px;
+            font-family: 'Courier New', monospace;
+        }
+        .checklist {
+            list-style: none;
+            padding: 0;
+        }
+        .checklist li {
+            padding: 10px;
+            margin: 10px 0;
+            background: white;
+            border-radius: 5px;
+            border-left: 3px solid #4caf50;
+        }
+        .checklist li:before {
+            content: "✓ ";
+            color: #4caf50;
+            font-weight: bold;
+            margin-right: 10px;
+        }
+        a {
+            color: #667eea;
+            text-decoration: none;
+            border-bottom: 2px solid #667eea;
+        }
+        a:hover {
+            color: #764ba2;
+            border-bottom-color: #764ba2;
+        }
+        footer {
+            text-align: center;
+            margin-top: 60px;
+            padding: 30px;
+            background: #2c3e50;
+            color: white;
+            border-radius: 10px;
+        }
+        .animation-demo {
+            width: 100px;
+            height: 100px;
+            background: #667eea;
+            margin: 20px auto;
+            border-radius: 10px;
+            animation: pulse 2s infinite;
+        }
+        @keyframes pulse {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.1); }
+        }
+    </style>
+</head>
+<body>
+    <header>
+        <h1>Veridex ADA Widget Test</h1>
+        <p>This page demonstrates the embeddable accessibility widget</p>
+    </header>
+
+    <div class="success-box">
+        <h2>✓ Widget Integration Successful</h2>
+        <p>If you can see the accessibility button in the corner of your screen, the widget is working correctly!</p>
+    </div>
+
+    <div class="section">
+        <h2>What to Test</h2>
+        <p>The Veridex ADA widget should appear as a floating button in the bottom-right corner (or the position you configured). Click it to access accessibility features.</p>
+        
+        <ul class="checklist">
+            <li>Verify the accessibility button appears on page load</li>
+            <li>Click the button to open the accessibility panel</li>
+            <li>Test each accessibility feature (text size, contrast, etc.)</li>
+            <li>Verify preferences persist after page reload</li>
+            <li>Check that the widget doesn't interfere with page layout</li>
+            <li>Test keyboard navigation (Tab to button, Enter to open)</li>
+        </ul>
+    </div>
+
+    <div class="section">
+        <h2>Available Features</h2>
+        <p>The widget provides the following accessibility enhancements:</p>
+        
+        <h3>1. Text Size Adjustment</h3>
+        <p>Increase or decrease text size across the entire page. Useful for users with low vision.</p>
+        
+        <h3>2. High Contrast Mode</h3>
+        <p>Apply enhanced color contrast for better visibility. This inverts colors and increases contrast ratios.</p>
+        
+        <h3>3. Grayscale Mode</h3>
+        <p>Convert the page to grayscale to reduce color distractions. Helpful for users with color vision deficiencies or cognitive differences.</p>
+        
+        <h3>4. Underline Links</h3>
+        <p>Add underlines to all links. Makes <a href="#">clickable links</a> more obvious without relying on color alone.</p>
+        
+        <h3>5. Readable Font</h3>
+        <p>Switch to a dyslexia-friendly font style with distinct character shapes.</p>
+        
+        <h3>6. Text Spacing</h3>
+        <p>Increase line height and letter spacing for improved readability.</p>
+        
+        <h3>7. Focus Indicators</h3>
+        <p>Add prominent focus outlines for keyboard navigation. Try tabbing through the page.</p>
+        
+        <h3>8. Reduce Motion</h3>
+        <p>Disable animations and transitions. Test this with the animated box below:</p>
+        <div class="animation-demo"></div>
+    </div>
+
+    <div class="section">
+        <h2>Testing Persistence</h2>
+        <p>The widget stores your preferences in localStorage. To test:</p>
+        <ol>
+            <li>Enable one or more accessibility features</li>
+            <li>Reload this page (Ctrl+R or Cmd+R)</li>
+            <li>Verify your preferences are automatically reapplied</li>
+            <li>Click "Reset All" to clear preferences</li>
+        </ol>
+    </div>
+
+    <div class="info-box">
+        <h2>Technical Details</h2>
+        <p><strong>Widget Technology:</strong> Vue 3 with Shadow DOM isolation</p>
+        <p><strong>Browser Compatibility:</strong> All modern browsers with JavaScript enabled</p>
+        <p><strong>Framework Dependency:</strong> None (works on any website)</p>
+        <p><strong>Storage:</strong> localStorage (fallback: session-only)</p>
+        <p><strong>Performance:</strong> Lightweight (~50KB gzipped)</p>
+    </div>
+
+    <div class="section">
+        <h2>Integration Code</h2>
+        <p>To add this widget to your website, include this script before the closing <code>&lt;/body&gt;</code> tag:</p>
+        <pre><code>&lt;script
+  src="http://localhost:5000/widget/veridex-ada.js"
+  data-api-base="http://localhost:5000"
+  data-position="bottom-right"
+  defer
+&gt;&lt;/script&gt;</code></pre>
+        <p><em>Note: Replace localhost URLs with your deployed domain in production.</em></p>
+    </div>
+
+    <div class="section">
+        <h2>Sample Content for Testing</h2>
+        <p>This is regular paragraph text. Test the text size feature to see it grow or shrink.</p>
+        <p>Here's another paragraph with <a href="#test">a link</a> to test the underline feature.</p>
+        <p style="font-size: 0.9em; color: #666;">This is smaller, lighter text that might benefit from contrast enhancement.</p>
+    </div>
+
+    <footer>
+        <p><strong>Veridex ADA Widget Test Page</strong></p>
+        <p>If the accessibility button is visible, integration is successful!</p>
+        <p style="margin-top: 20px; font-size: 0.9em;">This is a plain HTML page with no framework dependencies.</p>
+    </footer>
+
+    <!-- Veridex ADA Widget -->
+    <!-- Replace with your actual deployment URL -->
+    <script
+        src="http://localhost:5000/widget/veridex-ada.js"
+        data-api-base="http://localhost:5000"
+        data-position="bottom-right"
+        defer
+    ></script>
+</body>
+</html>

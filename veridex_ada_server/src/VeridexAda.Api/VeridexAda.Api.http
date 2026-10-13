@@ -1,0 +1,11 @@
+@VeridexAda.Api_HostAddress = http://localhost:5089
+
+GET {{VeridexAda.Api_HostAddress}}/openapi/v1.json
+Accept: application/json
+
+###
+
+GET {{VeridexAda.Api_HostAddress}}/weatherforecast/
+Accept: application/json
+
+###
