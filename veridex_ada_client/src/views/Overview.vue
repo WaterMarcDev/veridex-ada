@@ -1,56 +1,64 @@
 <template>
   <div class="overview">
     <div class="container">
-      <header class="header">
-        <h1 class="title">Accessibility Auditing Platform</h1>
-        <p class="subtitle">Scan websites for accessibility issues using real browser automation and axe-core</p>
-      </header>
+      <section class="hero-section">
+        <div class="eyebrow">ENTERPRISE ACCESSIBILITY</div>
+        <h1 class="hero-title">
+          <span class="title-white">Trusted Intelligence.</span>
+          <span class="title-orange">Accessibility Transformed.</span>
+        </h1>
+        <p class="hero-subtitle">
+          Modern technology for the future of digital accessibility. VeriDex ADA combines automated browser telemetry and WCAG heuristics to help teams modernize compliance, mitigate legal risk, and achieve accessible digital outcomes.
+        </p>
+
+        <div class="hero-actions">
+          <router-link to="/audit" class="btn btn-primary btn-lg">Start New Audit</router-link>
+          <router-link to="/install" class="btn btn-secondary btn-lg">Install Widget</router-link>
+        </div>
+      </section>
 
       <div class="stats-grid">
         <div class="stat-card">
           <div class="stat-value">{{ stats.totalScans }}</div>
-          <div class="stat-label">Total Scans</div>
+          <div class="stat-label">Total Audits Performed</div>
         </div>
         <div class="stat-card">
           <div class="stat-value">{{ stats.avgScore }}</div>
-          <div class="stat-label">Average Score</div>
+          <div class="stat-label">Average Compliance Score</div>
         </div>
         <div class="stat-card">
           <div class="stat-value">{{ stats.recentScans }}</div>
-          <div class="stat-label">Recent Scans</div>
+          <div class="stat-label">Scans in Last 24 Hours</div>
         </div>
       </div>
 
-      <div class="actions">
-        <router-link to="/audit" class="btn btn-primary">Start New Audit</router-link>
-        <router-link to="/install" class="btn btn-secondary">Install Widget</router-link>
-      </div>
-
-      <div class="features">
-        <h2 class="features-title">Features</h2>
+      <section class="features">
+        <div class="section-badge">PLATFORM CAPABILITIES</div>
+        <h2 class="features-title">Engineered for Enterprise Compliance</h2>
+        
         <div class="features-grid">
-          <div class="feature">
+          <div class="feature-card">
             <div class="feature-icon">🔍</div>
-            <h3 class="feature-title">Real Scanning</h3>
-            <p class="feature-text">Playwright browser automation with axe-core accessibility testing</p>
+            <h3 class="feature-title">Real Browser Telemetry</h3>
+            <p class="feature-text">Playwright headless Chromium automation with live axe-core accessibility engine evaluation.</p>
           </div>
-          <div class="feature">
+          <div class="feature-card">
             <div class="feature-icon">🛡️</div>
-            <h3 class="feature-title">Security First</h3>
-            <p class="feature-text">SSRF protection with private IP and localhost blocking</p>
+            <h3 class="feature-title">Security & SSRF Defense</h3>
+            <p class="feature-text">Strict URL validation, cloud metadata blocking, and private IPv4/IPv6 loopback filtration.</p>
           </div>
-          <div class="feature">
+          <div class="feature-card">
             <div class="feature-icon">📊</div>
-            <h3 class="feature-title">Detailed Reports</h3>
-            <p class="feature-text">Comprehensive violation reports with WCAG references</p>
+            <h3 class="feature-title">Impact-Weighted Scoring</h3>
+            <p class="feature-text">WCAG 2.1 Level A & AA reports with severity deductions, affected DOM selectors, and remediation links.</p>
           </div>
-          <div class="feature">
+          <div class="feature-card">
             <div class="feature-icon">♿</div>
-            <h3 class="feature-title">Embeddable Widget</h3>
-            <p class="feature-text">Add accessibility controls to any website with copy-paste snippet</p>
+            <h3 class="feature-title">Instant Accessibility Widget</h3>
+            <p class="feature-text">Zero-dependency Shadow DOM embed providing end-users with 8 real-time contrast, font, and focus controls.</p>
           </div>
         </div>
-      </div>
+      </section>
     </div>
   </div>
 </template>
@@ -88,100 +96,174 @@ onMounted(async () => {
 
 <style scoped>
 .overview {
-  padding: 2rem 1rem;
+  padding: 3rem 1.5rem 5rem;
 }
 
 .container {
-  max-width: 1200px;
+  max-width: 1180px;
   margin: 0 auto;
 }
 
-.header {
-  text-align: center;
-  margin-bottom: 3rem;
+.hero-section {
+  text-align: left;
+  max-width: 840px;
+  margin-bottom: 4rem;
+  padding-top: 1rem;
 }
 
-.title {
-  font-size: 2.5rem;
+.eyebrow {
+  display: inline-block;
+  font-size: 0.8125rem;
   font-weight: 700;
-  color: var(--color-gray-900);
-  margin-bottom: 0.5rem;
+  letter-spacing: 0.14em;
+  color: var(--color-primary);
+  margin-bottom: 1.25rem;
+  text-transform: uppercase;
 }
 
-.subtitle {
+.hero-title {
+  font-size: clamp(2.5rem, 5vw, 4rem);
+  font-weight: 800;
+  line-height: 1.1;
+  letter-spacing: -0.03em;
+  margin-bottom: 1.5rem;
+  display: flex;
+  flex-direction: column;
+}
+
+.title-white {
+  color: #ffffff;
+}
+
+.title-orange {
+  color: var(--color-primary);
+  background: linear-gradient(135deg, #ffa114 0%, #ff5500 100%);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+
+.hero-subtitle {
   font-size: 1.125rem;
-  color: var(--color-gray-600);
+  line-height: 1.7;
+  color: #94a3b8;
+  max-width: 720px;
+  margin-bottom: 2.25rem;
+}
+
+.hero-actions {
+  display: flex;
+  gap: 1.25rem;
+  align-items: center;
+}
+
+.btn-lg {
+  padding: 0.8125rem 1.75rem;
+  font-size: 0.9375rem;
+  border-radius: 6px;
 }
 
 .stats-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
   gap: 1.5rem;
-  margin-bottom: 2rem;
+  margin-bottom: 4.5rem;
 }
 
 .stat-card {
-  background: white;
-  border-radius: 0.5rem;
-  border: 1px solid var(--color-gray-200);
-  padding: 1.5rem;
-  text-align: center;
+  background: var(--color-bg-card);
+  border-radius: 0.75rem;
+  border: 1px solid var(--color-border-subtle);
+  padding: 2rem 1.5rem;
+  text-align: left;
+  transition: transform 0.2s ease, border-color 0.2s ease;
+}
+
+.stat-card:hover {
+  border-color: rgba(255, 106, 0, 0.3);
+  transform: translateY(-2px);
 }
 
 .stat-value {
-  font-size: 2.5rem;
-  font-weight: 700;
+  font-size: 3rem;
+  font-weight: 800;
+  line-height: 1;
   color: var(--color-primary);
-  margin-bottom: 0.5rem;
+  margin-bottom: 0.75rem;
+  letter-spacing: -0.02em;
 }
 
 .stat-label {
-  font-size: 0.875rem;
-  color: var(--color-gray-600);
+  font-size: 0.9375rem;
+  color: #94a3b8;
   font-weight: 500;
 }
 
-.actions {
-  display: flex;
-  gap: 1rem;
-  justify-content: center;
-  margin-bottom: 3rem;
+.features {
+  margin-top: 4rem;
+  text-align: center;
 }
 
-.features {
-  margin-top: 3rem;
+.section-badge {
+  display: inline-block;
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  color: var(--color-accent);
+  margin-bottom: 0.75rem;
+  text-transform: uppercase;
 }
 
 .features-title {
-  font-size: 1.875rem;
-  font-weight: 700;
-  text-align: center;
-  margin-bottom: 2rem;
+  font-size: 2.25rem;
+  font-weight: 800;
+  color: #ffffff;
+  letter-spacing: -0.02em;
+  margin-bottom: 2.5rem;
 }
 
 .features-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
-  gap: 2rem;
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  gap: 1.5rem;
 }
 
-.feature {
-  text-align: center;
+.feature-card {
+  background: var(--color-bg-card);
+  border-radius: 0.75rem;
+  border: 1px solid var(--color-border-subtle);
+  padding: 2rem 1.5rem;
+  text-align: left;
+  transition: all 0.2s ease;
+}
+
+.feature-card:hover {
+  border-color: rgba(255, 106, 0, 0.35);
+  background: var(--color-bg-card-hover);
+  transform: translateY(-3px);
 }
 
 .feature-icon {
-  font-size: 3rem;
-  margin-bottom: 1rem;
+  font-size: 2.25rem;
+  margin-bottom: 1.25rem;
 }
 
 .feature-title {
-  font-size: 1.25rem;
-  font-weight: 600;
+  font-size: 1.15rem;
+  font-weight: 700;
+  color: #ffffff;
   margin-bottom: 0.5rem;
 }
 
 .feature-text {
-  color: var(--color-gray-600);
+  color: #94a3b8;
   font-size: 0.875rem;
+  line-height: 1.6;
+}
+
+@media (max-width: 640px) {
+  .hero-actions {
+    flex-direction: column;
+    align-items: stretch;
+  }
 }
 </style>

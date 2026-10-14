@@ -67,10 +67,10 @@ public class AccessibilityScanner : IAsyncDisposable
                 page.SetDefaultTimeout(30000); // 30 seconds
                 page.SetDefaultNavigationTimeout(30000);
 
-                // Navigate to the URL
+                // Navigate to the URL waiting for DOM ready
                 var response = await page.GotoAsync(validatedUri.ToString(), new PageGotoOptions
                 {
-                    WaitUntil = WaitUntilState.NetworkIdle,
+                    WaitUntil = WaitUntilState.DOMContentLoaded,
                     Timeout = 30000
                 });
 
@@ -78,6 +78,29 @@ public class AccessibilityScanner : IAsyncDisposable
                 {
                     throw new InvalidOperationException("Failed to load page");
                 }
+
+                // Wait for the full load state (stylesheets, scripts) with a graceful fallback timeout
+                try
+                {
+                    await page.WaitForLoadStateAsync(LoadState.Load, new PageWaitForLoadStateOptions { Timeout = 10000 });
+                }
+                catch (TimeoutException)
+                {
+                    // Proceed even if external assets or CDNs are slow
+                }
+
+                // Optionally allow network to settle for SPAs, but don't fail if continuous requests exist
+                try
+                {
+                    await page.WaitForLoadStateAsync(LoadState.NetworkIdle, new PageWaitForLoadStateOptions { Timeout = 4000 });
+                }
+                catch (TimeoutException)
+                {
+                    // Proceed even if continuous analytics, websockets, or video streams keep the network active
+                }
+
+                // Small pause for client-side JavaScript hydration (Next.js, React, Vue)
+                await Task.Delay(500, cancellationToken);
 
                 // Validate redirect destinations
                 var finalUrl = page.Url;
@@ -349,8 +372,58 @@ internal class AxeNode
     public string Html { get; set; } = string.Empty;
 
     [JsonPropertyName("target")]
+    [JsonConverter(typeof(AxeTargetConverter))]
     public List<string> Target { get; set; } = new();
 
     [JsonPropertyName("failureSummary")]
     public string? FailureSummary { get; set; }
+}
+
+public class AxeTargetConverter : JsonConverter<List<string>>
+{
+    public override List<string> Read(ref Utf8JsonReader reader, Type typeToConvert, JsonSerializerOptions options)
+    {
+        var result = new List<string>();
+        if (reader.TokenType == JsonTokenType.String)
+        {
+            var str = reader.GetString();
+            if (!string.IsNullOrEmpty(str))
+            {
+                result.Add(str);
+            }
+            return result;
+        }
+
+        if (reader.TokenType != JsonTokenType.StartArray)
+        {
+            return result;
+        }
+
+        using var doc = JsonDocument.ParseValue(ref reader);
+        foreach (var element in doc.RootElement.EnumerateArray())
+        {
+            if (element.ValueKind == JsonValueKind.String)
+            {
+                var val = element.GetString();
+                if (!string.IsNullOrEmpty(val))
+                {
+                    result.Add(val);
+                }
+            }
+            else if (element.ValueKind == JsonValueKind.Array)
+            {
+                var nested = element.EnumerateArray()
+                    .Where(x => x.ValueKind == JsonValueKind.String)
+                    .Select(x => x.GetString())
+                    .Where(x => !string.IsNullOrEmpty(x));
+                result.Add(string.Join(" > ", nested));
+            }
+        }
+        return result;
+    }
+
+    public override void Write(Utf8JsonWriter writer, List<string> value, JsonSerializerOptions options)
+    {
+        JsonSerializer.Serialize(writer, value, options);
+    }
 }

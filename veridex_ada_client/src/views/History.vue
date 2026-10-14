@@ -2,7 +2,10 @@
   <div class="history">
     <div class="container">
       <div class="header">
-        <h1 class="title">Scan History</h1>
+        <div>
+          <div class="eyebrow">AUDIT LOG</div>
+          <h1 class="title">Scan History</h1>
+        </div>
         <div class="actions">
           <button 
             v-if="scans.length > 0" 
@@ -12,11 +15,14 @@
           >
             Delete All
           </button>
-          <router-link to="/audit" class="btn btn-primary">New Scan</router-link>
+          <router-link to="/audit" class="btn btn-primary">New Audit</router-link>
         </div>
       </div>
 
-      <div v-if="loading" class="loading">Loading scan history...</div>
+      <div v-if="loading" class="status-card">
+        <div class="spinner"></div>
+        <p>Loading audit history...</p>
+      </div>
       
       <div v-else-if="error" class="error-message">
         {{ error }}
@@ -24,9 +30,9 @@
 
       <div v-else-if="scans.length === 0" class="empty-state">
         <div class="empty-icon">📋</div>
-        <h2>No scans yet</h2>
-        <p>Start your first accessibility audit to see results here</p>
-        <router-link to="/audit" class="btn btn-primary">Start First Scan</router-link>
+        <h2>No Audits Performed Yet</h2>
+        <p>Run your first automated accessibility audit to track compliance and scores here</p>
+        <router-link to="/audit" class="btn btn-primary">Start First Audit</router-link>
       </div>
 
       <div v-else class="scans-list">
@@ -49,7 +55,7 @@
                 :to="`/scan/${scan.id}`" 
                 class="btn btn-secondary btn-sm"
               >
-                View Results
+                View Report
               </router-link>
               <button 
                 @click="confirmDelete(scan.id)" 
@@ -61,22 +67,29 @@
             </div>
           </div>
           
-          <div v-if="scan.result" class="scan-score">
+          <div v-if="scan.result" class="scan-score-section">
             <div :class="['score-badge', scoreClass(scan.result.score)]">
-              {{ scan.result.score }}
+              <span class="score-number">{{ scan.result.score }}</span>
+              <span class="score-tag">SCORE</span>
             </div>
             <div class="score-details">
               <span class="detail-item error">
-                {{ scan.result.violationCount }} violations
+                <span class="dot error-dot"></span>
+                <strong>{{ scan.result.violationCount }}</strong> violations
               </span>
               <span class="detail-item success">
-                {{ scan.result.passCount }} passes
+                <span class="dot success-dot"></span>
+                <strong>{{ scan.result.passCount }}</strong> passes
+              </span>
+              <span class="detail-item warning" v-if="scan.result.incompleteCount">
+                <span class="dot warning-dot"></span>
+                <strong>{{ scan.result.incompleteCount }}</strong> incomplete
               </span>
             </div>
           </div>
           
           <div v-else-if="scan.error" class="scan-error">
-            Error: {{ scan.error }}
+            Failed: {{ scan.error }}
           </div>
         </div>
       </div>
@@ -148,42 +161,54 @@ async function confirmDelete(id: string) {
 }
 
 async function confirmDeleteAll() {
-  if (!confirm('Are you sure you want to delete ALL scans? This cannot be undone.')) return;
+  if (!confirm('Are you sure you want to delete all scans? This action cannot be undone.')) return;
   
   loading.value = true;
   try {
     await deleteAllScans();
     scans.value = [];
   } catch (err) {
-    alert('Failed to delete scans');
+    alert('Failed to delete all scans');
   } finally {
     loading.value = false;
   }
 }
 
-onMounted(loadScans);
+onMounted(() => {
+  loadScans();
+});
 </script>
 
 <style scoped>
 .history {
-  padding: 2rem 1rem;
+  padding: 3rem 1.5rem 5rem;
 }
 
 .container {
-  max-width: 1200px;
+  max-width: 1080px;
   margin: 0 auto;
 }
 
 .header {
   display: flex;
   justify-content: space-between;
-  align-items: center;
-  margin-bottom: 2rem;
+  align-items: flex-end;
+  margin-bottom: 2.5rem;
+}
+
+.eyebrow {
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  color: var(--color-primary);
+  margin-bottom: 0.25rem;
 }
 
 .title {
-  font-size: 2rem;
-  font-weight: 700;
+  font-size: 2.25rem;
+  font-weight: 800;
+  color: #ffffff;
+  letter-spacing: -0.02em;
 }
 
 .actions {
@@ -192,80 +217,104 @@ onMounted(loadScans);
 }
 
 .btn-sm {
-  padding: 0.5rem 1rem;
-  font-size: 0.813rem;
+  padding: 0.4rem 0.875rem;
+  font-size: 0.8125rem;
 }
 
-.loading {
-  text-align: center;
+.status-card {
+  background: var(--color-bg-card);
+  border: 1px solid var(--color-border-subtle);
+  border-radius: 0.75rem;
   padding: 3rem;
-  color: var(--color-gray-600);
+  text-align: center;
+  color: #94a3b8;
+}
+
+.spinner {
+  width: 36px;
+  height: 36px;
+  border: 3px solid rgba(255, 106, 0, 0.2);
+  border-top-color: var(--color-primary);
+  border-radius: 50%;
+  animation: spin 0.8s linear infinite;
+  margin: 0 auto 1rem;
+}
+
+@keyframes spin {
+  to { transform: rotate(360deg); }
 }
 
 .error-message {
-  background: #fee2e2;
-  color: #991b1b;
   padding: 1rem;
+  background: rgba(239, 68, 68, 0.15);
+  color: #f87171;
+  border: 1px solid rgba(239, 68, 68, 0.3);
   border-radius: 0.5rem;
-  text-align: center;
 }
 
 .empty-state {
-  background: white;
-  border-radius: 0.5rem;
-  border: 1px solid var(--color-gray-200);
-  padding: 4rem 2rem;
   text-align: center;
+  padding: 4rem 2rem;
+  background: var(--color-bg-card);
+  border: 1px solid var(--color-border-subtle);
+  border-radius: 0.75rem;
 }
 
 .empty-icon {
-  font-size: 4rem;
+  font-size: 3rem;
   margin-bottom: 1rem;
 }
 
 .empty-state h2 {
-  font-size: 1.5rem;
+  color: #ffffff;
   margin-bottom: 0.5rem;
+  font-size: 1.5rem;
 }
 
 .empty-state p {
-  color: var(--color-gray-600);
-  margin-bottom: 2rem;
+  color: #94a3b8;
+  margin-bottom: 1.5rem;
 }
 
 .scans-list {
   display: flex;
   flex-direction: column;
-  gap: 1rem;
+  gap: 1.25rem;
 }
 
 .scan-card {
-  background: white;
-  border-radius: 0.5rem;
-  border: 1px solid var(--color-gray-200);
-  padding: 1.5rem;
+  background: var(--color-bg-card);
+  border: 1px solid var(--color-border-subtle);
+  border-radius: 0.75rem;
+  padding: 1.75rem;
+  transition: all 0.2s ease;
+}
+
+.scan-card:hover {
+  border-color: rgba(255, 106, 0, 0.3);
 }
 
 .scan-header {
   display: flex;
   justify-content: space-between;
   align-items: flex-start;
+  margin-bottom: 1.25rem;
   gap: 1rem;
-  margin-bottom: 1rem;
 }
 
 .scan-info {
   flex: 1;
-  min-width: 0;
 }
 
 .scan-url {
-  display: block;
-  font-weight: 600;
-  color: var(--color-gray-900);
+  font-size: 1.15rem;
+  font-weight: 700;
+  color: #ffffff;
   text-decoration: none;
+  display: block;
   margin-bottom: 0.5rem;
   word-break: break-all;
+  transition: color 0.2s;
 }
 
 .scan-url:hover {
@@ -274,43 +323,76 @@ onMounted(loadScans);
 
 .scan-meta {
   display: flex;
-  gap: 1rem;
   align-items: center;
-  font-size: 0.875rem;
+  gap: 1rem;
+  font-size: 0.8125rem;
 }
 
 .scan-date {
-  color: var(--color-gray-600);
+  color: #64748b;
 }
 
 .scan-actions {
   display: flex;
-  gap: 0.5rem;
-  flex-shrink: 0;
+  gap: 0.75rem;
+  align-items: center;
 }
 
-.scan-score {
+.scan-score-section {
   display: flex;
   align-items: center;
   gap: 1.5rem;
+  padding-top: 1.25rem;
+  border-top: 1px solid var(--color-border-subtle);
 }
 
 .score-badge {
-  width: 60px;
-  height: 60px;
-  border-radius: 50%;
   display: flex;
+  flex-direction: column;
   align-items: center;
   justify-content: center;
-  font-size: 1.5rem;
-  font-weight: 700;
-  border: 3px solid;
+  width: 58px;
+  height: 58px;
+  border-radius: 0.5rem;
+  border: 2px solid;
+  font-weight: 800;
 }
 
-.score-badge.score-excellent { border-color: var(--color-success); background: #d1fae5; color: #065f46; }
-.score-badge.score-good { border-color: #10b981; background: #d1fae5; color: #065f46; }
-.score-badge.score-fair { border-color: var(--color-warning); background: #fef3c7; color: #92400e; }
-.score-badge.score-poor { border-color: var(--color-error); background: #fee2e2; color: #991b1b; }
+.score-number {
+  font-size: 1.25rem;
+  line-height: 1;
+}
+
+.score-tag {
+  font-size: 0.55rem;
+  letter-spacing: 0.08em;
+  opacity: 0.8;
+  margin-top: 2px;
+}
+
+.score-excellent {
+  border-color: #10b981;
+  background: rgba(16, 185, 129, 0.15);
+  color: #34d399;
+}
+
+.score-good {
+  border-color: #10b981;
+  background: rgba(16, 185, 129, 0.15);
+  color: #34d399;
+}
+
+.score-fair {
+  border-color: #f59e0b;
+  background: rgba(245, 158, 11, 0.15);
+  color: #fbbf24;
+}
+
+.score-poor {
+  border-color: #ef4444;
+  background: rgba(239, 68, 68, 0.15);
+  color: #f87171;
+}
 
 .score-details {
   display: flex;
@@ -318,14 +400,41 @@ onMounted(loadScans);
   font-size: 0.875rem;
 }
 
-.detail-item.error { color: var(--color-error); }
-.detail-item.success { color: var(--color-success); }
+.detail-item {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+.dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+}
+
+.error-dot { background: #ef4444; }
+.success-dot { background: #10b981; }
+.warning-dot { background: #f59e0b; }
+
+.detail-item.error { color: #f87171; }
+.detail-item.success { color: #34d399; }
+.detail-item.warning { color: #fbbf24; }
 
 .scan-error {
-  color: var(--color-error);
+  color: #f87171;
   font-size: 0.875rem;
-  padding: 0.75rem;
-  background: #fee2e2;
-  border-radius: 0.375rem;
+  padding-top: 1rem;
+  border-top: 1px solid var(--color-border-subtle);
+}
+
+@media (max-width: 640px) {
+  .header {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 1rem;
+  }
+  .scan-header {
+    flex-direction: column;
+  }
 }
 </style>

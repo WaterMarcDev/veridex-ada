@@ -1,51 +1,72 @@
 <template>
   <div class="new-audit">
     <div class="container">
-      <h1 class="title">New Accessibility Audit</h1>
+      <div class="page-header">
+        <div class="eyebrow">AUTOMATED DIAGNOSTICS</div>
+        <h1 class="title">New Accessibility Audit</h1>
+        <p class="subtitle">Run headless Chromium browser automation with axe-core evaluation</p>
+      </div>
       
       <form @submit.prevent="submitScan" class="form-card">
         <div class="form-group">
-          <label for="url" class="label">Website URL</label>
-          <input
-            id="url"
-            v-model="url"
-            type="url"
-            class="input"
-            placeholder="https://example.com"
-            required
-            :disabled="loading"
-          />
-          <p class="help-text">Enter a public HTTP or HTTPS URL to scan</p>
+          <label for="url" class="label">Target Website URL</label>
+          <div class="input-wrapper">
+            <input
+              id="url"
+              v-model="url"
+              type="url"
+              class="input input-lg"
+              placeholder="https://example.com"
+              required
+              :disabled="loading"
+            />
+          </div>
+          <div class="sample-urls">
+            <span class="sample-label">Quick Test:</span>
+            <button type="button" class="sample-chip" @click="url = 'https://example.com'" :disabled="loading">example.com</button>
+            <button type="button" class="sample-chip" @click="url = 'https://news.ycombinator.com'" :disabled="loading">news.ycombinator.com</button>
+            <button type="button" class="sample-chip" @click="url = 'https://w3.org'" :disabled="loading">w3.org</button>
+          </div>
+          <p class="help-text">Enter any live public website. (Note: <code>localhost</code> and private local IPs are blocked by design for SSRF security)</p>
         </div>
 
         <div v-if="error" class="error-message">
-          {{ error }}
+          <span class="error-icon">⚠️</span> {{ error }}
         </div>
 
         <div class="form-actions">
-          <button type="submit" class="btn btn-primary" :disabled="loading">
-            {{ loading ? 'Starting Scan...' : 'Start Scan' }}
+          <button type="submit" class="btn btn-primary btn-lg" :disabled="loading">
+            <span v-if="loading" class="spinner-small"></span>
+            {{ loading ? 'Initializing Browser...' : 'Start Audit' }}
           </button>
         </div>
       </form>
 
-      <div class="info-card">
-        <h2 class="info-title">What gets scanned?</h2>
-        <ul class="info-list">
-          <li>WCAG 2.1 Level A and AA guidelines</li>
-          <li>Common accessibility issues (missing alt text, color contrast, keyboard navigation)</li>
-          <li>HTML semantic structure</li>
-          <li>ARIA attributes and roles</li>
-          <li>Form labels and inputs</li>
-        </ul>
+      <div class="info-grid">
+        <div class="info-card">
+          <h2 class="info-title">
+            <span class="icon-accent">✓</span> What Gets Evaluated?
+          </h2>
+          <ul class="info-list">
+            <li>WCAG 2.1 Level A and AA standards coverage</li>
+            <li>Color contrast ratios across normal and large text</li>
+            <li>ARIA roles, attributes, landmarks, and tree hierarchy</li>
+            <li>Form control labels, missing alt text, and interactive buttons</li>
+            <li>Keyboard focusability and tabindex validity</li>
+          </ul>
+        </div>
         
-        <h2 class="info-title">Security & Privacy</h2>
-        <ul class="info-list">
-          <li>Only public URLs are accepted (localhost and private IPs are blocked)</li>
-          <li>Scans run in isolated browser contexts</li>
-          <li>No personal data is collected from scanned websites</li>
-          <li>Scan history is stored locally on the server</li>
-        </ul>
+        <div class="info-card">
+          <h2 class="info-title">
+            <span class="icon-accent">🛡️</span> Enterprise Security & Privacy
+          </h2>
+          <ul class="info-list">
+            <li>SSRF defenses block localhost, private IPv4/IPv6, and metadata endpoints</li>
+            <li>Audits execute in isolated disposable Chromium contexts</li>
+            <li>Zero PII (Personally Identifiable Information) retention</li>
+            <li>Audit reports are cryptographically stored on your host instance</li>
+          </ul>
+        </div>
       </div>
     </div>
   </div>
@@ -80,27 +101,48 @@ async function submitScan() {
 
 <style scoped>
 .new-audit {
-  padding: 2rem 1rem;
+  padding: 3rem 1.5rem 5rem;
 }
 
 .container {
-  max-width: 800px;
+  max-width: 860px;
   margin: 0 auto;
 }
 
-.title {
-  font-size: 2rem;
-  font-weight: 700;
-  margin-bottom: 2rem;
+.page-header {
   text-align: center;
+  margin-bottom: 2.5rem;
+}
+
+.eyebrow {
+  display: inline-block;
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  color: var(--color-primary);
+  margin-bottom: 0.5rem;
+}
+
+.title {
+  font-size: 2.25rem;
+  font-weight: 800;
+  color: #ffffff;
+  letter-spacing: -0.02em;
+  margin-bottom: 0.5rem;
+}
+
+.subtitle {
+  color: #94a3b8;
+  font-size: 1rem;
 }
 
 .form-card {
-  background: white;
-  border-radius: 0.5rem;
-  border: 1px solid var(--color-gray-200);
-  padding: 2rem;
+  background: var(--color-bg-card);
+  border-radius: 0.75rem;
+  border: 1px solid var(--color-border-subtle);
+  padding: 2.25rem;
   margin-bottom: 2rem;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.3);
 }
 
 .form-group {
@@ -109,24 +151,73 @@ async function submitScan() {
 
 .label {
   display: block;
-  font-weight: 500;
-  margin-bottom: 0.5rem;
-  color: var(--color-gray-700);
+  font-weight: 600;
+  margin-bottom: 0.625rem;
+  color: #f1f5f9;
+  font-size: 0.9375rem;
+}
+
+.input-lg {
+  padding: 0.875rem 1.125rem;
+  font-size: 1rem;
 }
 
 .help-text {
-  margin-top: 0.5rem;
-  font-size: 0.875rem;
-  color: var(--color-gray-500);
+  margin-top: 0.75rem;
+  font-size: 0.8125rem;
+  color: #64748b;
+  line-height: 1.5;
+}
+
+.help-text code {
+  color: var(--color-accent);
+  background: rgba(255, 106, 0, 0.1);
+  padding: 0.15rem 0.35rem;
+  border-radius: 4px;
+}
+
+.sample-urls {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-top: 0.75rem;
+}
+
+.sample-label {
+  font-size: 0.8125rem;
+  color: #94a3b8;
+  font-weight: 500;
+}
+
+.sample-chip {
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid var(--color-border);
+  color: #cbd5e1;
+  padding: 0.25rem 0.625rem;
+  border-radius: 9999px;
+  font-size: 0.75rem;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.sample-chip:hover {
+  background: rgba(255, 106, 0, 0.15);
+  border-color: var(--color-primary);
+  color: #ffffff;
 }
 
 .error-message {
-  padding: 0.75rem;
-  background: #fee2e2;
-  color: #991b1b;
+  padding: 0.875rem 1.125rem;
+  background: rgba(239, 68, 68, 0.15);
+  color: #f87171;
+  border: 1px solid rgba(239, 68, 68, 0.3);
   border-radius: 0.375rem;
-  margin-bottom: 1rem;
+  margin-bottom: 1.25rem;
   font-size: 0.875rem;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
 }
 
 .form-actions {
@@ -134,31 +225,72 @@ async function submitScan() {
   justify-content: flex-end;
 }
 
+.btn-lg {
+  padding: 0.75rem 1.75rem;
+  font-size: 0.9375rem;
+  border-radius: 6px;
+}
+
+.spinner-small {
+  width: 14px;
+  height: 14px;
+  border: 2px solid rgba(255, 255, 255, 0.3);
+  border-top-color: white;
+  border-radius: 50%;
+  animation: spin 0.8s linear infinite;
+}
+
+@keyframes spin {
+  to { transform: rotate(360deg); }
+}
+
+.info-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+  gap: 1.5rem;
+}
+
 .info-card {
-  background: white;
-  border-radius: 0.5rem;
-  border: 1px solid var(--color-gray-200);
+  background: var(--color-bg-card);
+  border-radius: 0.75rem;
+  border: 1px solid var(--color-border-subtle);
   padding: 2rem;
 }
 
 .info-title {
-  font-size: 1.25rem;
-  font-weight: 600;
+  font-size: 1.125rem;
+  font-weight: 700;
+  color: #ffffff;
   margin-bottom: 1rem;
-  margin-top: 1.5rem;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
 }
 
-.info-title:first-child {
-  margin-top: 0;
+.icon-accent {
+  color: var(--color-primary);
+  font-size: 1.1rem;
 }
 
 .info-list {
-  list-style-position: inside;
-  color: var(--color-gray-600);
-  font-size: 0.875rem;
+  list-style: none;
+  padding: 0;
 }
 
 .info-list li {
-  margin-bottom: 0.5rem;
+  position: relative;
+  padding-left: 1.25rem;
+  margin-bottom: 0.625rem;
+  color: #94a3b8;
+  font-size: 0.875rem;
+  line-height: 1.5;
+}
+
+.info-list li::before {
+  content: "•";
+  position: absolute;
+  left: 0;
+  color: var(--color-primary);
+  font-weight: bold;
 }
 </style>

@@ -1,7 +1,10 @@
 <template>
   <div>
     <div class="widget-header">
-      <h2 class="widget-title">Accessibility</h2>
+      <h2 class="widget-title">
+        <span class="brand-veri">Veri</span><span class="brand-dex">Dex</span>
+        <span class="widget-subtitle">Accessibility</span>
+      </h2>
       <button
         class="close-button"
         @click="$emit('close')"

@@ -1,15 +1,18 @@
 <template>
   <div class="install-widget">
     <div class="container">
-      <h1 class="title">Install Veridex ADA Widget</h1>
-      <p class="subtitle">
-        Add accessibility controls to any website with a simple copy-paste snippet
-      </p>
+      <div class="page-header">
+        <div class="eyebrow">EMBEDDABLE ACCESSIBILITY SUITE</div>
+        <h1 class="title">Install VeriDex ADA Widget</h1>
+        <p class="subtitle">
+          Deliver client-side accessibility remediation with a zero-dependency snippet
+        </p>
+      </div>
 
       <div class="config-card">
-        <h2 class="section-title">Configuration</h2>
+        <h2 class="section-title">Deployment Configuration</h2>
         <div class="form-group">
-          <label for="publicUrl" class="label">Deployed Veridex ADA URL</label>
+          <label for="publicUrl" class="label">Hosted VeriDex ADA URL</label>
           <input
             id="publicUrl"
             v-model="publicUrl"
@@ -18,15 +21,15 @@
             placeholder="https://YOUR-VERIDEX-ADA-DOMAIN.example"
           />
           <p class="help-text">
-            Enter the public URL where this Veridex ADA instance is deployed. 
-            Use localhost for local testing only.
+            Enter the public base URL where this VeriDex ADA instance is hosted. 
+            Use localhost for local development.
           </p>
         </div>
 
         <div class="form-group">
-          <label for="position" class="label">Widget Position</label>
-          <select id="position" v-model="position" class="input">
-            <option value="bottom-right">Bottom Right</option>
+          <label for="position" class="label">Widget Dock Position</label>
+          <select id="position" v-model="position" class="input select-input">
+            <option value="bottom-right">Bottom Right (Default)</option>
             <option value="bottom-left">Bottom Left</option>
             <option value="top-right">Top Right</option>
             <option value="top-left">Top Left</option>
@@ -36,97 +39,94 @@
 
       <div class="snippet-card">
         <div class="snippet-header">
-          <h2 class="section-title">Installation Snippet</h2>
+          <div>
+            <h2 class="section-title">Embed Code Snippet</h2>
+            <p class="snippet-desc">Paste this HTML snippet right before your closing &lt;/body&gt; tag</p>
+          </div>
           <button @click="copySnippet" class="btn btn-primary">
             {{ copied ? 'Copied!' : 'Copy to Clipboard' }}
           </button>
         </div>
         
         <div v-if="!publicUrl" class="warning-message">
-          ⚠️ Please configure the deployment URL above to generate the snippet
+          ⚠️ Please specify the deployment URL above to populate the snippet
         </div>
 
-        <pre class="code-block"><code>{{ snippet }}</code></pre>
+        <div class="code-container">
+          <pre class="code-block"><code>{{ snippet }}</code></pre>
+        </div>
       </div>
 
       <div class="instructions-card">
-        <h2 class="section-title">Installation Instructions</h2>
+        <h2 class="section-title">Quick Installation Workflow</h2>
         
         <div class="instruction-step">
           <div class="step-number">1</div>
           <div class="step-content">
-            <h3 class="step-title">Deploy Veridex ADA</h3>
-            <p>Ensure Veridex ADA is deployed and accessible at a public HTTPS URL. 
-            Update the URL in the configuration above.</p>
+            <h3 class="step-title">Deploy VeriDex ADA Engine</h3>
+            <p>Ensure your VeriDex ADA instance is live on an HTTPS domain. The widget asset is served from <code>/widget/veridex-ada.js</code>.</p>
           </div>
         </div>
 
         <div class="instruction-step">
           <div class="step-number">2</div>
           <div class="step-content">
-            <h3 class="step-title">Copy the Snippet</h3>
-            <p>Click "Copy to Clipboard" to copy the installation code.</p>
+            <h3 class="step-title">Copy Snippet</h3>
+            <p>Select your preferred floating dock position and copy the snippet above.</p>
           </div>
         </div>
 
         <div class="instruction-step">
           <div class="step-number">3</div>
           <div class="step-content">
-            <h3 class="step-title">Paste into Your Website</h3>
-            <p>Add the snippet to your website's HTML, preferably before the closing &lt;/body&gt; tag. 
-            This works with plain HTML, WordPress, React, Vue, and other frameworks.</p>
+            <h3 class="step-title">Embed in Your Application</h3>
+            <p>Insert into your web template, HTML layout, WordPress header/footer, React/Next.js root layout, or Vue application index.</p>
           </div>
         </div>
 
         <div class="instruction-step">
           <div class="step-number">4</div>
           <div class="step-content">
-            <h3 class="step-title">Verify</h3>
-            <p>Load your website and look for the accessibility button. 
-            Click it to open the widget and test the controls.</p>
+            <h3 class="step-title">Live Accessibility Controls</h3>
+            <p>The floating VeriDex ADA trigger will render inside a Shadow DOM, shielding your parent CSS while enabling instant user modifications.</p>
           </div>
         </div>
       </div>
 
-      <div class="features-card">
-        <h2 class="section-title">Widget Features</h2>
-        <ul class="features-list">
-          <li>✨ Keyboard accessible and responsive</li>
-          <li>📱 Works on mobile and desktop</li>
-          <li>🎨 Increase/decrease text size</li>
-          <li>🔆 Enhanced contrast mode</li>
-          <li>⚪ Grayscale mode</li>
-          <li>🔗 Underline all links</li>
-          <li>📖 Readable font option</li>
-          <li>📏 Increase text spacing</li>
-          <li>🎯 Highlight keyboard focus</li>
-          <li>⚡ Reduce animations</li>
-          <li>💾 Preference persistence</li>
-          <li>🔒 Shadow DOM isolation</li>
-        </ul>
-      </div>
+      <div class="grid-two-col">
+        <div class="features-card">
+          <h2 class="section-title">Remediation Features</h2>
+          <ul class="features-list">
+            <li><span class="feat-icon">🔠</span> Text Scaling (up to +5 levels)</li>
+            <li><span class="feat-icon">🔆</span> High Contrast Inversion</li>
+            <li><span class="feat-icon">⚪</span> Full Grayscale Rendering</li>
+            <li><span class="feat-icon">🔗</span> Force Link Underlines</li>
+            <li><span class="feat-icon">📖</span> High-Legibility Sans Typography</li>
+            <li><span class="feat-icon">📏</span> Expanded Letter & Line Spacing</li>
+            <li><span class="feat-icon">🎯</span> High-Visibility Focus Outline</li>
+            <li><span class="feat-icon">⚡</span> Motion Suppression (prefers-reduced-motion)</li>
+            <li><span class="feat-icon">💾</span> User Preference Persistence (LocalStorage)</li>
+            <li><span class="feat-icon">🔒</span> Shadow DOM Style Encapsulation</li>
+          </ul>
+        </div>
 
-      <div class="notes-card">
-        <h2 class="section-title">Important Notes</h2>
-        <ul class="notes-list">
-          <li>
-            The widget provides <strong>display and navigation preferences</strong>, 
-            but does not automatically fix all accessibility issues.
-          </li>
-          <li>
-            It is <strong>not a replacement</strong> for semantic HTML, keyboard testing, 
-            screen reader testing, or fixing underlying website defects.
-          </li>
-          <li>
-            Installing the widget <strong>does not guarantee</strong> WCAG or ADA compliance.
-          </li>
-          <li>
-            Production deployments require <strong>HTTPS</strong>.
-          </li>
-          <li>
-            The widget works independently and does not require the audit API to function.
-          </li>
-        </ul>
+        <div class="notes-card">
+          <h2 class="section-title">Legal & Technical Notes</h2>
+          <ul class="notes-list">
+            <li>
+              The widget provides <strong>immediate display and navigation accommodations</strong> for end-users, but does not alter source HTML.
+            </li>
+            <li>
+              It is <strong>not a substitute</strong> for remediating underlying structural issues such as missing form labels, invalid keyboard traps, or bad ARIA roles.
+            </li>
+            <li>
+              Full ADA and WCAG 2.1 compliance requires combining this widget with our <strong>Automated Diagnostics Engine</strong> and routine manual audits.
+            </li>
+            <li>
+              Production usage requires serving via <strong>HTTPS</strong>.
+            </li>
+          </ul>
+        </div>
       </div>
     </div>
   </div>
@@ -143,14 +143,14 @@ const snippet = computed(() => {
   const url = publicUrl.value || 'https://YOUR-VERIDEX-ADA-DOMAIN.example';
   const widgetPath = url.endsWith('/') ? 'widget/veridex-ada.js' : '/widget/veridex-ada.js';
   
-  return `<!-- Veridex ADA Accessibility Widget -->
+  return `<!-- VeriDex ADA Accessibility Widget -->
 <script
   src="${url}${widgetPath}"
   data-api-base="${url}"
   data-position="${position.value}"
   defer
 ><\/script>
-<!-- End Veridex ADA Accessibility Widget -->`;
+<!-- End VeriDex ADA Accessibility Widget -->`;
 });
 
 async function copySnippet() {
@@ -168,25 +168,38 @@ async function copySnippet() {
 
 <style scoped>
 .install-widget {
-  padding: 2rem 1rem;
+  padding: 3rem 1.5rem 5rem;
 }
 
 .container {
-  max-width: 900px;
+  max-width: 960px;
   margin: 0 auto;
 }
 
-.title {
-  font-size: 2rem;
-  font-weight: 700;
+.page-header {
   text-align: center;
+  margin-bottom: 2.5rem;
+}
+
+.eyebrow {
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  color: var(--color-primary);
+  margin-bottom: 0.5rem;
+}
+
+.title {
+  font-size: 2.25rem;
+  font-weight: 800;
+  color: #ffffff;
+  letter-spacing: -0.02em;
   margin-bottom: 0.5rem;
 }
 
 .subtitle {
-  text-align: center;
-  color: var(--color-gray-600);
-  margin-bottom: 2rem;
+  color: #94a3b8;
+  font-size: 1rem;
 }
 
 .config-card,
@@ -194,17 +207,26 @@ async function copySnippet() {
 .instructions-card,
 .features-card,
 .notes-card {
-  background: white;
-  border-radius: 0.5rem;
-  border: 1px solid var(--color-gray-200);
-  padding: 2rem;
+  background: var(--color-bg-card);
+  border-radius: 0.75rem;
+  border: 1px solid var(--color-border-subtle);
+  padding: 2.25rem;
   margin-bottom: 2rem;
+  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.25);
 }
 
 .section-title {
-  font-size: 1.5rem;
-  font-weight: 600;
-  margin-bottom: 1.5rem;
+  font-size: 1.25rem;
+  font-weight: 700;
+  color: #ffffff;
+  margin-bottom: 1.25rem;
+}
+
+.snippet-desc {
+  color: #94a3b8;
+  font-size: 0.875rem;
+  margin-top: -0.75rem;
+  margin-bottom: 1.25rem;
 }
 
 .form-group {
@@ -217,53 +239,60 @@ async function copySnippet() {
 
 .label {
   display: block;
-  font-weight: 500;
+  font-weight: 600;
   margin-bottom: 0.5rem;
-  color: var(--color-gray-700);
+  color: #e2e8f0;
+  font-size: 0.875rem;
+}
+
+.select-input {
+  background: var(--color-bg-input);
+  color: #ffffff;
 }
 
 .help-text {
   margin-top: 0.5rem;
-  font-size: 0.875rem;
-  color: var(--color-gray-500);
+  font-size: 0.8125rem;
+  color: #64748b;
 }
 
 .snippet-header {
   display: flex;
   justify-content: space-between;
-  align-items: center;
-  margin-bottom: 1.5rem;
+  align-items: flex-start;
+  margin-bottom: 1rem;
 }
 
 .warning-message {
-  padding: 1rem;
-  background: #fef3c7;
-  border: 1px solid #f59e0b;
+  padding: 0.875rem 1rem;
+  background: rgba(245, 158, 11, 0.15);
+  border: 1px solid rgba(245, 158, 11, 0.3);
   border-radius: 0.375rem;
-  color: #92400e;
+  color: #fbbf24;
   margin-bottom: 1rem;
   font-size: 0.875rem;
 }
 
-.code-block {
-  background: #1f2937;
-  color: #f9fafb;
-  padding: 1.5rem;
-  border-radius: 0.375rem;
-  overflow-x: auto;
-  font-family: 'Monaco', 'Courier New', monospace;
-  font-size: 0.875rem;
-  line-height: 1.6;
+.code-container {
+  border-radius: 0.5rem;
+  border: 1px solid rgba(255, 106, 0, 0.25);
+  overflow: hidden;
 }
 
-.code-block code {
-  white-space: pre;
+.code-block {
+  background: #090e1a;
+  color: #ff9d42;
+  padding: 1.5rem;
+  overflow-x: auto;
+  font-family: 'JetBrains Mono', 'Fira Code', 'Monaco', monospace;
+  font-size: 0.875rem;
+  line-height: 1.6;
 }
 
 .instruction-step {
   display: flex;
   gap: 1.5rem;
-  margin-bottom: 2rem;
+  margin-bottom: 1.75rem;
 }
 
 .instruction-step:last-child {
@@ -272,16 +301,17 @@ async function copySnippet() {
 
 .step-number {
   flex-shrink: 0;
-  width: 40px;
-  height: 40px;
+  width: 38px;
+  height: 38px;
   border-radius: 50%;
   background: var(--color-primary);
   color: white;
   display: flex;
   align-items: center;
   justify-content: center;
-  font-weight: 700;
-  font-size: 1.125rem;
+  font-weight: 800;
+  font-size: 1rem;
+  box-shadow: 0 4px 12px var(--color-primary-glow);
 }
 
 .step-content {
@@ -289,15 +319,30 @@ async function copySnippet() {
 }
 
 .step-title {
-  font-size: 1.125rem;
-  font-weight: 600;
-  margin-bottom: 0.5rem;
+  font-size: 1.05rem;
+  font-weight: 700;
+  color: #ffffff;
+  margin-bottom: 0.35rem;
 }
 
 .step-content p {
-  color: var(--color-gray-600);
+  color: #94a3b8;
   font-size: 0.875rem;
   line-height: 1.6;
+}
+
+.step-content code {
+  background: #131d33;
+  color: var(--color-accent);
+  padding: 0.2rem 0.4rem;
+  border-radius: 4px;
+  font-size: 0.8125rem;
+}
+
+.grid-two-col {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+  gap: 1.5rem;
 }
 
 .features-list,
@@ -309,15 +354,22 @@ async function copySnippet() {
 .features-list li {
   padding: 0.5rem 0;
   font-size: 0.875rem;
-  color: var(--color-gray-700);
+  color: #cbd5e1;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.feat-icon {
+  font-size: 1rem;
 }
 
 .notes-list li {
   padding: 0.75rem 0;
-  color: var(--color-gray-700);
+  color: #94a3b8;
   font-size: 0.875rem;
   line-height: 1.6;
-  border-bottom: 1px solid var(--color-gray-200);
+  border-bottom: 1px solid var(--color-border-subtle);
 }
 
 .notes-list li:last-child {
@@ -325,7 +377,7 @@ async function copySnippet() {
 }
 
 .notes-list strong {
-  color: var(--color-gray-900);
+  color: #ffffff;
   font-weight: 600;
 }
 </style>
