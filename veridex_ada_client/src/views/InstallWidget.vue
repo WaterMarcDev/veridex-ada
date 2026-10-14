@@ -12,7 +12,17 @@
       <div class="config-card">
         <h2 class="section-title">Deployment Configuration</h2>
         <div class="form-group">
-          <label for="publicUrl" class="label">Hosted VeriDex ADA URL</label>
+          <div class="label-row">
+            <label for="publicUrl" class="label">Hosted VeriDex ADA Base URL</label>
+            <button
+              v-if="detectedOrigin && publicUrl !== detectedOrigin"
+              type="button"
+              class="btn-link"
+              @click="publicUrl = detectedOrigin"
+            >
+              Use Current Domain ({{ detectedOrigin }})
+            </button>
+          </div>
           <input
             id="publicUrl"
             v-model="publicUrl"
@@ -21,8 +31,7 @@
             placeholder="https://YOUR-VERIDEX-ADA-DOMAIN.example"
           />
           <p class="help-text">
-            Enter the public base URL where this VeriDex ADA instance is hosted. 
-            Use localhost for local development.
+            Automatically detected from your current deployment address. Adjust only if your API is hosted on a separate custom domain.
           </p>
         </div>
 
@@ -135,18 +144,31 @@
 <script setup lang="ts">
 import { ref, computed } from 'vue';
 
-const publicUrl = ref('http://localhost:5000');
+function detectBaseUrl(): string {
+  if (typeof window !== 'undefined' && window.location?.origin) {
+    // If in local Vite dev server on port 5173, point to backend on 5000
+    if (window.location.hostname === 'localhost' && window.location.port === '5173') {
+      return 'http://localhost:5000';
+    }
+    // When deployed (e.g. https://wmttest.co.in), automatically pick up the live domain
+    return window.location.origin;
+  }
+  return 'http://localhost:5000';
+}
+
+const detectedOrigin = typeof window !== 'undefined' && window.location?.origin ? window.location.origin : '';
+const publicUrl = ref(import.meta.env.VITE_PUBLIC_URL || detectBaseUrl());
 const position = ref('bottom-right');
 const copied = ref(false);
 
 const snippet = computed(() => {
-  const url = publicUrl.value || 'https://YOUR-VERIDEX-ADA-DOMAIN.example';
-  const widgetPath = url.endsWith('/') ? 'widget/veridex-ada.js' : '/widget/veridex-ada.js';
+  const rawUrl = (publicUrl.value || detectBaseUrl()).trim();
+  const normalizedUrl = rawUrl.replace(/\/+$/, '');
   
   return `<!-- VeriDex ADA Accessibility Widget -->
 <script
-  src="${url}${widgetPath}"
-  data-api-base="${url}"
+  src="${normalizedUrl}/widget/veridex-ada.js"
+  data-api-base="${normalizedUrl}"
   data-position="${position.value}"
   defer
 ><\/script>
@@ -237,12 +259,33 @@ async function copySnippet() {
   margin-bottom: 0;
 }
 
+.label-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 0.5rem;
+}
+
 .label {
   display: block;
   font-weight: 600;
-  margin-bottom: 0.5rem;
   color: #e2e8f0;
   font-size: 0.875rem;
+}
+
+.btn-link {
+  background: none;
+  border: none;
+  color: var(--color-primary);
+  font-size: 0.75rem;
+  font-weight: 600;
+  cursor: pointer;
+  padding: 0;
+  text-decoration: underline;
+}
+
+.btn-link:hover {
+  color: var(--color-accent);
 }
 
 .select-input {
