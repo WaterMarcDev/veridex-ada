@@ -10,8 +10,10 @@ if ((window as any)[WIDGET_INITIALIZED_FLAG]) {
 } else {
   (window as any)[WIDGET_INITIALIZED_FLAG] = true;
 
-  // Get configuration from script tag
-  const scriptTag = document.currentScript as HTMLScriptElement;
+  // Get configuration from script tag (with fallback for async/deferred/GTM loading)
+  const scriptTag = (document.currentScript as HTMLScriptElement | null) ||
+    (document.querySelector('script[src*="veridex-ada"]') as HTMLScriptElement | null) ||
+    (document.querySelector('script[data-veridex-ada]') as HTMLScriptElement | null);
   const apiBase = scriptTag?.getAttribute('data-api-base') || '';
   const position = (scriptTag?.getAttribute('data-position') || 'bottom-right') as 
     'bottom-right' | 'bottom-left' | 'top-right' | 'top-left';

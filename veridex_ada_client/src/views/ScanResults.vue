@@ -15,7 +15,23 @@
             <h1 class="title">Accessibility Audit Results</h1>
             <p class="url">{{ scan.url }}</p>
           </div>
-          <span :class="['badge', statusBadgeClass]">{{ scan.status }}</span>
+          <div class="header-right">
+            <a 
+              v-if="scan.status === 'completed' && scan.result" 
+              :href="getScanPdfUrl(scan.id)" 
+              target="_blank"
+              class="btn btn-primary btn-download-pdf"
+              download
+            >
+              <svg class="pdf-btn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+                <polyline points="7 10 12 15 17 10" />
+                <line x1="12" y1="15" x2="12" y2="3" />
+              </svg>
+              <span>Download PDF Report</span>
+            </a>
+            <span :class="['badge', statusBadgeClass]">{{ scan.status }}</span>
+          </div>
         </div>
 
         <div v-if="scan.status === 'pending' || scan.status === 'scanning'" class="status-card">
@@ -32,12 +48,19 @@
           <div class="score-card">
             <div class="score-circle" :class="scoreClass">
               <div class="score-value">{{ scan.result.score }}</div>
-              <div class="score-label">Score</div>
+              <div class="score-label">{{ isMultiPage ? 'Avg Score' : 'Score' }}</div>
             </div>
             <div class="score-info">
+              <div v-if="isMultiPage" class="scope-indicator">
+                <span class="scope-pill">Site-Wide Crawl</span>
+                <span class="scope-count">{{ scan.result.scannedPages?.length }} Pages Audited</span>
+              </div>
               <p class="score-description">{{ scoreDescription }}</p>
               <p class="score-disclaimer">
-                This score is a heuristic indicator, not an official WCAG/ADA compliance certificate.
+                {{ isMultiPage 
+                  ? 'Score represents the aggregate weighted average across all crawled internal pages.' 
+                  : 'This score is a heuristic indicator, not an official WCAG/ADA compliance certificate.' 
+                }}
                 Manual testing with assistive technologies is required for full validation.
               </p>
             </div>
@@ -46,7 +69,7 @@
           <div class="stats-grid">
             <div class="stat-item">
               <div class="stat-value error">{{ scan.result.violationCount }}</div>
-              <div class="stat-label">Violations</div>
+              <div class="stat-label">Total Violations</div>
             </div>
             <div class="stat-item">
               <div class="stat-value success">{{ scan.result.passCount }}</div>
@@ -55,6 +78,53 @@
             <div class="stat-item">
               <div class="stat-value warning">{{ scan.result.incompleteCount }}</div>
               <div class="stat-label">Incomplete</div>
+            </div>
+          </div>
+
+          <!-- Multi-Page Crawl Breakdown Section -->
+          <div v-if="isMultiPage && scan.result.scannedPages" class="scanned-pages-section">
+            <div class="section-header">
+              <div>
+                <h2 class="section-title">Scanned Pages Breakdown</h2>
+                <p class="section-subtitle">Accessibility health and score for each crawled page route</p>
+              </div>
+              <span class="pages-badge">{{ scan.result.scannedPages.length }} Pages Analyzed</span>
+            </div>
+
+            <div class="pages-table-wrapper">
+              <table class="pages-table">
+                <thead>
+                  <tr>
+                    <th>Page Route & Title</th>
+                    <th class="text-center">Score</th>
+                    <th class="text-center">Violations</th>
+                    <th class="text-center">Passes</th>
+                    <th class="text-right">Audit Time</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr v-for="page in scan.result.scannedPages" :key="page.url">
+                    <td>
+                      <div class="page-name">{{ page.title || 'Untitled Page' }}</div>
+                      <a :href="page.url" target="_blank" rel="noopener" class="page-link">{{ page.url }}</a>
+                    </td>
+                    <td class="text-center">
+                      <span :class="['page-score-pill', getScoreClass(page.score)]">
+                        {{ page.score }}
+                      </span>
+                    </td>
+                    <td class="text-center">
+                      <span class="count-pill pill-error">{{ page.violationCount }}</span>
+                    </td>
+                    <td class="text-center">
+                      <span class="count-pill pill-success">{{ page.passCount }}</span>
+                    </td>
+                    <td class="text-right text-muted">
+                      {{ page.scanDurationSeconds.toFixed(1) }}s
+                    </td>
+                  </tr>
+                </tbody>
+              </table>
             </div>
           </div>
 
@@ -90,6 +160,23 @@
                   Learn more →
                 </a>
               </div>
+              
+              <div v-if="violation.nodes && violation.nodes.length" class="nodes-container">
+                <details class="nodes-details">
+                  <summary class="nodes-summary">
+                    <span>Inspect {{ violation.nodes.length }} target selector(s)</span>
+                  </summary>
+                  <div class="nodes-list">
+                    <div v-for="(node, nIdx) in violation.nodes" :key="nIdx" class="node-item">
+                      <div class="node-target-row">
+                        <code class="node-target">{{ Array.isArray(node.target) ? node.target.join(' ') : node.target }}</code>
+                      </div>
+                      <p v-if="node.failureSummary" class="node-failure">{{ node.failureSummary }}</p>
+                    </div>
+                  </div>
+                </details>
+              </div>
+
               <div class="tags">
                 <span v-for="tag in violation.tags" :key="tag" class="tag">{{ tag }}</span>
               </div>
@@ -118,7 +205,7 @@
 <script setup lang="ts">
 import { ref, computed, onMounted, onUnmounted } from 'vue';
 import { useRoute } from 'vue-router';
-import { getScan } from '../services/api';
+import { getScan, getScanPdfUrl } from '../services/api';
 import type { ScanResponse } from '../types/scan';
 
 const route = useRoute();
@@ -127,6 +214,17 @@ const loading = ref(true);
 const error = ref('');
 const impactFilter = ref('');
 let pollInterval: number | null = null;
+
+const isMultiPage = computed(() => {
+  return (scan.value?.result?.scannedPages?.length ?? 0) > 1;
+});
+
+function getScoreClass(score: number): string {
+  if (score >= 90) return 'score-excellent';
+  if (score >= 70) return 'score-good';
+  if (score >= 50) return 'score-fair';
+  return 'score-poor';
+}
 
 const statusBadgeClass = computed(() => {
   if (!scan.value) return 'badge-info';
@@ -231,6 +329,37 @@ onUnmounted(stopPolling);
   align-items: flex-start;
   margin-bottom: 2rem;
   gap: 1.5rem;
+}
+
+.header-right {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  flex-wrap: wrap;
+}
+
+.btn-download-pdf {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.55rem 1.15rem;
+  font-size: 0.875rem;
+  font-weight: 600;
+  text-decoration: none;
+  border-radius: 6px;
+  box-shadow: 0 2px 10px rgba(255, 85, 0, 0.25);
+  transition: all 0.2s ease;
+}
+
+.btn-download-pdf:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 4px 16px rgba(255, 85, 0, 0.4);
+}
+
+.pdf-btn-icon {
+  width: 16px;
+  height: 16px;
+  flex-shrink: 0;
 }
 
 .title {
@@ -366,6 +495,205 @@ onUnmounted(stopPolling);
   font-size: 0.875rem;
   color: #94a3b8;
   line-height: 1.6;
+}
+
+.scope-indicator {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin-bottom: 0.5rem;
+}
+
+.scope-pill {
+  font-size: 0.6875rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  background: linear-gradient(135deg, rgba(255, 85, 0, 0.2) 0%, rgba(255, 161, 20, 0.15) 100%);
+  color: #ff914d;
+  border: 1px solid rgba(255, 85, 0, 0.35);
+  padding: 0.2rem 0.55rem;
+  border-radius: 9999px;
+}
+
+.scope-count {
+  font-size: 0.75rem;
+  color: #cbd5e1;
+  font-weight: 600;
+}
+
+.scanned-pages-section {
+  background: var(--color-bg-card);
+  border-radius: 0.75rem;
+  border: 1px solid var(--color-border-subtle);
+  padding: 2.25rem;
+  margin-bottom: 2rem;
+}
+
+.section-subtitle {
+  font-size: 0.875rem;
+  color: #94a3b8;
+  margin-top: 0.25rem;
+}
+
+.pages-badge {
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: #cbd5e1;
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid var(--color-border);
+  padding: 0.35rem 0.75rem;
+  border-radius: 9999px;
+}
+
+.pages-table-wrapper {
+  overflow-x: auto;
+  margin-top: 1.25rem;
+  border: 1px solid var(--color-border-subtle);
+  border-radius: 0.5rem;
+}
+
+.pages-table {
+  width: 100%;
+  border-collapse: collapse;
+  text-align: left;
+  font-size: 0.875rem;
+}
+
+.pages-table th {
+  background: rgba(15, 23, 42, 0.9);
+  color: #cbd5e1;
+  font-weight: 600;
+  padding: 0.875rem 1.25rem;
+  border-bottom: 1px solid var(--color-border-subtle);
+}
+
+.pages-table td {
+  padding: 1rem 1.25rem;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.04);
+  vertical-align: middle;
+}
+
+.pages-table tr:last-child td {
+  border-bottom: none;
+}
+
+.pages-table tr:hover td {
+  background: rgba(255, 255, 255, 0.02);
+}
+
+.page-name {
+  font-weight: 600;
+  color: #ffffff;
+  margin-bottom: 0.2rem;
+}
+
+.page-link {
+  font-size: 0.75rem;
+  color: var(--color-primary);
+  text-decoration: none;
+  word-break: break-all;
+}
+
+.page-link:hover {
+  text-decoration: underline;
+}
+
+.text-center { text-align: center; }
+.text-right { text-align: right; }
+.text-muted { color: #64748b; font-size: 0.8125rem; }
+
+.page-score-pill {
+  display: inline-block;
+  font-weight: 800;
+  font-size: 0.875rem;
+  padding: 0.25rem 0.625rem;
+  border-radius: 0.375rem;
+  border: 1px solid;
+}
+
+.count-pill {
+  display: inline-block;
+  font-weight: 700;
+  font-size: 0.8125rem;
+  padding: 0.2rem 0.55rem;
+  border-radius: 9999px;
+}
+
+.pill-error {
+  background: rgba(239, 68, 68, 0.15);
+  color: #f87171;
+  border: 1px solid rgba(239, 68, 68, 0.3);
+}
+
+.pill-success {
+  background: rgba(16, 185, 129, 0.15);
+  color: #34d399;
+  border: 1px solid rgba(16, 185, 129, 0.3);
+}
+
+.nodes-container {
+  margin: 0.875rem 0 1rem;
+}
+
+.nodes-details {
+  background: rgba(15, 23, 42, 0.7);
+  border: 1px solid var(--color-border);
+  border-radius: 0.375rem;
+  overflow: hidden;
+}
+
+.nodes-summary {
+  padding: 0.625rem 0.875rem;
+  cursor: pointer;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  color: #cbd5e1;
+  user-select: none;
+  transition: background 0.15s;
+}
+
+.nodes-summary:hover {
+  background: rgba(255, 255, 255, 0.03);
+  color: #ffffff;
+}
+
+.nodes-list {
+  padding: 0.75rem 0.875rem;
+  border-top: 1px solid var(--color-border-subtle);
+  display: flex;
+  flex-direction: column;
+  gap: 0.625rem;
+}
+
+.node-item {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+}
+
+.node-target-row {
+  display: flex;
+  align-items: center;
+}
+
+.node-target {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-size: 0.75rem;
+  background: #050811;
+  color: #ff914d;
+  padding: 0.35rem 0.6rem;
+  border-radius: 0.25rem;
+  border: 1px solid rgba(255, 85, 0, 0.25);
+  word-break: break-all;
+  max-width: 100%;
+}
+
+.node-failure {
+  font-size: 0.75rem;
+  color: #94a3b8;
+  margin: 0.125rem 0 0;
+  line-height: 1.4;
 }
 
 .stats-grid {

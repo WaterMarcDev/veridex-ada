@@ -2,29 +2,10 @@
   <div class="app">
     <nav class="nav">
       <div class="nav-container">
-        <router-link to="/" class="nav-brand">
+        <router-link to="/" class="nav-brand" aria-label="VeriDex ADA Home">
           <div class="brand-logo-wrap">
-            <svg class="brand-icon" viewBox="0 0 36 32" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
-              <path d="M4 6L18 20L32 6" stroke="url(#vd-grad-1)" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
-              <path d="M10 16L18 24L26 16" stroke="url(#vd-grad-2)" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
-              <defs>
-                <linearGradient id="vd-grad-1" x1="4" y1="6" x2="32" y2="20" gradientUnits="userSpaceOnUse">
-                  <stop stop-color="#FFA114"/>
-                  <stop offset="1" stop-color="#FF5500"/>
-                </linearGradient>
-                <linearGradient id="vd-grad-2" x1="10" y1="16" x2="26" y2="24" gradientUnits="userSpaceOnUse">
-                  <stop stop-color="#FFB547"/>
-                  <stop offset="1" stop-color="#FF6A00"/>
-                </linearGradient>
-              </defs>
-            </svg>
-            <div class="brand-text-col">
-              <div class="brand-title">
-                <span class="brand-veri">Veri</span><span class="brand-dex">Dex</span>
-                <span class="brand-badge">ADA</span>
-              </div>
-              <span class="brand-tagline">— TRUSTED INTELLIGENCE, ACCESSIBILITY TRANSFORMED —</span>
-            </div>
+            <img src="/veridex-logo.png" alt="VeriDex" class="brand-logo-img" />
+            <span class="brand-badge">ADA</span>
           </div>
         </router-link>
 
@@ -90,56 +71,25 @@
 .brand-logo-wrap {
   display: flex;
   align-items: center;
-  gap: 0.875rem;
+  gap: 0.65rem;
 }
 
-.brand-icon {
-  width: 38px;
-  height: 34px;
-  flex-shrink: 0;
-}
-
-.brand-text-col {
-  display: flex;
-  flex-direction: column;
-}
-
-.brand-title {
-  font-size: 1.45rem;
-  font-weight: 800;
-  letter-spacing: -0.02em;
-  display: flex;
-  align-items: center;
-  gap: 0.35rem;
-  line-height: 1.1;
-}
-
-.brand-veri {
-  color: #ffffff;
-}
-
-.brand-dex {
-  color: var(--color-primary);
+.brand-logo-img {
+  height: 38px;
+  width: auto;
+  object-fit: contain;
+  display: block;
 }
 
 .brand-badge {
   font-size: 0.65rem;
-  font-weight: 700;
-  letter-spacing: 0.05em;
+  font-weight: 800;
+  letter-spacing: 0.08em;
   background: rgba(255, 106, 0, 0.15);
   color: var(--color-accent);
-  border: 1px solid rgba(255, 106, 0, 0.3);
-  padding: 0.125rem 0.375rem;
+  border: 1px solid rgba(255, 106, 0, 0.35);
+  padding: 0.15rem 0.45rem;
   border-radius: 4px;
-  margin-left: 0.25rem;
-}
-
-.brand-tagline {
-  font-size: 0.55rem;
-  font-weight: 700;
-  color: #94a3b8;
-  letter-spacing: 0.12em;
-  margin-top: 0.15rem;
 }
 
 .nav-links {

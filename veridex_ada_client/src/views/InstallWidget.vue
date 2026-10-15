@@ -106,16 +106,66 @@
         <div class="features-card">
           <h2 class="section-title">Remediation Features</h2>
           <ul class="features-list">
-            <li><span class="feat-icon">🔠</span> Text Scaling (up to +5 levels)</li>
-            <li><span class="feat-icon">🔆</span> High Contrast Inversion</li>
-            <li><span class="feat-icon">⚪</span> Full Grayscale Rendering</li>
-            <li><span class="feat-icon">🔗</span> Force Link Underlines</li>
-            <li><span class="feat-icon">📖</span> High-Legibility Sans Typography</li>
-            <li><span class="feat-icon">📏</span> Expanded Letter & Line Spacing</li>
-            <li><span class="feat-icon">🎯</span> High-Visibility Focus Outline</li>
-            <li><span class="feat-icon">⚡</span> Motion Suppression (prefers-reduced-motion)</li>
-            <li><span class="feat-icon">💾</span> User Preference Persistence (LocalStorage)</li>
-            <li><span class="feat-icon">🔒</span> Shadow DOM Style Encapsulation</li>
+            <li>
+              <svg class="feat-icon-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <polyline points="4 7 4 4 20 4 20 7"/><line x1="9" y1="20" x2="15" y2="20"/><line x1="12" y1="4" x2="12" y2="20"/>
+              </svg>
+              <span>Text Scaling (up to +5 levels)</span>
+            </li>
+            <li>
+              <svg class="feat-icon-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <circle cx="12" cy="12" r="10"/><path d="M12 2a10 10 0 0 0 0 20z" fill="currentColor"/>
+              </svg>
+              <span>High Contrast Inversion</span>
+            </li>
+            <li>
+              <svg class="feat-icon-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <circle cx="12" cy="12" r="10"/><line x1="4.93" y1="4.93" x2="19.07" y2="19.07"/>
+              </svg>
+              <span>Full Grayscale Rendering</span>
+            </li>
+            <li>
+              <svg class="feat-icon-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/>
+              </svg>
+              <span>Force Link Underlines</span>
+            </li>
+            <li>
+              <svg class="feat-icon-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/>
+              </svg>
+              <span>High-Legibility Sans Typography</span>
+            </li>
+            <li>
+              <svg class="feat-icon-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/>
+              </svg>
+              <span>Expanded Letter & Line Spacing</span>
+            </li>
+            <li>
+              <svg class="feat-icon-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/>
+              </svg>
+              <span>High-Visibility Focus Outline</span>
+            </li>
+            <li>
+              <svg class="feat-icon-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/>
+              </svg>
+              <span>Motion Suppression (prefers-reduced-motion)</span>
+            </li>
+            <li>
+              <svg class="feat-icon-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/>
+              </svg>
+              <span>User Preference Persistence (LocalStorage)</span>
+            </li>
+            <li>
+              <svg class="feat-icon-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/>
+              </svg>
+              <span>Shadow DOM Style Encapsulation</span>
+            </li>
           </ul>
         </div>
 
@@ -403,8 +453,11 @@ async function copySnippet() {
   gap: 0.5rem;
 }
 
-.feat-icon {
-  font-size: 1rem;
+.feat-icon-svg {
+  width: 16px;
+  height: 16px;
+  color: var(--color-primary);
+  flex-shrink: 0;
 }
 
 .notes-list li {

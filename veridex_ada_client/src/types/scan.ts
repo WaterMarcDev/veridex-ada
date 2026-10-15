@@ -1,5 +1,6 @@
 export interface ScanRequest {
   url: string;
+  maxPages?: number;
 }
 
 export interface ScanResponse {
@@ -10,6 +11,15 @@ export interface ScanResponse {
   completedAt?: string;
   result?: ScanResult;
   error?: string;
+}
+
+export interface PageScanSummary {
+  url: string;
+  title: string;
+  score: number;
+  violationCount: number;
+  passCount: number;
+  scanDurationSeconds: number;
 }
 
 export interface ScanResult {
@@ -23,6 +33,7 @@ export interface ScanResult {
   incomplete: Incomplete[];
   metadata: PageMetadata;
   scanDurationSeconds: number;
+  scannedPages?: PageScanSummary[];
 }
 
 export interface Violation {

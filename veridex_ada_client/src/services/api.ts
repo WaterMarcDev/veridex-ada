@@ -45,3 +45,8 @@ export async function deleteAllScans(): Promise<void> {
 export async function getHealth(): Promise<{ status: string; timestamp: string; version: string }> {
   return fetchJson(`${API_BASE}/health`);
 }
+
+export function getScanPdfUrl(id: string): string {
+  return `${API_BASE}/scans/${id}/report.pdf`;
+}
+

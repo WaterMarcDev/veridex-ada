@@ -1,204 +1,161 @@
 # Veridex ADA
 
-**Premium Website Accessibility Auditing Platform + Embeddable Accessibility Widget**
+**Enterprise Website Accessibility Auditing Platform + Multi-Page Crawler + PDF Reporting + Embeddable Remediation Widget**
 
 Veridex ADA is a comprehensive accessibility solution consisting of two integrated products:
 
-1. **Veridex ADA Audit Platform**: Web application that scans websites for accessibility issues, generates detailed reports, and tracks scan history using real browser automation and axe-core accessibility testing.
+1. **Veridex ADA Audit Platform**: An enterprise web application that audits websites for WCAG 2.1 Level A & AA compliance, performs **Single-Page or Site-Wide Multi-Page Crawls** (up to 10 pages), aggregates compliance scores, generates in-depth **PDF Reports**, and tracks historical compliance records using real browser automation (Playwright Chromium) and axe-core accessibility diagnostics.
 
-2. **Veridex ADA Widget**: Lightweight, embeddable accessibility interface that website owners can add to any website using a simple copy-paste JavaScript snippet.
+2. **Veridex ADA Widget**: A lightweight, standalone embeddable accessibility interface (`veridex-ada.js`) that site owners can deploy on any web application or CMS using a single copy-paste `<script>` tag. Rendered inside a Shadow DOM to isolate styles, it offers visitors 8 instant accessibility accommodations.
+
+---
 
 ## Technology Stack
 
-### Frontend
-- Vue 3 with TypeScript
-- Vite build system
-- Vue Router
-- Lucide icons
-- Vitest for testing
+### Frontend Dashboard & Client
+- **Framework**: Vue 3 with TypeScript
+- **Build System**: Vite 5
+- **Routing**: Vue Router 4
+- **Styling**: Vanilla CSS design system matching VeriDex Solutions brand palette (`#080d19` midnight slate, `#ff5500` vibrant orange)
+- **Testing**: Vitest with Happy-DOM
 
-### Backend
-- .NET 11
-- ASP.NET Core Web API
-- Microsoft Playwright 1.49 for browser automation
-- axe-core for accessibility scanning
-- xUnit + FluentAssertions for testing
+### Backend & Scanning Engine
+- **Runtime**: .NET 11 (C#)
+- **Web API**: ASP.NET Core
+- **Browser Automation**: Microsoft Playwright for Chromium
+- **Auditing Core**: axe-core accessibility engine (in-memory cached for zero network overhead)
+- **PDF Engine**: Chromium print pipeline generating vector A4 PDF reports
+- **Testing**: xUnit + FluentAssertions (29 unit & integration tests)
 
-### Storage
-- File-based JSON persistence
-- No external database required
+### Storage & Persistence
+- File-based JSON repository with thread-safe file locks
+- Zero external database dependencies required for deployment
+
+---
 
 ## Quick Start
 
 ### Prerequisites
 - Node.js 18+ and npm
 - .NET SDK 11.0+
-- PowerShell (for Playwright browser installation)
+- PowerShell or Playwright CLI (for Chromium browser installation)
 
-### Installation
+### Single-Command Build & Staging
 
-1. **Build everything**
 ```bash
+# Build backend, test suite, dashboard, and widget into wwwroot/
 ./scripts/build-all.sh
 ```
 
-2. **Install Playwright browsers** (one-time setup)
+### Install Playwright Browsers (One-Time Setup)
+
 ```bash
 pwsh veridex_ada_server/src/VeridexAda.Api/bin/Release/net11.0/playwright.ps1 install chromium
 ```
 
-3. **Start the backend**
+### Launch the Platform
+
 ```bash
 cd veridex_ada_server/src/VeridexAda.Api
 dotnet run
 ```
 
-The API serves both the backend (http://localhost:5000/api) and frontend (http://localhost:5000).
+The unified API server hosts both the REST API, the Frontend SPA Dashboard, and the Widget:
+- **Dashboard:** [http://localhost:5000/](http://localhost:5000/)
+- **New Audit:** [http://localhost:5000/audit](http://localhost:5000/audit)
+- **Audit History:** [http://localhost:5000/history](http://localhost:5000/history)
+- **Widget Script:** [http://localhost:5000/widget/veridex-ada.js](http://localhost:5000/widget/veridex-ada.js)
+- **PDF Report Download:** [http://localhost:5000/api/scans/{id}/report.pdf](http://localhost:5000/api/scans/{id}/report.pdf)
 
-### Development Mode
+### Development Mode (Hot Reload)
 
-To run frontend with hot reload:
-
-**Terminal 1 - Backend:**
+**Terminal 1 - Backend API:**
 ```bash
 cd veridex_ada_server/src/VeridexAda.Api
 dotnet run
 ```
 
-**Terminal 2 - Frontend:**
+**Terminal 2 - Frontend Dashboard:**
 ```bash
 cd veridex_ada_client
 npm run dev
 ```
 
-Frontend dev server: http://localhost:5173  
-Backend API: http://localhost:5000
+- Frontend dev server: [http://localhost:5173](http://localhost:5173)  
+- Backend API server: [http://localhost:5000](http://localhost:5000)
+
+---
 
 ## Key Features
 
 ### Audit Platform
-- Real accessibility scanning with Playwright + axe-core
-- Transparent scoring algorithm (0-100)
-- Detailed violation reports with WCAG references
-- Remediation guidance
-- Scan history and JSON export
-- Security protections (SSRF prevention)
+- **Site-Wide Multi-Page Crawling:** Choose between **Single Page**, **Quick Crawl (3 Pages)**, **Standard Crawl (5 Pages)**, or **Deep Crawl (10 Pages)**.
+- **BFS Internal Link Crawler:** Automatically discovers internal same-origin links, filters out static media/documents, and validates every subpage against SSRF security policies.
+- **Axe-Core Performance Caching:** Pre-caches axe-core scripts in memory at server startup to eliminate per-page external CDN network latency.
+- **SubPage Lifecycle Isolation:** Each audited subpage executes in a fresh `IPage` context and is destroyed immediately after scanning, ensuring zero DOM memory leaks and preventing cross-page JavaScript state pollution.
+- **Disambiguated Violations:** Target element CSS selectors are tagged with page routes (e.g. `[/about] button.cta-btn`) for multi-page precision.
+- **Heuristic Compliance Scoring:** Transparent scoring (0-100) reflecting WCAG Level A & AA adherence with per-page and domain-wide averages.
+- **In-Depth PDF Reports:** Instant vector A4 PDF export available via `GET /api/scans/{id}/report.pdf` or directly from the Scan Results and History dashboards.
+- **Multi-Tier SSRF Defenses:** Blocks localhost, loopbacks, private RFC1918 subnets, link-local IPs, carrier-grade NAT, and cloud metadata endpoints (`169.254.169.254`).
 
-### Embeddable Widget
-- Copy-paste integration (no framework required)
-- Shadow DOM isolation
-- Keyboard accessible and responsive
-- Real accessibility preferences:
-  - Text size adjustment
-  - Contrast enhancement
-  - Link underlining
-  - Readable font option
-  - Text spacing control
-  - Focus highlighting
-  - Reduced animation
-  - Grayscale mode
-- Preference persistence
-- Graceful degradation
+### Embeddable Widget (`veridex-ada.js`)
+- **Zero-Dependency Integration:** Deploy on any site with a single `<script>` snippet.
+- **Shadow DOM Isolation:** Shields widget UI and styles from host CSS interference.
+- **8 Accessibility Remediations:**
+  - Text size adjustment (-2 to +5)
+  - High-contrast color inversion
+  - Full grayscale rendering
+  - Forced link underlines
+  - High-legibility sans typography
+  - Expanded letter and line spacing
+  - High-visibility focus indicators
+  - Motion suppression (`prefers-reduced-motion`)
+- **Preference Persistence:** Stores user selections in `localStorage` across page visits.
+- **Flexible Docking:** Supports `bottom-right`, `bottom-left`, `top-right`, and `top-left` screen positions.
 
-## Widget Integration
+---
 
-After deploying Veridex ADA, copy the embed snippet from the dashboard's "Install Widget" section and paste it into your website's HTML:
+## Widget Integration Snippet
+
+Generate and copy your embed snippet from the **"Install Widget"** section of the dashboard:
 
 ```html
-<!-- Veridex ADA Accessibility Widget -->
+<!-- VeriDex ADA Accessibility Widget -->
 <script
-  src="https://YOUR-VERIDEX-ADA-DOMAIN.example/widget/veridex-ada.js"
-  data-api-base="https://YOUR-VERIDEX-ADA-DOMAIN.example"
+  src="https://YOUR-DOMAIN.com/widget/veridex-ada.js"
+  data-api-base="https://YOUR-DOMAIN.com"
   data-position="bottom-right"
   defer
 ></script>
-<!-- End Veridex ADA Accessibility Widget -->
+<!-- End VeriDex ADA Accessibility Widget -->
 ```
 
-The widget works on any website (WordPress, React, plain HTML, etc.) without requiring the host site to use Vue or any specific framework.
+---
 
-## Documentation
-
-- **[MANUAL.md](MANUAL.md)**: Complete deployment and installation guide for non-technical users
-- Backend API: Available at `/swagger` when running in development mode
-
-## Architecture
-
-- **Backend**: Handles server-side scanning, SSRF protection, persistence, and API
-- **Dashboard**: Vue SPA for managing scans and configuring widget deployment
-- **Widget**: Independently built, framework-agnostic browser asset
-
-## Security
-
-- SSRF protection (loopback/private IP blocking, redirect validation)
-- Browser context isolation
-- Safe HTML handling
-- Bounded resource usage
-- CORS configuration
-- CSP compatibility
-
-## Testing
+## Automated Test Verification
 
 ### Backend Tests
 ```bash
 cd veridex_ada_server
 dotnet test
 ```
+**29 automated tests** covering:
+- URL validation and multi-tier SSRF protection
+- Scan repository CRUD and multi-page entity persistence
+- Multi-page report HTML and executive scorecard generation
+- Health probe endpoints
 
-27 tests covering:
-- URL validation and SSRF protection
-- Scan repository operations
-- Health check endpoints
-- Security validators
-
-### Test Fixtures
-
-**Scan testing:** Open `fixtures/test-site.html` in a browser, copy the `file://` URL, and create a new audit with it. This page contains intentional accessibility violations.
-
-**Widget testing:** Open `fixtures/widget-test.html` in a browser to verify widget integration and accessibility features work correctly.
-
-## Building for Production
-
-Use the automated build script:
-```bash
-./scripts/build-all.sh
-```
-
-This builds:
-- Backend (.NET Release build)
-- Dashboard (to `veridex_ada_client/dist/`)
-- Widget (to `veridex_ada_client/dist/widget/veridex-ada.js`)
-- Copies widget assets to backend `wwwroot/widget/`
-
-The widget bundle is approximately 50-80KB gzipped and works on any website without framework dependencies.
-
-### Manual Build Steps
-
-**Backend:**
-```bash
-cd veridex_ada_server
-dotnet build --configuration Release
-dotnet test --configuration Release
-```
-
-**Frontend Dashboard:**
+### Frontend Tests
 ```bash
 cd veridex_ada_client
-npm install --legacy-peer-deps
-npm run build
+npm run test:run
 ```
+Covers API client routing and PDF endpoint URL construction.
 
-**Widget:**
-```bash
-cd veridex_ada_client
-npm run build:widget
-cp -r dist/widget/* ../veridex_ada_server/src/VeridexAda.Api/wwwroot/widget/
-```
+---
 
-## License
+## Documentation Links
 
-[Your License Here]
-
-## Support
-
-For detailed deployment instructions, troubleshooting, and widget installation guidance, see [MANUAL.md](MANUAL.md).
+- **[MANUAL.md](MANUAL.md)**: Step-by-step deployment and operational manual
+- **[PROJECT_ANALYSIS.md](PROJECT_ANALYSIS.md)**: Technical architecture, security threat model, and crawl algorithms
+- **[PROJECT_STATUS.md](PROJECT_STATUS.md)**: Verification milestones and deliverable checklist

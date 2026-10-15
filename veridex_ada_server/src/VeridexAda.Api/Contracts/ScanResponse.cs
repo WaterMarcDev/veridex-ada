@@ -23,6 +23,17 @@ public record ScanResult
     public required List<Incomplete> Incomplete { get; init; }
     public required PageMetadata Metadata { get; init; }
     public required double ScanDurationSeconds { get; init; }
+    public List<PageScanSummary>? ScannedPages { get; init; }
+}
+
+public record PageScanSummary
+{
+    public required string Url { get; init; }
+    public required string Title { get; init; }
+    public required int Score { get; init; }
+    public required int ViolationCount { get; init; }
+    public required int PassCount { get; init; }
+    public required double ScanDurationSeconds { get; init; }
 }
 
 public record Violation

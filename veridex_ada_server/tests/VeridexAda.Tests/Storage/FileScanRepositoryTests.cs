@@ -155,6 +155,51 @@ public class FileScanRepositoryTests : IDisposable
         result.Should().BeEmpty();
     }
 
+    [Fact]
+    public async Task CreateAsync_WithMultiPageScan_ShouldPersistMaxPagesAndScannedPages()
+    {
+        // Arrange
+        var scan = new ScanEntity
+        {
+            Id = Guid.NewGuid().ToString(),
+            Url = "https://veridexsolutions.ai",
+            MaxPages = 5,
+            Status = "completed",
+            CreatedAt = DateTime.UtcNow,
+            CompletedAt = DateTime.UtcNow,
+            Result = new ScanResult
+            {
+                Score = 88,
+                ScoringVersion = "1.0",
+                ViolationCount = 4,
+                PassCount = 32,
+                IncompleteCount = 2,
+                ScanDurationSeconds = 4.2,
+                Violations = new List<Violation>(),
+                Passes = new List<Pass>(),
+                Incomplete = new List<Incomplete>(),
+                Metadata = new PageMetadata { Title = "VeriDex Home", Url = "https://veridexsolutions.ai", ScannedAt = DateTime.UtcNow },
+                ScannedPages = new List<PageScanSummary>
+                {
+                    new() { Url = "https://veridexsolutions.ai", Title = "VeriDex Home", Score = 90, ViolationCount = 2, PassCount = 18, ScanDurationSeconds = 2.1 },
+                    new() { Url = "https://veridexsolutions.ai/about", Title = "About Us", Score = 86, ViolationCount = 2, PassCount = 14, ScanDurationSeconds = 2.1 }
+                }
+            }
+        };
+
+        // Act
+        await _repository.CreateAsync(scan);
+        var retrieved = await _repository.GetByIdAsync(scan.Id);
+
+        // Assert
+        retrieved.Should().NotBeNull();
+        retrieved!.MaxPages.Should().Be(5);
+        retrieved.Result.Should().NotBeNull();
+        retrieved.Result!.ScannedPages.Should().HaveCount(2);
+        retrieved.Result.ScannedPages![0].Url.Should().Be("https://veridexsolutions.ai");
+        retrieved.Result.ScannedPages[1].Score.Should().Be(86);
+    }
+
     public void Dispose()
     {
         if (Directory.Exists(_testDataDirectory))

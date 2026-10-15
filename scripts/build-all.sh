@@ -51,10 +51,10 @@ npm run build:widget
 echo -e "${GREEN}✓ Widget built to dist/widget/${NC}"
 
 echo ""
-echo -e "${BLUE}Step 6: Copying Widget Assets to Backend${NC}"
-mkdir -p "$ROOT_DIR/veridex_ada_server/src/VeridexAda.Api/wwwroot/widget"
-cp -r "$ROOT_DIR/veridex_ada_client/dist/widget/"* "$ROOT_DIR/veridex_ada_server/src/VeridexAda.Api/wwwroot/widget/"
-echo -e "${GREEN}✓ Widget assets copied to backend wwwroot${NC}"
+echo -e "${BLUE}Step 6: Copying Dashboard & Widget Assets to Backend wwwroot${NC}"
+mkdir -p "$ROOT_DIR/veridex_ada_server/src/VeridexAda.Api/wwwroot"
+cp -r "$ROOT_DIR/veridex_ada_client/dist/"* "$ROOT_DIR/veridex_ada_server/src/VeridexAda.Api/wwwroot/"
+echo -e "${GREEN}✓ Dashboard and Widget assets copied to backend wwwroot${NC}"
 
 echo ""
 echo -e "${BLUE}Step 7: Checking File Sizes${NC}"

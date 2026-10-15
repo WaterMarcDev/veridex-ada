@@ -205,44 +205,44 @@ The backend serves both API endpoints and static files.
 ### Starting Your First Audit
 
 1. **Open the Dashboard**
-   - Navigate to http://localhost:5000 (or your deployed URL)
-   - You'll see the Overview page with statistics
+   - Navigate to `http://localhost:5000` (or your deployed URL)
+   - You'll see the Overview page with statistics and feature highlights
 
-2. **Create a New Audit**
+2. **Configure and Launch an Audit**
    - Click "New Audit" in navigation
-   - Enter a URL to scan (examples):
-     - `https://example.com`
-     - `file:///path/to/your/test-site.html` (local files)
-   - Click "Start Scan"
+   - Enter your target URL (e.g., `https://veridexsolutions.ai` or `https://example.com`)
+   - Select your **Audit Scope & Depth**:
+     - **Single Page** (~2-4s): Audits the exact target URL
+     - **Quick Crawl (3 Pages)**: Crawls the homepage + 2 key internal subpages
+     - **Standard Crawl (5 Pages)**: Crawls the homepage + 4 internal subpages
+     - **Deep Crawl (10 Pages)**: Comprehensive site-wide accessibility crawl
+   - Click "Start Audit"
 
-3. **View Results**
-   - The scan runs in the background (typically 5-15 seconds)
-   - Page auto-refreshes to show progress
+3. **View Results & Multi-Page Breakdown**
+   - The scan runs asynchronously in the background with live progress indicators
    - When complete, you'll see:
-     - **Accessibility Score** (0-100, higher is better)
-     - **Violation Count** by severity (Critical, Serious, Moderate, Minor)
-     - **Detailed Violations** with WCAG references
-     - **Element Selectors** showing where issues occur
+     - **Accessibility Score** (0-100, aggregate or single page)
+     - **Scanned Pages Breakdown Table** (when multi-page crawl was selected) with individual page titles, routes, scores, violations, passes, and audit durations
+     - **Violation Count & Severity Breakdown** (Critical, Serious, Moderate, Minor)
+     - **Target Element Inspector**: Inspect target CSS selectors tagged with routes (e.g. `[/about] button.cta-btn`) and technical failure explanations
 
-4. **Understanding the Score**
-   - Starts at 100 points
-   - Deductions based on severity:
-     - Critical: -10 points per element
-     - Serious: -5 points per element
-     - Moderate: -2 points per element
-     - Minor: -0.5 points per element
-   - **Important**: This is a heuristic indicator, not an official WCAG compliance certificate
+4. **Download Detailed ADA PDF Report**
+   - In the top-right header of the results page, click **"Download PDF Report"**
+   - Generates a vector A4 PDF containing an executive scorecard, multi-page breakdown table, detailed violation catalog with code snippets, and WCAG criteria tags
 
-### Managing Scan History
+### Managing Scan History & PDF Archive
 
 1. **View Past Scans**
    - Click "History" in navigation
-   - See all previous audits with timestamps and scores
+   - See all previous audits with timestamps, target URLs, status badges, and score indicators
 
-2. **Delete Scans**
-   - Click red "Delete" button next to any scan
-   - Confirm deletion
-   - Frees up disk space (scans stored in `data/` directory)
+2. **Download PDF from History**
+   - For any completed scan, click the **"Download PDF"** button directly in the scan action bar
+   - Instantly downloads the comprehensive PDF report without needing to re-run the scan
+
+3. **Delete Scans**
+   - Click the red "Delete" button next to any scan to remove its records and free disk space
+   - Or click "Delete All" to clear the entire scan archive
 
 ---
 

@@ -11,6 +11,7 @@ public class AccessibilityScanner : IAsyncDisposable
 {
     private IPlaywright? _playwright;
     private IBrowser? _browser;
+    private string? _cachedAxeScript;
     private readonly SemaphoreSlim _semaphore = new(3, 3); // Max 3 concurrent scans
     private bool _disposed;
 
@@ -27,20 +28,32 @@ public class AccessibilityScanner : IAsyncDisposable
                 "--disable-gpu"
             }
         });
+
+        // Pre-cache axe-core script in memory to eliminate network overhead and CDN latency during audits
+        try
+        {
+            using var httpClient = new HttpClient { Timeout = TimeSpan.FromSeconds(15) };
+            _cachedAxeScript = await httpClient.GetStringAsync("https://cdnjs.cloudflare.com/ajax/libs/axe-core/4.10.2/axe.min.js");
+        }
+        catch
+        {
+            // Fallback will load via URL tag if CDN fetch at startup was unavailable
+        }
     }
 
-    public async Task<ScanResult> ScanUrlAsync(string url, CancellationToken cancellationToken = default)
+    public async Task<ScanResult> ScanUrlAsync(string url, int maxPages = 1, CancellationToken cancellationToken = default)
     {
         if (_browser == null)
         {
             throw new InvalidOperationException("Scanner not initialized. Call InitializeAsync first.");
         }
 
+        var targetMaxPages = Math.Clamp(maxPages, 1, 25);
         await _semaphore.WaitAsync(cancellationToken);
         
         try
         {
-            var stopwatch = Stopwatch.StartNew();
+            var overallStopwatch = Stopwatch.StartNew();
             
             // Validate URL
             var validation = UrlValidator.ValidateUrl(url);
@@ -61,80 +74,70 @@ public class AccessibilityScanner : IAsyncDisposable
 
             try
             {
-                var page = await context.NewPageAsync();
+                var queue = new Queue<string>();
+                var initialClean = validatedUri.ToString().TrimEnd('/');
+                queue.Enqueue(validatedUri.ToString());
 
-                // Set navigation timeout
-                page.SetDefaultTimeout(30000); // 30 seconds
-                page.SetDefaultNavigationTimeout(30000);
+                var enqueued = new HashSet<string>(StringComparer.OrdinalIgnoreCase) { initialClean };
+                var visited = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+                var pageAuditResults = new List<PageAuditResult>();
 
-                // Navigate to the URL waiting for DOM ready
-                var response = await page.GotoAsync(validatedUri.ToString(), new PageGotoOptions
+                while (queue.Count > 0 && pageAuditResults.Count < targetMaxPages)
                 {
-                    WaitUntil = WaitUntilState.DOMContentLoaded,
-                    Timeout = 30000
-                });
+                    var currentUrl = queue.Dequeue();
+                    var normalized = currentUrl.TrimEnd('/');
+                    if (string.IsNullOrEmpty(normalized)) normalized = currentUrl;
 
-                if (response == null)
-                {
-                    throw new InvalidOperationException("Failed to load page");
-                }
-
-                // Wait for the full load state (stylesheets, scripts) with a graceful fallback timeout
-                try
-                {
-                    await page.WaitForLoadStateAsync(LoadState.Load, new PageWaitForLoadStateOptions { Timeout = 10000 });
-                }
-                catch (TimeoutException)
-                {
-                    // Proceed even if external assets or CDNs are slow
-                }
-
-                // Optionally allow network to settle for SPAs, but don't fail if continuous requests exist
-                try
-                {
-                    await page.WaitForLoadStateAsync(LoadState.NetworkIdle, new PageWaitForLoadStateOptions { Timeout = 4000 });
-                }
-                catch (TimeoutException)
-                {
-                    // Proceed even if continuous analytics, websockets, or video streams keep the network active
-                }
-
-                // Small pause for client-side JavaScript hydration (Next.js, React, Vue)
-                await Task.Delay(500, cancellationToken);
-
-                // Validate redirect destinations
-                var finalUrl = page.Url;
-                if (finalUrl != validatedUri.ToString())
-                {
-                    var finalUri = new Uri(finalUrl);
-                    var redirectValidation = UrlValidator.ValidateRedirectDestination(finalUri);
-                    if (!redirectValidation.IsValid)
+                    if (!visited.Add(normalized))
                     {
-                        throw new InvalidOperationException($"Redirect validation failed: {redirectValidation.ErrorMessage}");
+                        continue;
+                    }
+
+                    // Re-validate each URL against SSRF policy
+                    var pageValidation = UrlValidator.ValidateUrl(currentUrl);
+                    if (!pageValidation.IsValid)
+                    {
+                        continue;
+                    }
+
+                    var subPage = await context.NewPageAsync();
+                    try
+                    {
+                        subPage.SetDefaultTimeout(25000);
+                        subPage.SetDefaultNavigationTimeout(25000);
+
+                        var audit = await AuditPageAsync(subPage, currentUrl, cancellationToken);
+                        pageAuditResults.Add(audit);
+
+                        // If multi-page scan requested, enqueue newly discovered internal links
+                        if (targetMaxPages > 1)
+                        {
+                            foreach (var link in audit.DiscoveredLinks)
+                            {
+                                var cleanLink = link.TrimEnd('/');
+                                if (enqueued.Add(cleanLink))
+                                {
+                                    queue.Enqueue(link);
+                                }
+                            }
+                        }
+                    }
+                    catch (Exception)
+                    {
+                        // If root page fails, bubble error up. If secondary subpage fails, proceed with completed pages
+                        if (pageAuditResults.Count == 0)
+                        {
+                            throw;
+                        }
+                    }
+                    finally
+                    {
+                        await subPage.CloseAsync();
                     }
                 }
 
-                // Inject axe-core
-                await InjectAxeCoreAsync(page);
-
-                // Run axe accessibility scan
-                var axeResults = await RunAxeScanAsync(page, cancellationToken);
-
-                stopwatch.Stop();
-
-                // Get page metadata
-                var title = await page.TitleAsync();
-                var metadata = new PageMetadata
-                {
-                    Title = title,
-                    Url = page.Url,
-                    ScannedAt = DateTime.UtcNow
-                };
-
-                // Transform axe results to our format
-                var result = TransformAxeResults(axeResults, metadata, stopwatch.Elapsed.TotalSeconds);
-
-                return result;
+                overallStopwatch.Stop();
+                return AggregateResults(pageAuditResults, overallStopwatch.Elapsed.TotalSeconds);
             }
             finally
             {
@@ -147,13 +150,216 @@ public class AccessibilityScanner : IAsyncDisposable
         }
     }
 
+    private async Task<PageAuditResult> AuditPageAsync(IPage page, string targetUrl, CancellationToken cancellationToken)
+    {
+        var pageStopwatch = Stopwatch.StartNew();
+
+        var response = await page.GotoAsync(targetUrl, new PageGotoOptions
+        {
+            WaitUntil = WaitUntilState.DOMContentLoaded,
+            Timeout = 30000
+        });
+
+        if (response == null)
+        {
+            throw new InvalidOperationException($"Failed to load page: {targetUrl}");
+        }
+
+        try
+        {
+            await page.WaitForLoadStateAsync(LoadState.Load, new PageWaitForLoadStateOptions { Timeout = 10000 });
+        }
+        catch (TimeoutException) { }
+
+        try
+        {
+            await page.WaitForLoadStateAsync(LoadState.NetworkIdle, new PageWaitForLoadStateOptions { Timeout = 4000 });
+        }
+        catch (TimeoutException) { }
+
+        await Task.Delay(500, cancellationToken);
+
+        // Validate redirect destinations
+        var finalUrl = page.Url;
+        if (finalUrl != targetUrl)
+        {
+            var finalUri = new Uri(finalUrl);
+            var redirectValidation = UrlValidator.ValidateRedirectDestination(finalUri);
+            if (!redirectValidation.IsValid)
+            {
+                throw new InvalidOperationException($"Redirect validation failed: {redirectValidation.ErrorMessage}");
+            }
+        }
+
+        // Discover same-origin internal links
+        var internalLinks = await page.EvaluateAsync<string[]>(@"
+            () => {
+                const origin = window.location.origin;
+                const links = [];
+                document.querySelectorAll('a[href]').forEach(a => {
+                    try {
+                        const parsed = new URL(a.href, window.location.href);
+                        if (parsed.origin === origin && 
+                            (parsed.protocol === 'http:' || parsed.protocol === 'https:')) {
+                            const path = parsed.pathname.toLowerCase();
+                            const isAsset = /\.(png|jpg|jpeg|gif|svg|webp|ico|css|js|woff|woff2|ttf|eot|pdf|zip|tar|gz|mp4|webm|mp3|wav|xml|json|txt)$/i.test(path);
+                            if (!isAsset) {
+                                let clean = parsed.origin + parsed.pathname.replace(/\/+$/, '');
+                                if (!clean) clean = parsed.origin;
+                                links.push(clean);
+                            }
+                        }
+                    } catch(e) {}
+                });
+                return Array.from(new Set(links));
+            }
+        ");
+
+        // Inject axe-core
+        await InjectAxeCoreAsync(page);
+
+        // Run axe accessibility scan
+        var axeResults = await RunAxeScanAsync(page, cancellationToken);
+        pageStopwatch.Stop();
+
+        var title = await page.TitleAsync();
+        var metadata = new PageMetadata
+        {
+            Title = string.IsNullOrWhiteSpace(title) ? targetUrl : title,
+            Url = page.Url,
+            ScannedAt = DateTime.UtcNow
+        };
+
+        return new PageAuditResult(metadata, axeResults, internalLinks?.ToList() ?? new List<string>(), pageStopwatch.Elapsed.TotalSeconds);
+    }
+
+    private ScanResult AggregateResults(List<PageAuditResult> pageAudits, double totalDuration)
+    {
+        if (pageAudits.Count == 0)
+        {
+            throw new InvalidOperationException("No pages were successfully audited.");
+        }
+
+        var pageSummaries = new List<PageScanSummary>();
+        var violationsMap = new Dictionary<string, Violation>();
+        var passesMap = new Dictionary<string, Pass>();
+        var incompleteMap = new Dictionary<string, Incomplete>();
+
+        foreach (var audit in pageAudits)
+        {
+            var singleResult = TransformAxeResults(audit.AxeResults, audit.Metadata, audit.DurationSeconds);
+            pageSummaries.Add(new PageScanSummary
+            {
+                Url = audit.Metadata.Url,
+                Title = audit.Metadata.Title,
+                Score = singleResult.Score,
+                ViolationCount = singleResult.ViolationCount,
+                PassCount = singleResult.PassCount,
+                ScanDurationSeconds = Math.Round(audit.DurationSeconds, 2)
+            });
+
+            // Merge violations with page-tagged node selectors
+            foreach (var v in singleResult.Violations)
+            {
+                var pageLabel = GetPathOrUrl(audit.Metadata.Url);
+                var pageTaggedNodes = v.Nodes.Select(n => new ViolationNode
+                {
+                    Html = n.Html,
+                    Target = pageAudits.Count > 1 ? $"[{pageLabel}] {n.Target}" : n.Target,
+                    FailureSummary = n.FailureSummary
+                }).ToList();
+
+                if (!violationsMap.TryGetValue(v.Id, out var existing))
+                {
+                    violationsMap[v.Id] = v with { Nodes = pageTaggedNodes };
+                }
+                else
+                {
+                    // Append nodes up to a reasonable cap
+                    if (existing.Nodes.Count < 20)
+                    {
+                        existing.Nodes.AddRange(pageTaggedNodes.Take(20 - existing.Nodes.Count));
+                    }
+                }
+            }
+
+            // Merge passes
+            foreach (var p in singleResult.Passes)
+            {
+                if (!passesMap.TryGetValue(p.Id, out var existing))
+                {
+                    passesMap[p.Id] = p;
+                }
+                else
+                {
+                    passesMap[p.Id] = existing with { NodeCount = existing.NodeCount + p.NodeCount };
+                }
+            }
+
+            // Merge incomplete
+            foreach (var inc in singleResult.Incomplete)
+            {
+                if (!incompleteMap.TryGetValue(inc.Id, out var existing))
+                {
+                    incompleteMap[inc.Id] = inc;
+                }
+                else
+                {
+                    incompleteMap[inc.Id] = existing with { NodeCount = existing.NodeCount + inc.NodeCount };
+                }
+            }
+        }
+
+        var overallScore = (int)Math.Round(pageSummaries.Average(p => p.Score));
+
+        return new ScanResult
+        {
+            Score = overallScore,
+            ScoringVersion = "1.0.0",
+            ViolationCount = violationsMap.Count,
+            PassCount = passesMap.Count,
+            IncompleteCount = incompleteMap.Count,
+            Violations = violationsMap.Values.ToList(),
+            Passes = passesMap.Values.ToList(),
+            Incomplete = incompleteMap.Values.ToList(),
+            Metadata = pageAudits[0].Metadata,
+            ScanDurationSeconds = Math.Round(totalDuration, 2),
+            ScannedPages = pageSummaries
+        };
+    }
+
+    private static string GetPathOrUrl(string url)
+    {
+        if (Uri.TryCreate(url, UriKind.Absolute, out var uri))
+        {
+            return string.IsNullOrEmpty(uri.PathAndQuery) || uri.PathAndQuery == "/" ? "/" : uri.PathAndQuery;
+        }
+        return url;
+    }
+
+    private record PageAuditResult(
+        PageMetadata Metadata,
+        AxeResults AxeResults,
+        List<string> DiscoveredLinks,
+        double DurationSeconds
+    );
+
     private async Task InjectAxeCoreAsync(IPage page)
     {
-        // Inject axe-core from CDN
-        await page.AddScriptTagAsync(new PageAddScriptTagOptions
+        if (!string.IsNullOrEmpty(_cachedAxeScript))
         {
-            Url = "https://cdnjs.cloudflare.com/ajax/libs/axe-core/4.10.2/axe.min.js"
-        });
+            await page.AddScriptTagAsync(new PageAddScriptTagOptions
+            {
+                Content = _cachedAxeScript
+            });
+        }
+        else
+        {
+            await page.AddScriptTagAsync(new PageAddScriptTagOptions
+            {
+                Url = "https://cdnjs.cloudflare.com/ajax/libs/axe-core/4.10.2/axe.min.js"
+            });
+        }
 
         // Wait for axe to be available
         await page.WaitForFunctionAsync("typeof axe !== 'undefined'");
@@ -274,6 +480,59 @@ public class AccessibilityScanner : IAsyncDisposable
         }
 
         return html.Substring(0, maxLength) + "...";
+    }
+
+    public async Task<byte[]> RenderHtmlToPdfAsync(string htmlContent, CancellationToken cancellationToken = default)
+    {
+        if (_browser == null)
+        {
+            throw new InvalidOperationException("Scanner not initialized. Call InitializeAsync first.");
+        }
+
+        await _semaphore.WaitAsync(cancellationToken);
+        try
+        {
+            var context = await _browser.NewContextAsync();
+            try
+            {
+                var page = await context.NewPageAsync();
+                try
+                {
+                    await page.SetContentAsync(htmlContent, new PageSetContentOptions
+                    {
+                        WaitUntil = WaitUntilState.Load
+                    });
+
+                    return await page.PdfAsync(new PagePdfOptions
+                    {
+                        Format = "A4",
+                        PrintBackground = true,
+                        DisplayHeaderFooter = true,
+                        HeaderTemplate = "<div style=\"font-size: 8px; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; color: #94a3b8; width: 100%; text-align: right; padding-right: 15mm;\">VeriDex ADA Compliance Audit Report</div>",
+                        FooterTemplate = "<div style=\"font-size: 8px; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; color: #94a3b8; width: 100%; text-align: center;\">Page <span class=\"pageNumber\"></span> of <span class=\"totalPages\"></span> • Confidential</div>",
+                        Margin = new Margin
+                        {
+                            Top = "18mm",
+                            Bottom = "18mm",
+                            Left = "14mm",
+                            Right = "14mm"
+                        }
+                    });
+                }
+                finally
+                {
+                    await page.CloseAsync();
+                }
+            }
+            finally
+            {
+                await context.CloseAsync();
+            }
+        }
+        finally
+        {
+            _semaphore.Release();
+        }
     }
 
     public async ValueTask DisposeAsync()

@@ -29,7 +29,13 @@
       </div>
 
       <div v-else-if="scans.length === 0" class="empty-state">
-        <div class="empty-icon">📋</div>
+        <div class="empty-icon-wrap">
+          <svg class="empty-icon-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2" />
+            <rect x="8" y="2" width="8" height="4" rx="1" ry="1" />
+            <path d="M9 12h6M9 16h4" />
+          </svg>
+        </div>
         <h2>No Audits Performed Yet</h2>
         <p>Run your first automated accessibility audit to track compliance and scores here</p>
         <router-link to="/audit" class="btn btn-primary">Start First Audit</router-link>
@@ -50,6 +56,21 @@
               </div>
             </div>
             <div class="scan-actions">
+              <a 
+                v-if="scan.status === 'completed'" 
+                :href="getScanPdfUrl(scan.id)" 
+                target="_blank"
+                class="btn btn-secondary btn-sm btn-pdf-action"
+                download
+                title="Download ADA Audit PDF Report"
+              >
+                <svg class="pdf-icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+                  <polyline points="7 10 12 15 17 10" />
+                  <line x1="12" y1="15" x2="12" y2="3" />
+                </svg>
+                <span>Download PDF</span>
+              </a>
               <router-link 
                 v-if="scan.status === 'completed'" 
                 :to="`/scan/${scan.id}`" 
@@ -99,7 +120,7 @@
 
 <script setup lang="ts">
 import { ref, onMounted } from 'vue';
-import { getAllScans, deleteScan, deleteAllScans } from '../services/api';
+import { getAllScans, deleteScan, deleteAllScans, getScanPdfUrl } from '../services/api';
 import type { ScanResponse } from '../types/scan';
 
 const scans = ref<ScanResponse[]>([]);
@@ -260,9 +281,22 @@ onMounted(() => {
   border-radius: 0.75rem;
 }
 
-.empty-icon {
-  font-size: 3rem;
-  margin-bottom: 1rem;
+.empty-icon-wrap {
+  width: 56px;
+  height: 56px;
+  border-radius: 12px;
+  background: rgba(255, 106, 0, 0.12);
+  border: 1px solid rgba(255, 106, 0, 0.25);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin: 0 auto 1.25rem;
+  color: var(--color-primary);
+}
+
+.empty-icon-svg {
+  width: 28px;
+  height: 28px;
 }
 
 .empty-state h2 {
@@ -336,6 +370,30 @@ onMounted(() => {
   display: flex;
   gap: 0.75rem;
   align-items: center;
+}
+
+.btn-pdf-action {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  color: #ff914d;
+  border-color: rgba(255, 85, 0, 0.3);
+  text-decoration: none;
+  font-weight: 600;
+  transition: all 0.2s ease;
+}
+
+.btn-pdf-action:hover {
+  background: rgba(255, 85, 0, 0.15);
+  border-color: var(--color-primary);
+  color: #ffffff;
+  transform: translateY(-1px);
+}
+
+.pdf-icon-sm {
+  width: 14px;
+  height: 14px;
+  flex-shrink: 0;
 }
 
 .scan-score-section {

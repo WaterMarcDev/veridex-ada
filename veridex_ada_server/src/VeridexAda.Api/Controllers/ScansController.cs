@@ -1,5 +1,6 @@
 using Microsoft.AspNetCore.Mvc;
 using VeridexAda.Api.Contracts;
+using VeridexAda.Api.Reporting;
 using VeridexAda.Api.Services;
 
 namespace VeridexAda.Api.Controllers;
@@ -9,11 +10,16 @@ namespace VeridexAda.Api.Controllers;
 public class ScansController : ControllerBase
 {
     private readonly ScanService _scanService;
+    private readonly PdfReportGenerator _pdfReportGenerator;
     private readonly ILogger<ScansController> _logger;
 
-    public ScansController(ScanService scanService, ILogger<ScansController> logger)
+    public ScansController(
+        ScanService scanService,
+        PdfReportGenerator pdfReportGenerator,
+        ILogger<ScansController> logger)
     {
         _scanService = scanService;
+        _pdfReportGenerator = pdfReportGenerator;
         _logger = logger;
     }
 
@@ -32,7 +38,7 @@ public class ScansController : ControllerBase
 
         try
         {
-            var response = await _scanService.CreateScanAsync(request.Url, cancellationToken);
+            var response = await _scanService.CreateScanAsync(request.Url, request.MaxPages, cancellationToken);
             return AcceptedAtAction(nameof(GetScan), new { id = response.Id }, response);
         }
         catch (Exception ex)
@@ -58,6 +64,48 @@ public class ScansController : ControllerBase
         }
 
         return Ok(scan);
+    }
+
+    /// <summary>
+    /// Generate and download a comprehensive ADA Audit PDF Report
+    /// </summary>
+    [HttpGet("{id}/report.pdf")]
+    [ProducesResponseType(typeof(FileContentResult), StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    [ProducesResponseType(StatusCodes.Status400BadRequest)]
+    public async Task<IActionResult> GetScanPdfReport(string id, CancellationToken cancellationToken)
+    {
+        var scan = await _scanService.GetScanEntityAsync(id);
+        if (scan == null)
+        {
+            return NotFound(new ErrorResponse { Error = "Scan not found" });
+        }
+
+        if (scan.Status != "completed" || scan.Result == null)
+        {
+            return BadRequest(new ErrorResponse { Error = $"Report cannot be generated while scan is in '{scan.Status}' state" });
+        }
+
+        try
+        {
+            var pdfBytes = await _pdfReportGenerator.GenerateReportPdfAsync(scan, cancellationToken);
+            
+            string host = "site";
+            if (Uri.TryCreate(scan.Url, UriKind.Absolute, out var uri))
+            {
+                host = uri.Host.Replace(".", "-");
+            }
+
+            var safeId = scan.Id.Length >= 8 ? scan.Id[..8] : scan.Id;
+            var fileName = $"veridex-ada-report-{host}-{safeId}.pdf";
+
+            return File(pdfBytes, "application/pdf", fileName);
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "Error generating PDF report for scan {ScanId}", id);
+            return StatusCode(StatusCodes.Status500InternalServerError, new ErrorResponse { Error = "Failed to render PDF report" });
+        }
     }
 
     /// <summary>

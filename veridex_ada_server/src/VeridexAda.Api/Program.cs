@@ -1,4 +1,5 @@
 using VeridexAda.Api.Configuration;
+using VeridexAda.Api.Reporting;
 using VeridexAda.Api.Scanning;
 using VeridexAda.Api.Services;
 using VeridexAda.Api.Storage;
@@ -51,6 +52,7 @@ if (config.Cors.Enabled)
 // Register services
 builder.Services.AddSingleton<IScanRepository>(sp => new FileScanRepository(dataDirectory));
 builder.Services.AddSingleton<AccessibilityScanner>();
+builder.Services.AddScoped<PdfReportGenerator>();
 builder.Services.AddScoped<ScanService>();
 
 var app = builder.Build();
@@ -72,13 +74,19 @@ if (config.Cors.Enabled)
 
 app.UseHttpsRedirection();
 app.UseAuthorization();
-app.MapControllers();
-
-// Serve static files from wwwroot for the widget
+// Serve static files and SPA if wwwroot exists
 var wwwrootPath = Path.Combine(Directory.GetCurrentDirectory(), "wwwroot");
 if (Directory.Exists(wwwrootPath))
 {
+    app.UseDefaultFiles();
     app.UseStaticFiles();
+}
+
+app.MapControllers();
+
+if (Directory.Exists(wwwrootPath) && File.Exists(Path.Combine(wwwrootPath, "index.html")))
+{
+    app.MapFallbackToFile("index.html");
 }
 
 app.Run();

@@ -7,8 +7,8 @@
     "build": "vue-tsc --noEmit && vite build",
     "build:widget": "vite build --config vite.widget.config.ts",
     "preview": "vite preview",
-    "test": "vitest",
-    "test:run": "vitest run"
+    "test": "vitest --no-cache",
+    "test:run": "vitest run --no-cache"
   },
   "dependencies": {
     "vue": "^3.5.0",

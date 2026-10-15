@@ -20,31 +20,33 @@ public class ScanService
         _logger = logger;
     }
 
-    public async Task<ScanResponse> CreateScanAsync(string url, CancellationToken cancellationToken = default)
+    public async Task<ScanResponse> CreateScanAsync(string url, int maxPages = 1, CancellationToken cancellationToken = default)
     {
         var scanId = Guid.NewGuid().ToString();
+        var clampedPages = Math.Clamp(maxPages, 1, 25);
         
         var entity = new ScanEntity
         {
             Id = scanId,
             Url = url,
             Status = "pending",
+            MaxPages = clampedPages,
             CreatedAt = DateTime.UtcNow
         };
 
         await _repository.CreateAsync(entity);
 
         // Start scan in background
-        _ = Task.Run(async () => await ExecuteScanAsync(scanId, url), cancellationToken);
+        _ = Task.Run(async () => await ExecuteScanAsync(scanId, url, clampedPages), cancellationToken);
 
         return MapToResponse(entity);
     }
 
-    private async Task ExecuteScanAsync(string scanId, string url)
+    private async Task ExecuteScanAsync(string scanId, string url, int maxPages)
     {
         try
         {
-            _logger.LogInformation("Starting scan {ScanId} for URL: {Url}", scanId, url);
+            _logger.LogInformation("Starting scan {ScanId} for URL: {Url} (MaxPages: {MaxPages})", scanId, url, maxPages);
 
             var entity = await _repository.GetByIdAsync(scanId);
             if (entity == null)
@@ -56,7 +58,7 @@ public class ScanService
             entity.Status = "scanning";
             await _repository.UpdateAsync(entity);
 
-            var result = await _scanner.ScanUrlAsync(url);
+            var result = await _scanner.ScanUrlAsync(url, maxPages);
 
             entity.Status = "completed";
             entity.CompletedAt = DateTime.UtcNow;
@@ -86,6 +88,11 @@ public class ScanService
     {
         var entity = await _repository.GetByIdAsync(id);
         return entity != null ? MapToResponse(entity) : null;
+    }
+
+    public async Task<ScanEntity?> GetScanEntityAsync(string id)
+    {
+        return await _repository.GetByIdAsync(id);
     }
 
     public async Task<List<ScanResponse>> GetAllScansAsync(int limit = 100)

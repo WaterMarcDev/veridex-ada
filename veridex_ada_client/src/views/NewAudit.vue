@@ -27,7 +27,60 @@
             <button type="button" class="sample-chip" @click="url = 'https://news.ycombinator.com'" :disabled="loading">news.ycombinator.com</button>
             <button type="button" class="sample-chip" @click="url = 'https://w3.org'" :disabled="loading">w3.org</button>
           </div>
-          <p class="help-text">Enter any live public website. (Note: <code>localhost</code> and private local IPs are blocked by design for SSRF security)</p>
+        </div>
+
+        <div class="form-group">
+          <label class="label">Audit Scope & Depth</label>
+          <div class="depth-options">
+            <button
+              type="button"
+              :class="['depth-card', { active: maxPages === 1 }]"
+              @click="maxPages = 1"
+              :disabled="loading"
+            >
+              <div class="depth-header">
+                <span class="depth-title">Single Page</span>
+                <span class="depth-tag">Fast (~2-4s)</span>
+              </div>
+              <div class="depth-desc">Audits the exact target URL specified above</div>
+            </button>
+            <button
+              type="button"
+              :class="['depth-card', { active: maxPages === 3 }]"
+              @click="maxPages = 3"
+              :disabled="loading"
+            >
+              <div class="depth-header">
+                <span class="depth-title">Quick Crawl</span>
+                <span class="depth-tag">3 Pages</span>
+              </div>
+              <div class="depth-desc">Homepage + 2 key internal subpages</div>
+            </button>
+            <button
+              type="button"
+              :class="['depth-card', { active: maxPages === 5 }]"
+              @click="maxPages = 5"
+              :disabled="loading"
+            >
+              <div class="depth-header">
+                <span class="depth-title">Standard Crawl</span>
+                <span class="depth-tag">5 Pages</span>
+              </div>
+              <div class="depth-desc">Audits homepage + 4 internal subpages</div>
+            </button>
+            <button
+              type="button"
+              :class="['depth-card', { active: maxPages === 10 }]"
+              @click="maxPages = 10"
+              :disabled="loading"
+            >
+              <div class="depth-header">
+                <span class="depth-title">Deep Crawl</span>
+                <span class="depth-tag">10 Pages</span>
+              </div>
+              <div class="depth-desc">Comprehensive site-wide multi-page audit</div>
+            </button>
+          </div>
         </div>
 
         <div v-if="error" class="error-message">
@@ -37,7 +90,7 @@
         <div class="form-actions">
           <button type="submit" class="btn btn-primary btn-lg" :disabled="loading">
             <span v-if="loading" class="spinner-small"></span>
-            {{ loading ? 'Initializing Browser...' : 'Start Audit' }}
+            {{ loading ? (maxPages > 1 ? `Crawling ${maxPages} Pages...` : 'Auditing Target...') : (maxPages > 1 ? `Start ${maxPages}-Page Audit` : 'Start Audit') }}
           </button>
         </div>
       </form>
@@ -45,7 +98,10 @@
       <div class="info-grid">
         <div class="info-card">
           <h2 class="info-title">
-            <span class="icon-accent">✓</span> What Gets Evaluated?
+            <svg class="icon-accent-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <polyline points="20 6 9 17 4 12" />
+            </svg>
+            What Gets Evaluated?
           </h2>
           <ul class="info-list">
             <li>WCAG 2.1 Level A and AA standards coverage</li>
@@ -58,7 +114,10 @@
         
         <div class="info-card">
           <h2 class="info-title">
-            <span class="icon-accent">🛡️</span> Enterprise Security & Privacy
+            <svg class="icon-accent-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />
+            </svg>
+            Enterprise Security & Privacy
           </h2>
           <ul class="info-list">
             <li>SSRF defenses block localhost, private IPv4/IPv6, and metadata endpoints</li>
@@ -79,6 +138,7 @@ import { createScan } from '../services/api';
 
 const router = useRouter();
 const url = ref('');
+const maxPages = ref(1);
 const loading = ref(false);
 const error = ref('');
 
@@ -89,7 +149,7 @@ async function submitScan() {
   error.value = '';
   
   try {
-    const scan = await createScan({ url: url.value });
+    const scan = await createScan({ url: url.value, maxPages: maxPages.value });
     router.push(`/scan/${scan.id}`);
   } catch (err) {
     error.value = err instanceof Error ? err.message : 'Failed to start scan';
@@ -207,6 +267,80 @@ async function submitScan() {
   color: #ffffff;
 }
 
+.depth-options {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 0.875rem;
+}
+
+.depth-card {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  text-align: left;
+  background: rgba(15, 23, 42, 0.6);
+  border: 1px solid var(--color-border);
+  border-radius: 0.625rem;
+  padding: 1rem 1.125rem;
+  cursor: pointer;
+  transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+  width: 100%;
+}
+
+.depth-card:hover:not(:disabled) {
+  border-color: rgba(255, 106, 0, 0.5);
+  background: rgba(255, 106, 0, 0.04);
+  transform: translateY(-1px);
+}
+
+.depth-card.active {
+  border-color: var(--color-primary);
+  background: linear-gradient(135deg, rgba(255, 85, 0, 0.12) 0%, rgba(255, 161, 20, 0.04) 100%);
+  box-shadow: 0 0 0 1px var(--color-primary), 0 8px 20px -6px rgba(255, 85, 0, 0.25);
+}
+
+.depth-card:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.depth-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  margin-bottom: 0.375rem;
+}
+
+.depth-title {
+  font-size: 0.9375rem;
+  font-weight: 700;
+  color: #ffffff;
+  letter-spacing: -0.01em;
+}
+
+.depth-tag {
+  font-size: 0.6875rem;
+  font-weight: 700;
+  padding: 0.2rem 0.5rem;
+  border-radius: 9999px;
+  background: rgba(255, 255, 255, 0.06);
+  color: #94a3b8;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.depth-card.active .depth-tag {
+  background: rgba(255, 85, 0, 0.18);
+  color: #ff914d;
+  border-color: rgba(255, 85, 0, 0.35);
+}
+
+.depth-desc {
+  font-size: 0.75rem;
+  color: #94a3b8;
+  line-height: 1.4;
+}
+
 .error-message {
   padding: 0.875rem 1.125rem;
   background: rgba(239, 68, 68, 0.15);
@@ -267,9 +401,11 @@ async function submitScan() {
   gap: 0.5rem;
 }
 
-.icon-accent {
+.icon-accent-svg {
+  width: 20px;
+  height: 20px;
   color: var(--color-primary);
-  font-size: 1.1rem;
+  flex-shrink: 0;
 }
 
 .info-list {

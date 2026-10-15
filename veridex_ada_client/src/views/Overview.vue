@@ -38,22 +38,43 @@
         
         <div class="features-grid">
           <div class="feature-card">
-            <div class="feature-icon">🔍</div>
+            <div class="feature-icon-wrap">
+              <svg class="feature-icon-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <circle cx="12" cy="12" r="9" />
+                <path d="M12 3v4M12 17v4M3 12h4M17 12h4" />
+                <circle cx="12" cy="12" r="3" />
+              </svg>
+            </div>
             <h3 class="feature-title">Real Browser Telemetry</h3>
             <p class="feature-text">Playwright headless Chromium automation with live axe-core accessibility engine evaluation.</p>
           </div>
           <div class="feature-card">
-            <div class="feature-icon">🛡️</div>
+            <div class="feature-icon-wrap">
+              <svg class="feature-icon-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />
+                <path d="M9 12l2 2 4-4" />
+              </svg>
+            </div>
             <h3 class="feature-title">Security & SSRF Defense</h3>
             <p class="feature-text">Strict URL validation, cloud metadata blocking, and private IPv4/IPv6 loopback filtration.</p>
           </div>
           <div class="feature-card">
-            <div class="feature-icon">📊</div>
+            <div class="feature-icon-wrap">
+              <svg class="feature-icon-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M18 20V10M12 20V4M6 20v-6" />
+                <circle cx="12" cy="4" r="1.5" />
+              </svg>
+            </div>
             <h3 class="feature-title">Impact-Weighted Scoring</h3>
             <p class="feature-text">WCAG 2.1 Level A & AA reports with severity deductions, affected DOM selectors, and remediation links.</p>
           </div>
           <div class="feature-card">
-            <div class="feature-icon">♿</div>
+            <div class="feature-icon-wrap">
+              <svg class="feature-icon-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <circle cx="12" cy="4" r="2" />
+                <path d="M4 8h16M12 8v6M8 20l4-6 4 6" />
+              </svg>
+            </div>
             <h3 class="feature-title">Instant Accessibility Widget</h3>
             <p class="feature-text">Zero-dependency Shadow DOM embed providing end-users with 8 real-time contrast, font, and focus controls.</p>
           </div>
@@ -242,9 +263,31 @@ onMounted(async () => {
   transform: translateY(-3px);
 }
 
-.feature-icon {
-  font-size: 2.25rem;
+.feature-icon-wrap {
+  width: 48px;
+  height: 48px;
+  border-radius: 10px;
+  background: rgba(255, 106, 0, 0.12);
+  border: 1px solid rgba(255, 106, 0, 0.25);
+  display: flex;
+  align-items: center;
+  justify-content: center;
   margin-bottom: 1.25rem;
+  color: var(--color-primary);
+  transition: all 0.2s ease;
+}
+
+.feature-card:hover .feature-icon-wrap {
+  background: rgba(255, 106, 0, 0.22);
+  border-color: var(--color-primary);
+  color: #ffa114;
+  box-shadow: 0 4px 16px rgba(255, 106, 0, 0.35);
+  transform: translateY(-2px);
+}
+
+.feature-icon-svg {
+  width: 24px;
+  height: 24px;
 }
 
 .feature-title {
