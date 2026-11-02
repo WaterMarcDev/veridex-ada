@@ -1,7 +1,7 @@
 # Open Source Licenses & Usage Guide
 
 **Project:** Veridex ADA (Auditing Platform & Embeddable Widget)  
-**Location:** `/Users/shubhamkunal/Documents/code/WaterMarc/veridex_ada`  
+**Location:** `veridex-ada` (Backend: `veridex_ada_server`, Client: `veridex_ada_client`, Mobile/Desktop App: `veridex_ada_app`)  
 **Generated Date:** October 2026  
 
 ---
@@ -20,11 +20,11 @@ All external libraries and packages utilized across both the backend (`veridex_a
 
 ## 2. Backend Packages (`veridex_ada_server`)
 
-### 2.1 Production Dependencies (.NET 11)
+### 2.1 Production Dependencies (.NET 10)
 
 | Package Name | Version | License | Source / Publisher | Purpose in Project |
 |---|---|---|---|---|
-| **Microsoft.AspNetCore.OpenApi** | `11.0.0-rc.1` | **MIT** | Microsoft | Native OpenAPI / Swagger document generation for REST endpoints |
+| **Microsoft.AspNetCore.OpenApi** | `10.0.14` | **MIT** | Microsoft | Native OpenAPI / Swagger document generation for REST endpoints |
 | **Microsoft.Playwright** | `1.49.0` | **Apache-2.0** | Microsoft | Headless Chromium browser automation driver for running audits |
 
 ### 2.2 Injected Audit Engine (In-Browser Runtime)
@@ -41,7 +41,7 @@ All external libraries and packages utilized across both the backend (`veridex_a
 | **xunit** | `2.9.3` | **Apache-2.0** | .NET Foundation / xUnit Team | Core xUnit testing framework |
 | **xunit.runner.visualstudio** | `3.1.5` | **Apache-2.0** | .NET Foundation / xUnit Team | Test runner integration for dotnet CLI and Visual Studio |
 | **coverlet.collector** | `6.0.4` | **MIT** | Toni Solarin-Sodara | Code coverage collector for xUnit tests |
-| **Microsoft.AspNetCore.Mvc.Testing** | `11.0.0-rc.1` | **MIT** | Microsoft | In-memory `WebApplicationFactory` for controller integration testing |
+| **Microsoft.AspNetCore.Mvc.Testing** | `10.0.14` | **MIT** | Microsoft | In-memory `WebApplicationFactory` for controller integration testing |
 | **Microsoft.NET.Test.Sdk** | `17.14.1` | **MIT / MS-EULA** | Microsoft | MSBuild test execution targets |
 
 ---

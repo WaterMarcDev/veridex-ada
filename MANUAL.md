@@ -22,10 +22,10 @@ Before you begin, ensure you have the following installed on your computer:
 
 ### Required Software
 
-1. **.NET SDK 11.0 or later**
+1. **.NET SDK 10.0 or later**
    - Download from: https://dotnet.microsoft.com/download
    - Verify installation: `dotnet --version`
-   - Should show: `11.0.100` or later
+   - Should show: `10.0.100` or later
 
 2. **Node.js 18.0 or later**
    - Download from: https://nodejs.org/
@@ -76,7 +76,7 @@ Playwright needs Chromium to scan websites. Install it with:
 
 ```bash
 # From the project root
-pwsh veridex_ada_server/src/VeridexAda.Api/bin/Debug/net11.0/playwright.ps1 install chromium
+pwsh veridex_ada_server/src/VeridexAda.Api/bin/Debug/net10.0/playwright.ps1 install chromium
 ```
 
 **Note**: If you haven't built the project yet, the path above won't exist. You can skip this step and return to it after the first build.
@@ -749,7 +749,7 @@ cd veridex_ada_server && dotnet test
 cd veridex_ada_client && npm run build:widget
 
 # Install Playwright browsers
-pwsh veridex_ada_server/src/VeridexAda.Api/bin/Debug/net11.0/playwright.ps1 install chromium
+pwsh veridex_ada_server/src/VeridexAda.Api/bin/Debug/net10.0/playwright.ps1 install chromium
 ```
 
 ### Default URLs

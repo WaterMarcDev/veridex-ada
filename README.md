@@ -20,7 +20,7 @@ Veridex ADA is a comprehensive accessibility solution consisting of two integrat
 - **Testing**: Vitest with Happy-DOM
 
 ### Backend & Scanning Engine
-- **Runtime**: .NET 11 (C#)
+- **Runtime**: .NET 10 (C#)
 - **Web API**: ASP.NET Core
 - **Browser Automation**: Microsoft Playwright for Chromium
 - **Auditing Core**: axe-core accessibility engine (in-memory cached for zero network overhead)
@@ -37,7 +37,7 @@ Veridex ADA is a comprehensive accessibility solution consisting of two integrat
 
 ### Prerequisites
 - Node.js 18+ and npm
-- .NET SDK 11.0+
+- .NET SDK 10.0+
 - PowerShell or Playwright CLI (for Chromium browser installation)
 
 ### Single-Command Build & Staging
@@ -50,7 +50,7 @@ Veridex ADA is a comprehensive accessibility solution consisting of two integrat
 ### Install Playwright Browsers (One-Time Setup)
 
 ```bash
-pwsh veridex_ada_server/src/VeridexAda.Api/bin/Release/net11.0/playwright.ps1 install chromium
+pwsh veridex_ada_server/src/VeridexAda.Api/bin/Release/net10.0/playwright.ps1 install chromium
 ```
 
 ### Launch the Platform
@@ -156,6 +156,8 @@ Covers API client routing and PDF endpoint URL construction.
 
 ## Documentation Links
 
+- **[APPROACH_AND_METHODOLOGY.md](APPROACH_AND_METHODOLOGY.md)** ([PDF](APPROACH_AND_METHODOLOGY.pdf)): Plain-English guide to our auditing approach, scoring criteria (WCAG 2.1 A/AA), and technology choices
 - **[MANUAL.md](MANUAL.md)**: Step-by-step deployment and operational manual
 - **[PROJECT_ANALYSIS.md](PROJECT_ANALYSIS.md)**: Technical architecture, security threat model, and crawl algorithms
 - **[PROJECT_STATUS.md](PROJECT_STATUS.md)**: Verification milestones and deliverable checklist
+- **[veridex_ada_app](../veridex_ada_app)**: Cross-platform Flutter mobile & desktop client with full feature parity and PDF reports

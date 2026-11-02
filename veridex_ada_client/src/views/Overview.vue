@@ -14,6 +14,7 @@
         <div class="hero-actions">
           <router-link to="/audit" class="btn btn-primary btn-lg">Start New Audit</router-link>
           <router-link to="/install" class="btn btn-secondary btn-lg">Install Widget</router-link>
+          <router-link to="/methodology" class="btn btn-outline btn-lg">How It Works &rarr;</router-link>
         </div>
       </section>
 
@@ -78,6 +79,22 @@
             <h3 class="feature-title">Instant Accessibility Widget</h3>
             <p class="feature-text">Zero-dependency Shadow DOM embed providing end-users with 8 real-time contrast, font, and focus controls.</p>
           </div>
+        </div>
+      </section>
+
+      <!-- Methodology Callout Banner -->
+      <section class="methodology-banner">
+        <div class="banner-inner">
+          <div class="banner-text-wrap">
+            <div class="section-badge">TRANSPARENT METHODOLOGY</div>
+            <h2 class="banner-title">Understand How We Determine Your ADA Score</h2>
+            <p class="banner-desc">
+              Explore our full auditing lifecycle, the 5 core WCAG 2.1 compliance criteria, our severity deduction formulas, and the high-performance .NET 10 + Chromium architecture powering our platform.
+            </p>
+          </div>
+          <router-link to="/methodology" class="btn btn-primary btn-lg banner-btn">
+            Explore Approach &amp; Methodology &rarr;
+          </router-link>
         </div>
       </section>
     </div>
@@ -173,14 +190,27 @@ onMounted(async () => {
 
 .hero-actions {
   display: flex;
-  gap: 1.25rem;
+  gap: 1rem;
   align-items: center;
+  flex-wrap: wrap;
 }
 
 .btn-lg {
   padding: 0.8125rem 1.75rem;
   font-size: 0.9375rem;
   border-radius: 6px;
+}
+
+.btn-outline {
+  background: transparent;
+  color: #e2e8f0;
+  border: 1px solid var(--color-border);
+}
+
+.btn-outline:hover {
+  background: rgba(255, 255, 255, 0.05);
+  border-color: rgba(255, 255, 255, 0.2);
+  color: #ffffff;
 }
 
 .stats-grid {
@@ -303,10 +333,59 @@ onMounted(async () => {
   line-height: 1.6;
 }
 
-@media (max-width: 640px) {
+/* Methodology Banner */
+.methodology-banner {
+  margin-top: 4rem;
+  background: linear-gradient(135deg, rgba(255, 85, 0, 0.08) 0%, rgba(15, 23, 42, 0.95) 100%);
+  border: 1px solid rgba(255, 85, 0, 0.25);
+  border-radius: 12px;
+  padding: 2.5rem;
+}
+
+.banner-inner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 2rem;
+}
+
+.banner-text-wrap {
+  max-width: 700px;
+  text-align: left;
+}
+
+.banner-title {
+  font-size: 1.5rem;
+  font-weight: 800;
+  color: var(--color-text-title);
+  margin-bottom: 0.6rem;
+  letter-spacing: -0.02em;
+}
+
+.banner-desc {
+  font-size: 0.9375rem;
+  color: var(--color-text-body);
+  line-height: 1.6;
+}
+
+.banner-btn {
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+@media (max-width: 768px) {
   .hero-actions {
     flex-direction: column;
     align-items: stretch;
+  }
+
+  .banner-inner {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+
+  .banner-btn {
+    width: 100%;
   }
 }
 </style>

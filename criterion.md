@@ -75,25 +75,35 @@ The foundational architecture of the web page must follow semantic HTML standard
 
 VeriDex ADA uses a **transparent, severity-weighted mathematical deduction algorithm** rather than an arbitrary "guess". Every scan starts with a perfect score of **100 points**. Points are deducted based on the severity of the accessibility barriers discovered:
 
-### Deduction Weighting by Severity
+### Deduction Weighting by Severity (Scoring Engine v1.0.0)
 
-| Impact Level | Deduction per Distinct Rule Violation | Description & Real-World Impact |
-|---|:---:|---|
-| **Critical** | **-20 Points** | **Completely prevents access.** Users with disabilities cannot proceed. Examples: Missing form labels on checkout fields, keyboard traps, unlabelled primary action buttons. |
-| **Serious** | **-10 Points** | **Severely degrades usability.** Severe difficulty completing tasks. Examples: Unreadable text due to severe contrast failures, images missing alt text in key navigation links. |
-| **Moderate** | **-4 Points** | **Causes frustration or confusion.** Suboptimal experience requiring workarounds. Examples: Skipped heading levels, redundant link descriptions, missing secondary landmarks. |
-| **Minor** | **-1 Point** | **Cosmetic or low-impact annoyance.** Minor technical deviations. Examples: Non-optimal accesskey usage, minor ARIA attribute formatting inconsistencies. |
+In the production engine (`AccessibilityScanner.cs`), each rule violation deducts points based on its severity rating multiplied by the number of affected elements (capped at 5 nodes per rule to prevent a single repeated element from zeroing out the entire site score):
+
+| Impact Level | Deduction per Node (Capped at 5 Nodes) | Max Deduction per Rule Violation | Real-World Accessibility Impact |
+|---|:---:|:---:|---|
+| **Critical** | **-10.0 Points / Node** | **-50.0 Points** | **Completely prevents access.** Users with disabilities cannot proceed. Examples: Missing form labels on checkout fields, keyboard traps, unlabelled primary action buttons. |
+| **Serious** | **-5.0 Points / Node** | **-25.0 Points** | **Severely degrades usability.** Severe difficulty completing tasks. Examples: Unreadable text due to severe contrast failures, images missing alt text in key navigation links. |
+| **Moderate** | **-2.0 Points / Node** | **-10.0 Points** | **Causes frustration or confusion.** Suboptimal experience requiring workarounds. Examples: Skipped heading levels, redundant link descriptions, missing secondary landmarks. |
+| **Minor** | **-0.5 Points / Node** | **-2.5 Points** | **Cosmetic or low-impact annoyance.** Minor technical deviations. Examples: Non-optimal accesskey usage, minor ARIA attribute formatting inconsistencies. |
+| **Incomplete** | **-0.2 Points / Check** | *Per check* | **Ambiguous or unverifiable checks.** Test cases requiring manual verification. |
+
+
+
+
+
+
+
 
 ### The Mathematical Formula
 
-$$\text{Total Deductions} = (N_{\text{critical}} \times 20) + (N_{\text{serious}} \times 10) + (N_{\text{moderate}} \times 4) + (N_{\text{minor}} \times 1)$$
+$$\text{Total Deductions} = \sum_{v \in \text{Violations}} \Big(w_{\text{impact}}(v) \times \min(|v.\text{nodes}|, 5)\Big) + (| \text{Incomplete} | \times 0.2)$$
 
-$$\text{Final Score} = \max\Big(0, \, 100 - \text{Total Deductions}\Big)$$
+$$\text{Final Score} = \text{round}\Big(\max\big(0, \, 100 - \text{Total Deductions}\big)\Big)$$
 
 ### Multi-Page Aggregate Scoring
 When running a **Site-Wide Crawl** (3, 5, or 10 pages), the platform audits each page independently and calculates the final domain score as the arithmetic mean across all audited routes:
 
-$$\text{Domain Score} = \frac{1}{P} \sum_{i=1}^{P} \text{Score}_{\text{page } i}$$
+$$\text{Domain Score} = \text{round}\left(\frac{1}{P} \sum_{i=1}^{P} \text{Score}_{\text{page } i}\right)$$
 
 *(where $P$ is the number of successfully crawled pages).*
 
@@ -102,7 +112,7 @@ $$\text{Domain Score} = \frac{1}{P} \sum_{i=1}^{P} \text{Score}_{\text{page } i}
 ## 4. Score Tiers & Business Risk Matrix
 
 | Score Range | Conformance Rating | Color Indicator | Business & Legal Meaning |
-|:---:|---|:---:|---|
+|:---:
 | **90 – 100** | **Excellent (WCAG 2.1 AA Conforming)** | Emerald Green | **Low Legal & Commercial Risk.** The website demonstrates high accessibility hygiene. Minimal barriers present. Highly defensible against legal scrutiny. |
 | **70 – 89** | **Good (Minor Remediations Needed)** | Amber / Orange | **Moderate Risk.** Core functionality is generally accessible, but specific elements (often contrast or form tags) fail standards and need engineering attention. |
 | **50 – 69** | **Fair (Substantial Barriers)** | Orange / Red | **High Legal & Usability Risk.** Several major barriers prevent visitors with visual or motor impairments from using the site. Vulnerable to demand letters. |

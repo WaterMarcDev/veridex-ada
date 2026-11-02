@@ -6,7 +6,7 @@
 
 Veridex ADA is a complete, enterprise-grade accessibility auditing platform with site-wide crawling, detailed PDF report generation, and an embeddable client-side remediation widget.
 
-- ✅ **Backend (.NET 11)**: Playwright + in-memory axe-core scanning, BFS multi-page crawler, SSRF defense, Chromium vector PDF generation engine.
+- ✅ **Backend (.NET 10)**: Playwright + in-memory axe-core scanning, BFS multi-page crawler, SSRF defense, Chromium vector PDF generation engine.
 - ✅ **Frontend Dashboard (Vue 3 + TypeScript)**: VeriDex Solutions brand design, scope selection (1 to 10 pages), multi-page breakdown table, expandable selector inspector, and on-demand PDF report download from Results and History views.
 - ✅ **Embeddable Widget (IIFE)**: Zero-dependency Shadow DOM bundle (`veridex-ada.js`) providing 8 instant user accommodations with LocalStorage persistence.
 - ✅ **Documentation**: Updated `README.md`, `MANUAL.md`, `PROJECT_STATUS.md`, and `PROJECT_ANALYSIS.md`.

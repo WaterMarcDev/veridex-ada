@@ -28,7 +28,7 @@ The repository encapsulates two complementary products:
         ▼                                                                   │ (<script src="...">)
 ┌───────────────────────────────────────────────┐           ┌─────────────────────────────┐
 │              Veridex ADA Server               │           │      Veridex ADA Client     │
-│             (.NET 11 Web API)                 │           │     (Vue 3 / TypeScript)    │
+│             (.NET 10 Web API)                 │           │     (Vue 3 / TypeScript)    │
 ├───────────────────────────────────────────────┤           ├─────────────────────────────┤
 │ 1. Security & Validation Layer                │           │ 1. Dashboard Application    │
 │    • UrlValidator.cs                          │           │    • Overview               │
@@ -86,11 +86,20 @@ The scanning engine automates Chromium execution with high throughput and low ov
   - Limits traversal strictly to the user-selected scope (`1`, `3`, `5`, or `10` pages).
 - **SubPage Lifecycle Isolation:** Each audited subpage runs in an isolated `IPage` destroyed in a `finally` block, ensuring zero memory leaks and preventing cross-page global state or timer pollution.
 - **Selector Disambiguation:** In multi-page scans, affected element target selectors are prefixed with route indicators (e.g. `[/about] button.cta-btn`) so developers know exactly which route triggered the violation.
-- **Transparent Severity-Weighted Scoring:**
-  - Formula:
-    $$\text{Deductions} = (N_{\text{critical}} \times 20) + (N_{\text{serious}} \times 10) + (N_{\text{moderate}} \times 4) + (N_{\text{minor}} \times 1)$$
-    $$\text{Score} = \max(0, 100 - \text{Deductions})$$
-  - Multi-page aggregate score is computed as the weighted average across all crawled routes.
+- **Transparent Severity-Weighted Scoring (v1.0.0):**
+  - Base score starts at 100 points.
+  - Per-rule deduction = $(\text{Impact Weight}) \times \min(N_{\text{nodes}}, 5)$, where:
+    - Critical = 10.0 pts/node (up to 50 pts/rule)
+    - Serious = 5.0 pts/node (up to 25 pts/rule)
+    - Moderate = 2.0 pts/node (up to 10 pts/rule)
+    - Minor = 0.5 pts/node (up to 2.5 pts/rule)
+  - Incomplete checks deduction = $N_{\text{incomplete}} \times 0.2$ pts.
+  - Per-Page Score: $\text{Score}_{\text{page}} = \max\Big(0, \, 100 - \sum \text{Deductions}_{\text{violations}} - (N_{\text{incomplete}} \times 0.2)\Big)$.
+  - Multi-page aggregate score is computed as the arithmetic mean across all audited routes: $\text{Domain Score} = \text{round}\left(\frac{1}{P} \sum_{i=1}^P \text{Score}_i\right)$.
+
+
+
+
 
 ### 3.3 Executive PDF Reporting Engine (`PdfReportGenerator.cs`)
 Generates comprehensive legal-grade compliance audit reports directly via Chromium's vector PDF print engine:

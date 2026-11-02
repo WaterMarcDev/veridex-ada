@@ -1,0 +1,288 @@
+---
+title: "VeriDex ADA — Our Approach, Scoring Criteria & Technology Stack"
+subtitle: "A Plain-English Guide to Website Accessibility Auditing, Compliance Heuristics, and Architecture"
+author: "VeriDex Solutions Engineering Team"
+date: "November 2026"
+geometry: margin=1in
+toc: true
+toc-depth: 3
+numbersections: true
+colorlinks: true
+linkcolor: blue
+urlcolor: blue
+---
+
+\newpage
+
+# Executive Summary: The Mission of VeriDex ADA
+
+## What Problem Are We Solving?
+
+In the physical world, public buildings must have wheelchair ramps, braille signage, and automatic doors. When a physical storefront lacks a ramp, people with mobility limitations cannot enter, browse, or purchase goods.
+
+The digital world is no different. For millions of people with disabilities, a website is the front door to a business, government service, healthcare provider, or school. However:
+- A customer who is **blind** cannot see images or visual buttons; they rely on software called a **screen reader** to vocalize what is on the screen. If images lack descriptive labels, the website is unintelligible.
+- A customer with **low vision or color blindness** cannot read light gray text against a white background.
+- A customer with **motor disabilities, tremors, or paralysis** cannot use a mouse; they navigate exclusively by tapping the `Tab` and `Enter` keys on their keyboard. If a popup menu traps their keyboard, they are stuck.
+- A visitor with **dyslexia or ADHD** struggles with tight line spacing, animated auto-playing banners, and crowded visual layouts.
+
+When a website fails to accommodate these needs, two direct consequences follow:
+1. **Lost Revenue & Customers:** More than **1.3 billion people** globally (16% of the world's population) live with a disability. Their collective disposable income exceeds **$13 trillion**. An inaccessible website turns paying customers away at the front door.
+2. **Elevated Legal Risk:** In the United States, thousands of federal and state lawsuits are filed every year under **ADA Title III (Americans with Disabilities Act)** against commercial websites. Settlements and legal defense fees routinely cost between **$25,000 and $150,000**, accompanied by mandatory remediation agreements.
+
+**VeriDex ADA** eliminates the guesswork. It provides an automated, enterprise-grade diagnostic platform that audits websites against global compliance benchmarks, calculates an intuitive **0–100 compliance score**, points out the exact lines of code that create barriers, and delivers an **embeddable accessibility widget** that provides instant accommodations to visitors.
+
+---
+
+# Our Approach: How VeriDex ADA Audits a Website
+
+## Why Most Free Scanners Give Inaccurate Results
+
+Many legacy accessibility scanners only download the raw HTML file of a website (as if using "View Page Source" in a browser). However, almost all modern websites are dynamic: they are built using modern web frameworks (React, Next.js, Vue, Angular, WordPress) where the content is assembled dynamically using JavaScript in the user's browser.
+
+If an audit tool doesn't run a real web browser, it audits an empty shell and misses critical menus, shopping carts, checkout forms, and interactive buttons.
+
+## The Real Browser Telemetry Approach
+
+VeriDex ADA takes a completely different, high-fidelity approach:
+
+```
++-------------------------------------------------------------------------+
+|                  The VeriDex ADA Auditing Lifecycle                     |
++-------------------------------------------------------------------------+
+                                    |
+   1. Target URL Submitted          v
+      [https://example.com]  ---> [Security & SSRF Validation Layer]
+                                    | Blocks localhost, private subnets,
+                                    | and cloud metadata endpoints
+                                    v
+   2. Real Headless Browser  ---> [Playwright Chromium Engine]
+      Launched                      | Executes JavaScript, renders CSS,
+                                    | loads web fonts and dynamic DOM
+                                    v
+   3. In-Memory Engine Injected -> [axe-core Compliance Evaluation]
+                                    | Tests against 90+ WCAG 2.1 A/AA rules
+                                    | directly inside the active webpage
+                                    v
+   4. Multi-Page Crawl (BFS) ---> [Internal Link Discovery]
+                                    | Crawls 1, 3, 5, or 10 internal subpages
+                                    | Isolates each page to prevent leaks
+                                    v
+   5. Scoring & Reporting   ----> [Severity-Weighted Score (0-100)]
+                                    | Produces Executive Scorecard,
+                                    | Technical Catalog & Vector A4 PDF
+```
+
+1. **Security & Validation First:** Before touching a website, our `UrlValidator` verifies that the target address is a legitimate, publicly accessible web address. It strictly blocks internal network addresses (such as `localhost`, `127.0.0.1`, `192.168.x.x`, and cloud metadata addresses like `169.254.169.254`). This protects server infrastructure against Server-Side Request Forgery (SSRF) attacks.
+2. **Real Headless Chromium Automation:** Using **Microsoft Playwright**, the platform launches a real Chromium browser in the background. It navigates to the target website, waits for scripts and network calls to settle, and renders the visual document object model (DOM) exactly as a human visitor sees it.
+3. **In-Memory axe-core Execution:** We inject **axe-core**, the world's most trusted accessibility evaluation engine (developed by Deque Systems and trusted by Google, Microsoft, and the W3C). Because we pre-cache the engine in server memory, audits execute in milliseconds without external CDN latency or Content Security Policy (CSP) interference.
+4. **Site-Wide Multi-Page Crawling:** Websites rarely exist on a single page. VeriDex ADA features an intelligent Breadth-First Search (BFS) crawler that automatically finds internal same-origin links (filtering out images, PDFs, and downloads) and audits up to 10 key subpages (e.g., `/about`, `/services`, `/contact`, `/pricing`).
+5. **Clean Page Isolation:** Each subpage is evaluated in an isolated browser page context that is destroyed immediately after scanning. This ensures zero memory buildup and guarantees that scripts from one page cannot distort the results of another.
+
+---
+
+# The 5 Core Criteria Used to Determine the ADA Score
+
+VeriDex ADA evaluates websites against the international gold standard: the **Web Content Accessibility Guidelines (WCAG 2.1 Level A and Level AA)**. These criteria are grouped into five fundamental pillars that define whether a human being can perceive, operate, and understand a website.
+
+```
++-------------------------------------------------------------------------+
+|                  The 5 Pillars of Website Accessibility                 |
++-------------------------------------------------------------------------+
+       |                  |                |               |              |
+       v                  v                v               v              v
+ 1. Visual & Color  2. Keyboard      3. Screen Reader  4. Forms &    5. Document
+    Contrast           Navigation       Compatibility     Inputs        Semantics
+ -----------------  -------------    ----------------  ----------    ------------
+ * 4.5:1 text ratio * Tab navigation * Image alt text  * Explicit    * HTML lang tag
+ * 3:1 button ratio * No traps       * ARIA roles      * Clear error * Heading trees
+ * Zoom up to 200%  * Visible focus  * Landmark tags   * Autocomplete* Unique IDs
+```
+
+## Pillar 1: Visual Accessibility & Color Contrast
+Low-vision users, people with cataracts, and color-blind visitors must be able to distinguish text from its background.
+- **Normal Text Contrast:** Standard body text must maintain a contrast ratio of at least **4.5 to 1** against its background.
+- **Large Text & Headings:** Headings (18-point font or 14-point bold) must maintain at least a **3 to 1** contrast ratio.
+- **Buttons & Form Borders:** Interactive buttons, input outlines, and icon toggles must have at least a **3 to 1** ratio against adjacent surfaces so users know where to click.
+- **Responsive Zooming:** The website must permit zooming up to 200% without horizontal scrollbars cutting off words or causing text to overlap.
+
+## Pillar 2: Full Keyboard Navigation & Operability
+Millions of people cannot use a standard mouse. They navigate web pages using the `Tab` key (to jump forward), `Shift + Tab` (to jump backward), the arrow keys, and `Enter` or `Spacebar` (to activate controls).
+- **Keyboard Operability:** Every link, button, menu, dropdown, and popup must be completely clickable using only keyboard keys.
+- **No Keyboard Traps:** A visitor must never get stuck inside a modal popup, carousel, or video player without an obvious way to escape (such as hitting the `Escape` key).
+- **High-Visibility Focus Indicators:** As the user tabs through the page, a crisp, high-contrast outline must clearly illuminate which button or link currently holds focus.
+
+## Pillar 3: Screen Reader & Assistive Technology Compatibility
+Screen readers (like JAWS, NVDA, or Apple VoiceOver) read web code aloud to blind visitors or translate it into refreshable braille displays.
+- **Image Text Alternatives (`alt` text):** Every informational image, icon, and photo must have clear, human-readable alternative text (e.g., `alt="Blue wool winter coat with brass buttons"` instead of `alt="IMG_0492.JPG"`). Purely decorative lines or background shapes must be explicitly marked so the screen reader skips them.
+- **Landmark Regions:** HTML5 landmark tags (`<header>`, `<nav>`, `<main>`, `<footer>`, `<aside>`) allow blind users to jump directly to the main content instead of listening to the navigation menu repeated on every single page.
+- **Semantic ARIA Roles:** Ensures custom interactive elements (like accordion accordions, sliders, and tab panels) announce their state (e.g., "expanded" or "collapsed") to assistive devices.
+
+## Pillar 4: Form Controls & Error Recovery
+Forms are where website conversions take place: checkout pages, sign-up forms, contact requests, and account logins. Inaccessible forms prevent people with disabilities from purchasing or signing up.
+- **Explicit Form Labels:** Every text input, email field, checkbox, and dropdown must have an explicitly linked programmatic label so the screen reader announces what information is requested.
+- **Clear Error Guidance:** When a user makes a mistake (e.g., leaving a required telephone field empty), the error must be announced in clear text and connected to the input, rather than just turning the border red.
+- **Smart Autocomplete:** Contact inputs must support standard browser autocomplete tokens (`name`, `email`, `address-line1`) to minimize repetitive typing for visitors with motor limitations.
+
+## Pillar 5: Document Semantics & Structure
+The underlying HTML blueprint of the page must follow logical, orderly standards.
+- **Document Language (`<html lang="en">`):** Declares the language of the page so speech synthesizers speak with the correct accent and pronunciation dictionary.
+- **Meaningful Title:** Each page must have a descriptive `<title>` tag identifying the current page and company name.
+- **Logical Heading Tree:** Headings must flow in sequential order (`<h1>` down to `<h2>`, `<h3>`) without skipping levels purely for visual font sizing.
+
+---
+
+# The Scoring Methodology: How the 0–100 Score is Calculated
+
+## The Starting Point: 100 Points
+
+Unlike subjective grading or opaque algorithms, VeriDex ADA employs a **transparent, severity-weighted deduction algorithm**. Every scan starts with a perfect score of **100 points**. Points are deducted based on the severity of the accessibility barriers discovered.
+
+## Severity Levels & Real-World Impact
+
+Violations identified by the auditing engine are categorized into four distinct impact levels:
+
+| Impact Level | Deduction per Affected Element (Capped at 5 Nodes) | Max Deduction per Rule Violation | Real-World Accessibility Impact |
+|---|:---:|:---:|---|
+| **Critical** | **-10.0 Points / Node** | **-50.0 Points** | **Completely prevents access.** The user cannot proceed. Examples: Missing form labels on checkout fields, keyboard traps, unlabelled primary action buttons. |
+| **Serious** | **-5.0 Points / Node** | **-25.0 Points** | **Severely degrades usability.** Causes significant difficulty. Examples: Illegible text due to low contrast, images missing alt text in navigation links. |
+| **Moderate** | **-2.0 Points / Node** | **-10.0 Points** | **Causes frustration or confusion.** Suboptimal experience requiring workarounds. Examples: Skipped heading levels, redundant link descriptions. |
+| **Minor** | **-0.5 Points / Node** | **-2.5 Points** | **Cosmetic or low-impact annoyance.** Minor technical deviations. Examples: Non-optimal accesskey usage, minor attribute formatting inconsistencies. |
+| **Incomplete** | **-0.2 Points / Check** | *Per check* | **Ambiguous checks.** Complex automated tests requiring human validation. |
+
+## The 5-Element Cap per Rule: Why It Matters
+
+In web design, a single repeated component—like an unlabelled shopping bag icon in the website's top navigation bar—will appear on every single page. Without an element cap, one minor repeated icon could generate 50 violations and unfairly reduce an otherwise accessible website to a score of 0.
+
+To provide a fair, balanced, and actionable assessment, our scoring engine **caps the deduction at a maximum of 5 affected elements per distinct rule**. This ensures:
+1. Significant barriers are heavily penalized.
+2. Repeated template items cannot drown out other diagnostic insights.
+3. Developers can prioritize fixing template-level issues for maximum score gains.
+
+## The Mathematical Deduction Formula
+
+For a single audited page, the total deductions are calculated as:
+
+$$\text{Total Deductions} = \sum_{v \in \text{Violations}} \Big(w_{\text{impact}}(v) \times \min(|v.\text{nodes}|, 5)\Big) + (| \text{Incomplete} | \times 0.2)$$
+
+The final score for the page is clamped between 0 and 100:
+
+$$\text{Page Score} = \text{round}\Big(\max\big(0, \, 100 - \text{Total Deductions}\big)\Big)$$
+
+## Multi-Page Domain Score Calculation
+
+When running a **Site-Wide Crawl** (3, 5, or 10 pages), the platform audits each subpage independently and calculates the final domain score as the arithmetic mean across all audited routes:
+
+$$\text{Domain Score} = \text{round}\left(\frac{1}{P} \sum_{i=1}^{P} \text{Score}_{\text{page } i}\right)$$
+
+*(where $P$ is the number of successfully crawled pages).*
+
+## Score Conformance Tiers & Business Risk Matrix
+
+| Score Range | Conformance Rating | Visual Badge | Business & Legal Meaning |
+|:---:|---|:---:|---|
+| **90 – 100** | **Excellent** | **Green** | **Exemplary Accessibility.** Meets core WCAG 2.1 Level A & AA standards. Low litigation exposure. |
+| **70 – 89** | **Good** | **Amber** | **Acceptable Baseline.** Majority of content accessible; minor or moderate technical adjustments needed. |
+| **50 – 69** | **Fair** | **Orange** | **Moderate Exposure.** Significant usability barriers detected that may impede users with disabilities. Remediation recommended. |
+| **0 – 49** | **Poor** | **Red** | **High Legal & Usability Exposure.** Critical barriers prevent access to primary tasks or conversion funnels. Immediate remediation required. |
+
+---
+
+# Our Technology Stack: What We Use and Why
+
+Every library, framework, and tool in VeriDex ADA was selected to ensure enterprise speed, security, zero external database overhead, and cross-platform access.
+
+```
++-------------------------------------------------------------------------+
+|                  VeriDex ADA Technology Ecosystem                       |
++-------------------------------------------------------------------------+
+|  FRONTEND CLIENTS:                                                      |
+|  • Web Dashboard: Vue 3 + TypeScript + Vite                             |
+|  • Mobile & Desktop App: Flutter 3.47 + Dart 3.13                       |
+|  • Embeddable Widget: Zero-dependency IIFE + Shadow DOM                 |
++-------------------------------------------------------------------------+
+                                    |
+                           REST API | (JSON over HTTP)
+                                    v
++-------------------------------------------------------------------------+
+|  BACKEND SERVICES (.NET 10 / ASP.NET Core):                             |
+|  • Web API & Routing: ASP.NET Core Controllers                         |
+|  • Browser Engine: Microsoft Playwright (Headless Chromium 131)        |
+|  • Rule Diagnostic Engine: axe-core (v4.10.2) in-memory cached          |
+|  • PDF Reporting: Chromium Print Vector Pipeline                       |
+|  • Security Layer: UrlValidator (Multi-Tier SSRF Defense)               |
+|  • Persistence: FileScanRepository (Thread-safe JSON files)            |
++-------------------------------------------------------------------------+
+```
+
+## Backend Engine: ASP.NET Core (.NET 10 / C#)
+- **Why We Chose It:** .NET 10 is Microsoft's high-performance, cross-platform runtime. It delivers incredible raw execution speed, native asynchronous concurrency (`async`/`await`), strong static typing, and robust memory safety.
+- **Benefits:** Handles multiple concurrent website crawls simultaneously without dropping connections or leaking server memory.
+
+## Browser Driver: Microsoft Playwright for Chromium
+- **Why We Chose It:** Playwright is the premier modern browser automation framework. Unlike older tools like Selenium, Playwright controls modern Chromium directly through the Chrome DevTools Protocol (CDP).
+- **Benefits:** Renders complex single-page applications, waits automatically for dynamic animations and API data, and navigates internal links with extreme reliability.
+
+## Accessibility Ruleset: axe-core (Deque Systems)
+- **Why We Chose It:** axe-core is the gold-standard, open-source accessibility engine used by major tech leaders and regulatory agencies worldwide. It is tested to produce **zero false positives** for automated checks.
+- **Why In-Memory Caching:** Instead of fetching the axe-core script from an external CDN every time a page is audited, our backend loads `axe.min.js` into server memory at startup. This eliminates network latency and bypasses restrictive website Content Security Policies (`script-src 'self'`).
+
+## Executive PDF Reporting: Chromium Vector Print Pipeline
+- **Why We Chose It:** High-level executives and legal teams require portable, shareable, print-ready compliance audit reports. Instead of using third-party PDF converters that mangle CSS and formatting, VeriDex ADA uses Chromium's native vector print engine.
+- **Benefits:** Produces clean, vector-rendered A4 PDF reports complete with corporate branding, compliance scorecards, multi-page route breakdown tables, code snippets, and page numbers.
+
+## Web Dashboard: Vue 3 + TypeScript + Vite
+- **Why We Chose It:** Vue 3's Composition API paired with TypeScript provides lightweight, fast, reactive UI components without the bloat of heavy enterprise frontend frameworks.
+- **Benefits:** Boots instantly, displays live polling animations as audits execute, and offers responsive filtering across hundreds of diagnostic violations.
+
+## Mobile & Desktop Application: Flutter 3.47 + Dart 3.13
+- **Why We Chose It:** Flutter enables a single, unified codebase to deliver native apps across Android, iOS, Windows, macOS, Linux, and Web.
+- **Benefits:** Users can monitor compliance, initiate audits, view multi-page breakdown tables, download PDF reports, and interact with the live remediation sandbox directly from their mobile phones, tablets, or desktops.
+
+## Embeddable Widget: IIFE + Shadow DOM (`veridex-ada.js`)
+- **Why We Chose It:** Website owners need an effortless way to remediate accessibility barriers immediately without rewriting their entire codebase.
+- **Why Shadow DOM:** Standard scripts often conflict with the website's existing CSS styles. By rendering the widget inside a **Shadow DOM**, our widget's styles are completely isolated: host site styles cannot distort the widget, and the widget cannot break the host website's layout.
+- **Zero Dependencies:** Compiles into a single standalone JavaScript file (`veridex-ada.js`) that requires zero external libraries or jQuery.
+
+## Persistence: Thread-Safe FileScanRepository (JSON)
+- **Why We Chose It:** Requiring a PostgreSQL, MySQL, or SQL Server database increases hosting complexity, configuration friction, and operational costs.
+- **Benefits:** Audit results are stored as structured JSON files inside a local data directory protected by thread-safe read/write file locks. The application requires zero external database setup to deploy anywhere.
+
+---
+
+# Instant Remediation: How the Embeddable Widget Works
+
+Diagnostics tell a business what is wrong with their website; **remediation** actually helps visitors right now. The VeriDex ADA Embeddable Widget (`veridex-ada.js`) can be added to any website or CMS with a single `<script>` tag.
+
+## The 8 On-Demand User Accommodations
+
+When visitors click the floating accessibility button on a website equipped with VeriDex ADA, they can immediately customize their viewing experience:
+
+1. **Text Size Adjustment (-2 to +5):** Visitors can scale text up or down in 10% increments to read comfortably without distorting layout buttons.
+2. **High-Contrast Inversion:** Inverts page colors with enhanced contrast (contrast multiplier 1.3) to make text legible for users with low vision or photophobia.
+3. **Full Grayscale Mode:** Strips all color from the page, converting images and elements to pure monochrome for visitors with color vision deficiencies or sensory overload.
+4. **Forced Link Underlines:** Forces a distinct visual underline on all hyperlinked text, ensuring links do not rely solely on color to be recognized.
+5. **High-Legibility Sans Typography:** Switches the website's fonts to a clean, universally readable sans-serif typeface designed to assist visitors with dyslexia.
+6. **Expanded Letter & Line Spacing:** Increases line height and letter spacing, which significantly improves reading comprehension for people with visual tracking difficulties.
+7. **High-Visibility Focus Indicators:** Draws a crisp, distinct outline around whichever element currently holds keyboard focus, allowing keyboard users to navigate effortlessly.
+8. **Motion Suppression (`prefers-reduced-motion`):** Halts non-essential animations, sliding carousels, and visual parallax effects that could trigger vestibular disorders, dizziness, or seizures.
+
+## Preference Persistence
+
+All adjustments are stored in the visitor's browser `localStorage`. When the user navigates between pages or returns to the site days later, their personalized accessibility accommodations remain active automatically.
+
+---
+
+# Summary & Platform Values
+
+VeriDex ADA unites automated compliance telemetry with immediate human accommodations:
+
+| Strategic Value | How VeriDex ADA Delivers It |
+|---|---|
+| **Accuracy** | Real Chromium browser automation + official in-memory axe-core ruleset. Zero false positives. |
+| **Transparency** | Clear mathematical 0–100 score deduction formula with a 5-element rule cap to avoid distorted penalties. |
+| **Site-Wide Scope** | Multi-page link crawler auditing up to 10 routes with isolated page lifecycles. |
+| **Legal Documentation** | Instant vector A4 PDF reports suitable for board presentations, compliance audits, and legal counsel. |
+| **Immediate Remediation** | Single-snippet Shadow DOM widget offering 8 user-driven accommodations with persistent local storage. |
+| **Unified Access** | Native web dashboard and cross-platform Flutter application providing full feature parity. |
+

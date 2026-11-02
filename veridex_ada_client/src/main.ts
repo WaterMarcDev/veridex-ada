@@ -6,6 +6,7 @@ import NewAudit from './views/NewAudit.vue';
 import ScanResults from './views/ScanResults.vue';
 import History from './views/History.vue';
 import InstallWidget from './views/InstallWidget.vue';
+import Methodology from './views/Methodology.vue';
 
 import './styles/main.css';
 
@@ -16,7 +17,8 @@ const router = createRouter({
     { path: '/audit', component: NewAudit },
     { path: '/scan/:id', component: ScanResults },
     { path: '/history', component: History },
-    { path: '/install', component: InstallWidget }
+    { path: '/install', component: InstallWidget },
+    { path: '/methodology', component: Methodology }
   ]
 });
 
