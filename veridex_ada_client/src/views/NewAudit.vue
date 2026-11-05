@@ -80,6 +80,18 @@
               </div>
               <div class="depth-desc">Comprehensive site-wide multi-page audit</div>
             </button>
+            <button
+              type="button"
+              :class="['depth-card', { active: maxPages === 50 }]"
+              @click="maxPages = 50"
+              :disabled="loading"
+            >
+              <div class="depth-header">
+                <span class="depth-title">Full Site Crawl</span>
+                <span class="depth-tag">50 Pages</span>
+              </div>
+              <div class="depth-desc">In-depth multi-page crawl across site sections</div>
+            </button>
           </div>
         </div>
 

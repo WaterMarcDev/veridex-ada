@@ -48,7 +48,7 @@ public class AccessibilityScanner : IAsyncDisposable
             throw new InvalidOperationException("Scanner not initialized. Call InitializeAsync first.");
         }
 
-        var targetMaxPages = Math.Clamp(maxPages, 1, 25);
+        var targetMaxPages = Math.Clamp(maxPages, 1, 50);
         await _semaphore.WaitAsync(cancellationToken);
         
         try

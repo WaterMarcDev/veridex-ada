@@ -65,7 +65,7 @@ VeriDex ADA takes a completely different, high-fidelity approach:
                                     | directly inside the active webpage
                                     v
    4. Multi-Page Crawl (BFS) ---> [Internal Link Discovery]
-                                    | Crawls 1, 3, 5, or 10 internal subpages
+                                    | Crawls up to 50 internal subpages
                                     | Isolates each page to prevent leaks
                                     v
    5. Scoring & Reporting   ----> [Severity-Weighted Score (0-100)]
@@ -76,7 +76,7 @@ VeriDex ADA takes a completely different, high-fidelity approach:
 1. **Security & Validation First:** Before touching a website, our `UrlValidator` verifies that the target address is a legitimate, publicly accessible web address. It strictly blocks internal network addresses (such as `localhost`, `127.0.0.1`, `192.168.x.x`, and cloud metadata addresses like `169.254.169.254`). This protects server infrastructure against Server-Side Request Forgery (SSRF) attacks.
 2. **Real Headless Chromium Automation:** Using **Microsoft Playwright**, the platform launches a real Chromium browser in the background. It navigates to the target website, waits for scripts and network calls to settle, and renders the visual document object model (DOM) exactly as a human visitor sees it.
 3. **In-Memory axe-core Execution:** We inject **axe-core**, the world's most trusted accessibility evaluation engine (developed by Deque Systems and trusted by Google, Microsoft, and the W3C). Because we pre-cache the engine in server memory, audits execute in milliseconds without external CDN latency or Content Security Policy (CSP) interference.
-4. **Site-Wide Multi-Page Crawling:** Websites rarely exist on a single page. VeriDex ADA features an intelligent Breadth-First Search (BFS) crawler that automatically finds internal same-origin links (filtering out images, PDFs, and downloads) and audits up to 10 key subpages (e.g., `/about`, `/services`, `/contact`, `/pricing`).
+4. **Site-Wide Multi-Page Crawling:** Websites rarely exist on a single page. VeriDex ADA features an intelligent Breadth-First Search (BFS) crawler that automatically finds internal same-origin links (filtering out images, PDFs, and downloads) and audits up to 50 key subpages (e.g., `/about`, `/services`, `/contact`, `/pricing`).
 5. **Clean Page Isolation:** Each subpage is evaluated in an isolated browser page context that is destroyed immediately after scanning. This ensures zero memory buildup and guarantees that scripts from one page cannot distort the results of another.
 
 ---
@@ -171,7 +171,7 @@ $$\text{Page Score} = \text{round}\Big(\max\big(0, \, 100 - \text{Total Deductio
 
 ## Multi-Page Domain Score Calculation
 
-When running a **Site-Wide Crawl** (3, 5, or 10 pages), the platform audits each subpage independently and calculates the final domain score as the arithmetic mean across all audited routes:
+When running a **Site-Wide Crawl** (3, 5, 10, or up to 50 pages), the platform audits each subpage independently and calculates the final domain score as the arithmetic mean across all audited routes:
 
 $$\text{Domain Score} = \text{round}\left(\frac{1}{P} \sum_{i=1}^{P} \text{Score}_{\text{page } i}\right)$$
 
@@ -281,7 +281,7 @@ VeriDex ADA unites automated compliance telemetry with immediate human accommoda
 |---|---|
 | **Accuracy** | Real Chromium browser automation + official in-memory axe-core ruleset. Zero false positives. |
 | **Transparency** | Clear mathematical 0–100 score deduction formula with a 5-element rule cap to avoid distorted penalties. |
-| **Site-Wide Scope** | Multi-page link crawler auditing up to 10 routes with isolated page lifecycles. |
+| **Site-Wide Scope** | Multi-page link crawler auditing up to 50 routes with isolated page lifecycles. |
 | **Legal Documentation** | Instant vector A4 PDF reports suitable for board presentations, compliance audits, and legal counsel. |
 | **Immediate Remediation** | Single-snippet Shadow DOM widget offering 8 user-driven accommodations with persistent local storage. |
 | **Unified Access** | Native web dashboard and cross-platform Flutter application providing full feature parity. |

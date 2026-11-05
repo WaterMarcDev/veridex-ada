@@ -59,7 +59,7 @@
             <div class="step-num">04</div>
             <h3 class="step-title">Multi-Page BFS Crawling</h3>
             <p class="step-desc">
-              Our crawler discovers same-origin internal hyperlinks (filtering out static assets like PDFs or images) and audits 1, 3, 5, or 10 subpages in isolated lifecycles.
+              Our crawler discovers same-origin internal hyperlinks (filtering out static assets like PDFs or images) and audits up to 50 subpages in isolated lifecycles.
             </p>
           </div>
 
@@ -240,7 +240,7 @@
             <code>Page Score = Math.max(0, 100 - [ &Sigma; (Weight &times; Min(Nodes, 5)) + (Incomplete &times; 0.2) ])</code>
           </div>
           <p class="formula-note">
-            For multi-page site crawls (3, 5, or 10 pages), the overall domain score is calculated as the arithmetic average of all individual audited subpage scores.
+            For multi-page site crawls (up to 50 pages), the overall domain score is calculated as the arithmetic average of all individual audited subpage scores.
           </p>
         </div>
 

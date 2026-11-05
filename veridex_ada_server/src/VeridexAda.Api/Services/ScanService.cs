@@ -23,7 +23,7 @@ public class ScanService
     public async Task<ScanResponse> CreateScanAsync(string url, int maxPages = 1, CancellationToken cancellationToken = default)
     {
         var scanId = Guid.NewGuid().ToString();
-        var clampedPages = Math.Clamp(maxPages, 1, 25);
+        var clampedPages = Math.Clamp(maxPages, 1, 50);
         
         var entity = new ScanEntity
         {
