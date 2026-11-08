@@ -40,45 +40,9 @@
             >
               <div class="depth-header">
                 <span class="depth-title">Single Page</span>
-                <span class="depth-tag">Fast (~2-4s)</span>
+                <span class="depth-tag">⚡ Fast (~2-4s)</span>
               </div>
               <div class="depth-desc">Audits the exact target URL specified above</div>
-            </button>
-            <button
-              type="button"
-              :class="['depth-card', { active: maxPages === 3 }]"
-              @click="maxPages = 3"
-              :disabled="loading"
-            >
-              <div class="depth-header">
-                <span class="depth-title">Quick Crawl</span>
-                <span class="depth-tag">3 Pages</span>
-              </div>
-              <div class="depth-desc">Homepage + 2 key internal subpages</div>
-            </button>
-            <button
-              type="button"
-              :class="['depth-card', { active: maxPages === 5 }]"
-              @click="maxPages = 5"
-              :disabled="loading"
-            >
-              <div class="depth-header">
-                <span class="depth-title">Standard Crawl</span>
-                <span class="depth-tag">5 Pages</span>
-              </div>
-              <div class="depth-desc">Audits homepage + 4 internal subpages</div>
-            </button>
-            <button
-              type="button"
-              :class="['depth-card', { active: maxPages === 10 }]"
-              @click="maxPages = 10"
-              :disabled="loading"
-            >
-              <div class="depth-header">
-                <span class="depth-title">Deep Crawl</span>
-                <span class="depth-tag">10 Pages</span>
-              </div>
-              <div class="depth-desc">Comprehensive site-wide multi-page audit</div>
             </button>
             <button
               type="button"
@@ -87,10 +51,10 @@
               :disabled="loading"
             >
               <div class="depth-header">
-                <span class="depth-title">Full Site Crawl</span>
-                <span class="depth-tag">50 Pages</span>
+                <span class="depth-title">Full Website</span>
+                <span class="depth-tag">🌐 Up to 50 Pages</span>
               </div>
-              <div class="depth-desc">In-depth multi-page crawl across site sections</div>
+              <div class="depth-desc">Automatically crawls and audits all internal pages across the site</div>
             </button>
           </div>
         </div>
@@ -102,7 +66,7 @@
         <div class="form-actions">
           <button type="submit" class="btn btn-primary btn-lg" :disabled="loading">
             <span v-if="loading" class="spinner-small"></span>
-            {{ loading ? (maxPages > 1 ? `Crawling ${maxPages} Pages...` : 'Auditing Target...') : (maxPages > 1 ? `Start ${maxPages}-Page Audit` : 'Start Audit') }}
+            {{ loading ? (maxPages > 1 ? 'Crawling Full Website...' : 'Auditing Target...') : (maxPages > 1 ? 'Start Full Website Audit' : 'Start Single Page Audit') }}
           </button>
         </div>
       </form>
@@ -281,8 +245,8 @@ async function submitScan() {
 
 .depth-options {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
-  gap: 0.875rem;
+  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+  gap: 1rem;
 }
 
 .depth-card {
