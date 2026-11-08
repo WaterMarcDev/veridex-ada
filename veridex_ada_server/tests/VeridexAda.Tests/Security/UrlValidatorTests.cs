@@ -10,6 +10,10 @@ public class UrlValidatorTests
     [InlineData("http://example.com")]
     [InlineData("https://www.example.com/path")]
     [InlineData("https://example.org")]
+    [InlineData("example.com")]
+    [InlineData("news.ycombinator.com")]
+    [InlineData("w3.org")]
+    [InlineData("example.com/path")]
     public void ValidateUrl_WithValidPublicUrl_ShouldSucceed(string url)
     {
         // Act
@@ -19,6 +23,7 @@ public class UrlValidatorTests
         result.IsValid.Should().BeTrue();
         result.ValidatedUri.Should().NotBeNull();
         result.ErrorMessage.Should().BeNull();
+        result.ValidatedUri!.Scheme.Should().Match(s => s == "http" || s == "https");
     }
 
     [Theory]
@@ -27,6 +32,8 @@ public class UrlValidatorTests
     [InlineData("http://127.0.0.1")]
     [InlineData("http://[::1]")]
     [InlineData("http://localhost.localdomain")]
+    [InlineData("localhost")]
+    [InlineData("127.0.0.1")]
     public void ValidateUrl_WithLocalhostUrl_ShouldFail(string url)
     {
         // Act

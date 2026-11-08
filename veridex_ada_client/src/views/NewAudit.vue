@@ -14,18 +14,22 @@
             <input
               id="url"
               v-model="url"
-              type="url"
+              type="text"
+              inputmode="url"
+              autocomplete="url"
+              spellcheck="false"
               class="input input-lg"
-              placeholder="https://example.com"
+              placeholder="e.g. wikipedia.org, stripe.com, or yoursite.com"
               required
               :disabled="loading"
             />
           </div>
           <div class="sample-urls">
             <span class="sample-label">Quick Test:</span>
-            <button type="button" class="sample-chip" @click="url = 'https://example.com'" :disabled="loading">example.com</button>
-            <button type="button" class="sample-chip" @click="url = 'https://news.ycombinator.com'" :disabled="loading">news.ycombinator.com</button>
             <button type="button" class="sample-chip" @click="url = 'https://w3.org'" :disabled="loading">w3.org</button>
+            <button type="button" class="sample-chip" @click="url = 'https://wikipedia.org'" :disabled="loading">wikipedia.org</button>
+            <button type="button" class="sample-chip" @click="url = 'https://gov.uk'" :disabled="loading">gov.uk</button>
+            <button type="button" class="sample-chip" @click="url = 'https://news.ycombinator.com'" :disabled="loading">news.ycombinator.com</button>
           </div>
         </div>
 
@@ -118,14 +122,26 @@ const maxPages = ref(1);
 const loading = ref(false);
 const error = ref('');
 
+function normalizeUrl(raw: string): string {
+  const trimmed = raw.trim();
+  if (!trimmed) return trimmed;
+  if (/^https?:\/\//i.test(trimmed)) {
+    return trimmed;
+  }
+  return `https://${trimmed}`;
+}
+
 async function submitScan() {
   if (!url.value) return;
+  
+  const targetUrl = normalizeUrl(url.value);
+  url.value = targetUrl;
   
   loading.value = true;
   error.value = '';
   
   try {
-    const scan = await createScan({ url: url.value, maxPages: maxPages.value });
+    const scan = await createScan({ url: targetUrl, maxPages: maxPages.value });
     router.push(`/scan/${scan.id}`);
   } catch (err) {
     error.value = err instanceof Error ? err.message : 'Failed to start scan';

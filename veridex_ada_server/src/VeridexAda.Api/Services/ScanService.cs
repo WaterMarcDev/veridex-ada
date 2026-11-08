@@ -1,5 +1,6 @@
 using VeridexAda.Api.Contracts;
 using VeridexAda.Api.Scanning;
+using VeridexAda.Api.Security;
 using VeridexAda.Api.Storage;
 
 namespace VeridexAda.Api.Services;
@@ -24,11 +25,12 @@ public class ScanService
     {
         var scanId = Guid.NewGuid().ToString();
         var clampedPages = Math.Clamp(maxPages, 1, 50);
+        var normalizedUrl = UrlValidator.NormalizeUrl(url);
         
         var entity = new ScanEntity
         {
             Id = scanId,
-            Url = url,
+            Url = normalizedUrl,
             Status = "pending",
             MaxPages = clampedPages,
             CreatedAt = DateTime.UtcNow
@@ -37,7 +39,7 @@ public class ScanService
         await _repository.CreateAsync(entity);
 
         // Start scan in background
-        _ = Task.Run(async () => await ExecuteScanAsync(scanId, url, clampedPages), cancellationToken);
+        _ = Task.Run(async () => await ExecuteScanAsync(scanId, normalizedUrl, clampedPages), cancellationToken);
 
         return MapToResponse(entity);
     }

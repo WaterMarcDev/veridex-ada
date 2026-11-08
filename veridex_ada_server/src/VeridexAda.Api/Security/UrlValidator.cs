@@ -15,6 +15,21 @@ public class UrlValidator
         IPAddress.IPv6Any,
     };
 
+    public static string NormalizeUrl(string url)
+    {
+        if (string.IsNullOrWhiteSpace(url)) return url;
+        var trimmed = url.Trim();
+
+        // If it already parses as an absolute URI with an explicit scheme, keep it as-is
+        if (Uri.TryCreate(trimmed, UriKind.Absolute, out _))
+        {
+            return trimmed;
+        }
+
+        // Bare domain without scheme (e.g., "example.com", "w3.org/TR") defaults to HTTPS
+        return "https://" + trimmed;
+    }
+
     public static ValidationResult ValidateUrl(string url)
     {
         if (string.IsNullOrWhiteSpace(url))
@@ -22,7 +37,9 @@ public class UrlValidator
             return ValidationResult.Failure("URL cannot be empty");
         }
 
-        if (!Uri.TryCreate(url, UriKind.Absolute, out var uri))
+        var normalizedUrl = NormalizeUrl(url);
+
+        if (!Uri.TryCreate(normalizedUrl, UriKind.Absolute, out var uri))
         {
             return ValidationResult.Failure("Invalid URL format");
         }
@@ -33,6 +50,12 @@ public class UrlValidator
         }
 
         var host = uri.Host;
+
+        // Ensure host has a domain extension or is an IP address (blocks bare single-word terms like 'not-a-url')
+        if (!host.Contains('.') && !host.Contains(':'))
+        {
+            return ValidationResult.Failure("Invalid URL format");
+        }
         
         // Block localhost and common localhost variations
         if (IsLocalhost(host))
