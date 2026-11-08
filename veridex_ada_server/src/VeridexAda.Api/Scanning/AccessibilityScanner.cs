@@ -13,7 +13,23 @@ public class AccessibilityScanner : IAsyncDisposable
     private IBrowser? _browser;
     private string? _cachedAxeScript;
     private readonly SemaphoreSlim _semaphore = new(3, 3); // Max 3 concurrent scans
+    private readonly SemaphoreSlim _initLock = new(1, 1);
     private bool _disposed;
+
+    public async Task EnsureInitializedAsync()
+    {
+        if (_browser != null) return;
+        await _initLock.WaitAsync();
+        try
+        {
+            if (_browser != null) return;
+            await InitializeAsync();
+        }
+        finally
+        {
+            _initLock.Release();
+        }
+    }
 
     public async Task InitializeAsync()
     {
@@ -45,7 +61,7 @@ public class AccessibilityScanner : IAsyncDisposable
     {
         if (_browser == null)
         {
-            throw new InvalidOperationException("Scanner not initialized. Call InitializeAsync first.");
+            await EnsureInitializedAsync();
         }
 
         var targetMaxPages = Math.Clamp(maxPages, 1, 50);

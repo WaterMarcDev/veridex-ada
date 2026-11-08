@@ -12,8 +12,23 @@ async function fetchJson<T>(url: string, options?: RequestInit): Promise<T> {
   });
 
   if (!response.ok) {
-    const error = await response.json().catch(() => ({ error: 'Request failed' }));
-    throw new Error(error.error || `HTTP ${response.status}`);
+    let msg = `HTTP ${response.status}${response.statusText ? ` (${response.statusText})` : ''}`;
+    try {
+      const error = await response.json();
+      if (error?.error) msg = error.error;
+      else if (error?.message) msg = error.message;
+    } catch {
+      if (response.status === 502) {
+        msg = 'Backend API is currently offline or unreachable (502 Bad Gateway). Please verify that the .NET backend service is running.';
+      } else if (response.status === 503) {
+        msg = 'Backend service is temporarily unavailable (503 Service Unavailable).';
+      } else if (response.status === 504) {
+        msg = 'Backend request timed out (504 Gateway Timeout).';
+      } else if (response.status === 404) {
+        msg = `API endpoint not found (404 Not Found): ${url}`;
+      }
+    }
+    throw new Error(msg);
   }
 
   return response.json();

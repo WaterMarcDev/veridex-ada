@@ -57,9 +57,16 @@ builder.Services.AddScoped<ScanService>();
 
 var app = builder.Build();
 
-// Initialize scanner
-var scanner = app.Services.GetRequiredService<AccessibilityScanner>();
-await scanner.InitializeAsync();
+// Initialize scanner (non-fatal if Playwright requires on-demand initialization)
+try
+{
+    var scanner = app.Services.GetRequiredService<AccessibilityScanner>();
+    await scanner.InitializeAsync();
+}
+catch (Exception ex)
+{
+    app.Logger.LogWarning(ex, "Scanner pre-initialization on startup deferred. Scans will attempt initialization on demand.");
+}
 
 // Configure the HTTP request pipeline
 if (app.Environment.IsDevelopment())

@@ -6,6 +6,7 @@
     "dev": "vite",
     "build": "vue-tsc --noEmit && vite build",
     "build:widget": "vite build --config vite.widget.config.ts",
+    "build:all": "vue-tsc --noEmit && vite build && vite build --config vite.widget.config.ts",
     "preview": "vite preview",
     "test": "vitest --no-cache",
     "test:run": "vitest run --no-cache"
