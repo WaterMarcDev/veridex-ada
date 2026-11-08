@@ -502,7 +502,12 @@ public class AccessibilityScanner : IAsyncDisposable
     {
         if (_browser == null)
         {
-            throw new InvalidOperationException("Scanner not initialized. Call InitializeAsync first.");
+            await EnsureInitializedAsync();
+        }
+
+        if (_browser == null)
+        {
+            throw new InvalidOperationException("Scanner not initialized and browser could not be launched.");
         }
 
         await _semaphore.WaitAsync(cancellationToken);

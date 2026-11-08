@@ -56,21 +56,21 @@
               </div>
             </div>
             <div class="scan-actions">
-              <a 
+              <button 
                 v-if="scan.status === 'completed'" 
-                :href="getScanPdfUrl(scan.id)" 
-                target="_blank"
                 class="btn btn-secondary btn-sm btn-pdf-action"
-                download
+                :disabled="downloadingPdfId === scan.id"
+                @click="downloadPdf(scan)"
                 title="Download ADA Audit PDF Report"
               >
-                <svg class="pdf-icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <span v-if="downloadingPdfId === scan.id" class="spinner-small"></span>
+                <svg v-else class="pdf-icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                   <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
                   <polyline points="7 10 12 15 17 10" />
                   <line x1="12" y1="15" x2="12" y2="3" />
                 </svg>
-                <span>Download PDF</span>
-              </a>
+                <span>{{ downloadingPdfId === scan.id ? 'Generating...' : 'Download PDF' }}</span>
+              </button>
               <router-link 
                 v-if="scan.status === 'completed'" 
                 :to="`/scan/${scan.id}`" 
@@ -127,6 +127,53 @@ const scans = ref<ScanResponse[]>([]);
 const loading = ref(true);
 const error = ref('');
 const deleting = ref('');
+const downloadingPdfId = ref('');
+
+async function downloadPdf(scan: ScanResponse) {
+  downloadingPdfId.value = scan.id;
+  try {
+    const url = getScanPdfUrl(scan.id);
+    const response = await fetch(url);
+    if (!response.ok) {
+      let msg = `HTTP ${response.status}: Failed to download PDF`;
+      try {
+        const json = await response.json();
+        if (json.error) msg = json.error;
+      } catch {}
+      throw new Error(msg);
+    }
+    const blob = await response.blob();
+    if (blob.type && !blob.type.includes('pdf')) {
+      const text = await blob.text();
+      try {
+        const json = JSON.parse(text);
+        throw new Error(json.error || 'Server did not return a valid PDF');
+      } catch {}
+      throw new Error('Downloaded file is not a valid PDF');
+    }
+    const blobUrl = window.URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = blobUrl;
+
+    let filename = `veridex-ada-report-${scan.id.slice(0, 8)}.pdf`;
+    const disposition = response.headers.get('content-disposition');
+    if (disposition && disposition.includes('filename=')) {
+      const match = disposition.match(/filename[^;=\n]*=((['"]).*?\2|[^;\n]*)/);
+      if (match && match[1]) {
+        filename = match[1].replace(/['"]/g, '');
+      }
+    }
+    a.download = filename;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    window.URL.revokeObjectURL(blobUrl);
+  } catch (err: any) {
+    alert(`Could not download PDF report: ${err.message || err}`);
+  } finally {
+    downloadingPdfId.value = '';
+  }
+}
 
 function statusBadgeClass(status: string) {
   switch (status) {
