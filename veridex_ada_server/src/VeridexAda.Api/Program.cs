@@ -89,6 +89,35 @@ if (Directory.Exists(wwwrootPath))
     app.UseStaticFiles();
 }
 
+// Explicit endpoints for embeddable widget script with CORS headers
+var widgetEndpoints = new[] { "/widget/veridex-ada.js", "/api/widget/veridex-ada.js" };
+foreach (var endpoint in widgetEndpoints)
+{
+    app.MapGet(endpoint, async (IWebHostEnvironment env, HttpContext context) =>
+    {
+        var candidates = new[]
+        {
+            Path.Combine(env.WebRootPath ?? "", "widget", "veridex-ada.js"),
+            Path.Combine(env.ContentRootPath, "wwwroot", "widget", "veridex-ada.js"),
+            Path.Combine(Directory.GetCurrentDirectory(), "wwwroot", "widget", "veridex-ada.js"),
+            Path.Combine(AppContext.BaseDirectory, "wwwroot", "widget", "veridex-ada.js")
+        };
+
+        var filePath = candidates.FirstOrDefault(File.Exists);
+        if (filePath != null)
+        {
+            context.Response.Headers.Append("Access-Control-Allow-Origin", "*");
+            context.Response.Headers.Append("Cache-Control", "public, max-age=3600");
+            context.Response.ContentType = "application/javascript; charset=utf-8";
+            await context.Response.SendFileAsync(filePath);
+        }
+        else
+        {
+            context.Response.StatusCode = 404;
+        }
+    });
+}
+
 app.MapControllers();
 
 if (Directory.Exists(wwwrootPath) && File.Exists(Path.Combine(wwwrootPath, "index.html")))
