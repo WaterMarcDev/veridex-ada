@@ -65,15 +65,30 @@ function handleEscape(event: KeyboardEvent) {
 }
 
 function handleClickOutside(event: MouseEvent) {
-  const target = event.target as Node;
-  if (
-    isPanelOpen.value &&
-    panelRef.value &&
-    buttonRef.value &&
-    !panelRef.value.contains(target) &&
-    !buttonRef.value.contains(target)
-  ) {
-    isPanelOpen.value = false;
+  if (!isPanelOpen.value) return;
+
+  // Use composedPath() to properly inspect elements inside Shadow DOM
+  const path = typeof event.composedPath === 'function' ? event.composedPath() : [];
+  
+  if (path.length > 0) {
+    const clickedInside =
+      (panelRef.value !== null && path.includes(panelRef.value)) ||
+      (buttonRef.value !== null && path.includes(buttonRef.value));
+
+    if (!clickedInside) {
+      isPanelOpen.value = false;
+    }
+  } else {
+    // Fallback for environments where composedPath is unavailable
+    const target = event.target as Node;
+    if (
+      panelRef.value &&
+      buttonRef.value &&
+      !panelRef.value.contains(target) &&
+      !buttonRef.value.contains(target)
+    ) {
+      isPanelOpen.value = false;
+    }
   }
 }
 
