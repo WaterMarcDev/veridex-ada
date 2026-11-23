@@ -6,7 +6,8 @@ export default defineConfig({
   plugins: [vue()],
   define: {
     'process.env.NODE_ENV': JSON.stringify('production'),
-    'process.env': {}
+    'process.env': JSON.stringify({ NODE_ENV: 'production' }),
+    'global': 'window'
   },
   resolve: {
     alias: {

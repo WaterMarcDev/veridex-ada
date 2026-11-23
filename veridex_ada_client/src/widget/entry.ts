@@ -1,3 +1,8 @@
+// Polyfill global process for environments where browser bundles don't provide process.env
+if (typeof (window as any).process === 'undefined') {
+  (window as any).process = { env: { NODE_ENV: 'production' } };
+}
+
 import { createApp } from 'vue';
 import WidgetButton from './components/WidgetButton.vue';
 import { WidgetPreferencesManager } from './services/WidgetPreferences';

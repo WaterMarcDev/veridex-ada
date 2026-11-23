@@ -267,11 +267,11 @@ When visitors click the floating accessibility button on a website equipped with
 3. **High-Contrast Large Cursor:** Custom oversized high-visibility SVG pointer designed for visitors with fine motor or low-vision limitations.
 
 ### 2. 5 One-Click Accessibility Profiles
-4. **⚡ Seizure Safe Profile:** Eliminates flash animations, video playback, and rapid CSS transitions to protect photosensitive visitors.
-5. **👁️ Vision Impaired Profile:** Boosts typography (+2 levels), applies high-contrast inversion, and guarantees hyperlink underlines.
-6. **🧠 ADHD Friendly Profile:** Activates the focused reading ruler, highlights semantic headings, and suppresses visual noise.
-7. **📖 Cognitive & Dyslexia Profile:** Applies dyslexia-friendly geometric typography, widens line/letter spacing, and tags headings.
-8. **🖐️ Motor Skills Profile:** Activates the large cursor, enhances focus borders, and increases hit-targets for easier clicking.
+4. **[Seizure Safe Profile]:** Eliminates flash animations, video playback, and rapid CSS transitions to protect photosensitive visitors.
+5. **[Vision Impaired Profile]:** Boosts typography (+2 levels), applies high-contrast inversion, and guarantees hyperlink underlines.
+6. **[ADHD Friendly Profile]:** Activates the focused reading ruler, highlights semantic headings, and suppresses visual noise.
+7. **[Cognitive & Dyslexia Profile]:** Applies dyslexia-friendly geometric typography, widens line/letter spacing, and tags headings.
+8. **[Motor Skills Profile]:** Activates the large cursor, enhances focus borders, and increases hit-targets for easier clicking.
 
 ### 3. Typography & Layout Controls
 9. **Text Size Adjustment (-2 to +5):** Scale text up or down in 10% increments without breaking layouts.

@@ -382,35 +382,31 @@ Customize the widget behavior with data attributes:
 <script
   src="https://your-domain.com/widget/veridex-ada.js"
   data-api-base="https://your-domain.com"
-  data-position="bottom-left"     <!-- Position: bottom-right, bottom-left, top-right, top-left -->
-  data-theme="dark"                <!-- Theme: light, dark -->
+  data-position="bottom-left"
   defer
 ></script>
+<!-- Positions: bottom-right, bottom-left, top-right, top-left -->
 ```
 
 ### Widget Features
 
 Users can customize:
-- **Text Size**: Increase/decrease for readability
-- **High Contrast**: Enhanced visibility for low vision
-- **Grayscale**: Reduce color distractions
-- **Underline Links**: Make links more obvious
-- **Readable Font**: Switch to OpenDyslexic-style font
-- **Text Spacing**: Increase line height and letter spacing
-- **Focus Indicators**: Highlight keyboard navigation
-- **Reduce Motion**: Disable animations
+- **Assistive Reading**: Built-in Voice Screen Reader (TTS) with multi-speed controls, Reading Mask focus ruler, and High-Contrast Large Cursor.
+- **5 Accessibility Profiles**: Seizure Safe, Vision Impaired, ADHD Friendly, Cognitive & Dyslexia, and Motor Skills.
+- **Typography & Layout**: Scalable text (-2 to +5), Dyslexia friendly font, Heading highlighter, Left alignment, and Spacing boosters.
+- **Visual & Sensory**: Contrast inversion, Monochrome / Grayscale, Animation killer, Hide images, and Focus highlighter.
 
 Preferences persist across sessions using localStorage.
 
 ### Widget Compatibility
 
 The widget works on:
-- ✅ Plain HTML websites
-- ✅ WordPress sites
-- ✅ React applications
-- ✅ Vue applications
-- ✅ Angular applications
-- ✅ Any website with JavaScript enabled
+- Plain HTML websites
+- WordPress and CMS sites
+- React / Next.js applications
+- Vue / Nuxt applications
+- Angular applications
+- Any modern website with JavaScript enabled
 
 No framework dependencies required on the host site.
 
@@ -704,12 +700,14 @@ dotnet test
 ```
 
 Test with fixture website:
+
 1. Open `fixtures/test-site.html` in browser
 2. Copy the file URL (e.g., `file:///path/to/fixtures/test-site.html`)
 3. Create new audit with this URL
 4. Verify violations are detected
 
 Test widget integration:
+
 1. Build widget: `npm run build:widget`
 2. Copy to backend wwwroot
 3. Open `fixtures/widget-test.html` in browser
@@ -720,11 +718,11 @@ Test widget integration:
 ## Version Information
 
 - **Veridex ADA**: 1.0.0
-- **.NET**: 11.0
+- **.NET**: 11.0 / 10.0
 - **Vue**: 3.5
 - **TypeScript**: 5.7
 - **Playwright**: 1.49
-- **axe-core**: Latest (loaded via CDN)
+- **axe-core**: Embedded offline resource (`axe.min.js`) with dynamic fallback
 
 ---
 
