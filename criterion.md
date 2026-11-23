@@ -166,7 +166,7 @@ Most accessibility products offer either a diagnostic scanner OR an overlay widg
                                  |
                                  v
           +----------------------------------------------+
-          |  2. Remediation Widget (Client Accommodations|
+          |  2. Remediation Widget (Client Accommodations)|
           |  Delivers instant assistive toggles (text    |
           |  zoom, contrast, dyslexia font, focus ruler) |
           |  while development teams resolve code.       |

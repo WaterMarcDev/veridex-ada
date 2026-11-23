@@ -46,32 +46,51 @@ If an audit tool doesn't run a real web browser, it audits an empty shell and mi
 
 VeriDex ADA takes a completely different, high-fidelity approach:
 
-```
+```text
 +-------------------------------------------------------------------------+
-|                  The VeriDex ADA Auditing Lifecycle                     |
+|                  THE VERIDEX ADA AUDITING LIFECYCLE                     |
 +-------------------------------------------------------------------------+
                                     |
-   1. Target URL & Standard         v
-      [https://example.com]  ---> [Security & SSRF Validation Layer]
-      (WCAG 2.1, 2.2, 508)          | Blocks localhost, private subnets,
-                                    | and cloud metadata endpoints
                                     v
-   2. Real Headless Browser  ---> [Playwright Chromium Engine]
-      Launched                      | Executes JavaScript, renders CSS,
-                                    | loads web fonts and dynamic DOM
++-------------------------------------------------------------------------+
+|  STAGE 1: INPUT INGESTION & MULTI-TIER SSRF SECURITY VALIDATION         |
+|  • User Input: Target domain (e.g. https://example.com) & Standards     |
+|  • Standards Filter: WCAG 2.1 AA, WCAG 2.2 AA, Section 508, or Full All |
+|  • UrlValidator: Blocks loopback (127.0.0.1, localhost), RFC 1918 sub-  |
+|    nets, IPv6 link-locals, and cloud metadata (169.254.169.254)         |
++-------------------------------------------------------------------------+
+                                    |
                                     v
-   3. Embedded Engine Executed -> [axe-core Compliance Evaluation]
-                                    | Bundled in assembly (100% offline)
-                                    | Filters by chosen standard tags
++-------------------------------------------------------------------------+
+|  STAGE 2: REAL HEADLESS BROWSER ORCHESTRATION & HYDRATION               |
+|  • Microsoft Playwright: Launches isolated headless Chromium context    |
+|  • Dynamic DOM Hydration: Executes React/Vue/Angular JS & web fonts     |
+|  • Network Idle Settling: Awaits asynchronous REST APIs & animations    |
++-------------------------------------------------------------------------+
+                                    |
                                     v
-   4. Multi-Page Crawl (BFS) ---> [Internal Link & Sitemap Discovery]
-                                    | Discovers via /sitemap.xml & links
-                                    | Crawls up to 50 internal subpages
-                                    | Isolates each page to prevent leaks
++-------------------------------------------------------------------------+
+|  STAGE 3: OFFLINE EMBEDDED COMPLIANCE DIAGNOSTIC ENGINE                 |
+|  • Embedded axe-core: Bundled inside VeridexAda.Api assembly resource   |
+|  • 100% Offline & Air-Gapped: Zero external CDN lag; immune to CSP      |
+|  • Tag Rule Filtering: Isolates violations strictly by chosen standard  |
++-------------------------------------------------------------------------+
+                                    |
                                     v
-   5. Scoring & Reporting   ----> [Severity-Weighted Score (0-100)]
-                                    | Produces Executive Scorecard,
-                                    | Vector A4 PDF & Structured CSV Reports
++-------------------------------------------------------------------------+
+|  STAGE 4: AUTOMATED SITEMAP & BREADTH-FIRST (BFS) SUBPAGE CRAWLER       |
+|  • Sitemap Discovery: Parses /sitemap.xml for canonical route indices   |
+|  • BFS Same-Origin Crawler: Discovers and queues up to 50 subpages      |
+|  • Context Isolation: Fresh Page instance per route; zero memory leaks  |
++-------------------------------------------------------------------------+
+                                    |
+                                    v
++-------------------------------------------------------------------------+
+|  STAGE 5: TRANSPARENT SCORING & ENTERPRISE EXPORT PIPELINE              |
+|  • Severity Heuristic: 100-pt start, severity weights, 5-node rule cap  |
+|  • Executive Vector PDF: Chromium print vector engine for board reviews |
+|  • Structured CSV Export: RFC 4180 tabular records for Jira & DevOps    |
++-------------------------------------------------------------------------+
 ```
 
 1. **Security & Validation First:** Before touching a website, our `UrlValidator` verifies that the target address is a legitimate, publicly accessible web address. It strictly blocks internal network addresses (such as `localhost`, `127.0.0.1`, `192.168.x.x`, and cloud metadata addresses like `169.254.169.254`). This protects server infrastructure against Server-Side Request Forgery (SSRF) attacks.
@@ -86,18 +105,37 @@ VeriDex ADA takes a completely different, high-fidelity approach:
 
 VeriDex ADA evaluates websites against the international gold standard: the **Web Content Accessibility Guidelines (WCAG 2.1 Level A and Level AA)**. These criteria are grouped into five fundamental pillars that define whether a human being can perceive, operate, and understand a website.
 
-```
+```text
 +-------------------------------------------------------------------------+
-|                  The 5 Pillars of Website Accessibility                 |
+|                 THE 5 PILLARS OF WEBSITE ACCESSIBILITY                  |
 +-------------------------------------------------------------------------+
-       |                  |                |               |              |
-       v                  v                v               v              v
- 1. Visual & Color  2. Keyboard      3. Screen Reader  4. Forms &    5. Document
-    Contrast           Navigation       Compatibility     Inputs        Semantics
- -----------------  -------------    ----------------  ----------    ------------
- * 4.5:1 text ratio * Tab navigation * Image alt text  * Explicit    * HTML lang tag
- * 3:1 button ratio * No traps       * ARIA roles      * Clear error * Heading trees
- * Zoom up to 200%  * Visible focus  * Landmark tags   * Autocomplete* Unique IDs
+|                                                                         |
+|  [1] VISUAL ACCESSIBILITY & COLOR CONTRAST                              |
+|  • Normal Text Contrast: Minimum 4.5:1 ratio against background         |
+|  • Large Text & UI Borders: Minimum 3.0:1 ratio for buttons & inputs    |
+|  • Responsive 200% Zoom: Fluid reflow with zero horizontal truncation   |
+|                                                                         |
+|  [2] FULL KEYBOARD NAVIGATION & FOCUS OPERABILITY                       |
+|  • 100% Tab / Shift+Tab Reachability across all interactive controls    |
+|  • No Keyboard Traps: Modals & popups safely exit via Escape key        |
+|  • High-Visibility Focus Rings: Visual indication on active elements    |
+|                                                                         |
+|  [3] SCREEN READER & ASSISTIVE TECHNOLOGY COMPATIBILITY                 |
+|  • Text Alternatives: Human-readable alt text on informational graphics |
+|  • HTML5 Landmarks: Semantic <main>, <nav>, <header>, <footer> regions  |
+|  • ARIA Semantics: Accessible roles, expanded/collapsed states & alerts |
+|                                                                         |
+|  [4] FORM CONTROLS & ERROR RECOVERY                                     |
+|  • Explicit Labels: Every input bound to programmatic form label tags   |
+|  • Descriptive Inline Errors: Clear textual instructions on mistakes    |
+|  • Standard Autocomplete: Browser autofill tokens (name, email, tel)    |
+|                                                                         |
+|  [5] DOCUMENT STRUCTURE & SEMANTIC HIERARCHY                            |
+|  • Document Language: Explicit <html lang="..."> for TTS synthesizers   |
+|  • Sequential Headings: Unbroken heading hierarchy (h1 -> h2 -> h3)     |
+|  • Unique Landmark IDs: Valid structural DOM without duplicate anchors  |
+|                                                                         |
++-------------------------------------------------------------------------+
 ```
 
 ## Pillar 1: Visual Accessibility & Color Contrast
@@ -193,26 +231,44 @@ $$\text{Domain Score} = \text{round}\left(\frac{1}{P} \sum_{i=1}^{P} \text{Score
 
 Every library, framework, and tool in VeriDex ADA was selected to ensure enterprise speed, security, zero external database overhead, and cross-platform access.
 
-```
+```text
 +-------------------------------------------------------------------------+
-|                  VeriDex ADA Technology Ecosystem                       |
+|                   VERIDEX ADA TECHNOLOGY ECOSYSTEM                      |
 +-------------------------------------------------------------------------+
-|  FRONTEND CLIENTS:                                                      |
-|  • Web Dashboard: Vue 3 + TypeScript + Vite                             |
-|  • Mobile & Desktop App: Flutter 3.47 + Dart 3.13                       |
-|  • Embeddable Widget: Zero-dependency IIFE + Shadow DOM                 |
+|  PRESENTATION LAYER (CROSS-PLATFORM CLIENT INTERFACES)                  |
+|  • Web Dashboard: Vue 3 + TypeScript + Vite (Tailwind CSS, Lucide Icons)|
+|  • Desktop & Mobile App: Flutter 3.47 + Dart 3.13 (iOS, Android, Win)   |
+|  • Embeddable Widget: IIFE Standalone Bundle (103 KB) + Shadow DOM      |
+|    - 18+ Accommodations: Web Speech TTS, Reading Mask, Contrast, Sizing |
+|    - 5 Accessibility Profiles: Seizure, Vision, ADHD, Dyslexia, Motor   |
 +-------------------------------------------------------------------------+
                                     |
-                           REST API | (JSON over HTTP)
+              REST API & SSE Stream | JSON over HTTPS / CORS Enabled
                                     v
 +-------------------------------------------------------------------------+
-|  BACKEND SERVICES (.NET 10 / ASP.NET Core):                             |
-|  • Web API & Routing: ASP.NET Core Controllers                         |
-|  • Browser Engine: Microsoft Playwright (Headless Chromium 131)        |
-|  • Rule Diagnostic Engine: axe-core (v4.10.2) in-memory cached          |
-|  • PDF Reporting: Chromium Print Vector Pipeline                       |
-|  • Security Layer: UrlValidator (Multi-Tier SSRF Defense)               |
-|  • Persistence: FileScanRepository (Thread-safe JSON files)            |
+|  API & APPLICATION GATEWAY LAYER (ASP.NET CORE / .NET 10 & 11)          |
+|  • REST Controllers: ScansController, Health, Widget Script Endpoints   |
+|  • Multi-Tier Security: UrlValidator (SSRF, Loopback & Cloud Metadata)  |
+|  • Background Job Coordination: Async tasks with CancellationToken flow |
++-------------------------------------------------------------------------+
+                                    |
+            Browser Automation Pipe | Chrome DevTools Protocol (CDP)
+                                    v
++-------------------------------------------------------------------------+
+|  HEADLESS BROWSER & DIAGNOSTIC SCANNER ENGINE                           |
+|  • Browser Engine: Microsoft Playwright Headless Chromium (v131+)       |
+|  • Embedded Ruleset: Deque axe-core (v4.10.2) in Assembly (100% Offline)|
+|  • Crawler: Breadth-First Search (BFS) Same-Origin & /sitemap.xml Crawl |
+|  • Standards Engine: WCAG 2.1 AA, WCAG 2.2 AA, Section 508, Full All   |
++-------------------------------------------------------------------------+
+                                    |
+             Reports & Diagnostics  | Thread-Safe JSON & Stream Pipeline
+                                    v
++-------------------------------------------------------------------------+
+|  STORAGE & ENTERPRISE EXPORT INFRASTRUCTURE                             |
+|  • Persistence: FileScanRepository (Thread-Safe JSON, Zero DB Friction) |
+|  • Executive Vector PDF: Chromium Print Vector A4 Pipeline              |
+|  • Tabular Export: RFC 4180 CSV Violation Stream for Jira & DevOps      |
 +-------------------------------------------------------------------------+
 ```
 
@@ -291,6 +347,77 @@ When visitors click the floating accessibility button on a website equipped with
 ## Preference Persistence
 
 All adjustments are stored in the visitor's browser `localStorage`. When the user navigates between pages or returns to the site days later, their personalized accessibility accommodations remain active automatically.
+
+## Framework Integration & Installation Guide
+
+The widget is delivered as a zero-dependency standalone bundle (`veridex-ada.js`) and mounts cleanly into any modern frontend architecture:
+
+### 1. Plain HTML & CMS Platforms (WordPress, Shopify, Webflow)
+Insert the script tag before the closing `</body>` tag or in your theme footer:
+
+```html
+<script 
+  src="https://wmttest.co.in/widget/veridex-ada.js" 
+  data-api-base="https://wmttest.co.in" 
+  data-position="bottom-right" 
+  defer>
+</script>
+```
+
+### 2. Next.js / React (App Router or Pages Router)
+Use Next.js's native `<Script>` component with `strategy="afterInteractive"`:
+
+```tsx
+import Script from 'next/script';
+
+export default function RootLayout({ children }: { children: React.ReactNode }) {
+  return (
+    <html lang="en">
+      <body>
+        {children}
+        <Script
+          src="https://wmttest.co.in/widget/veridex-ada.js"
+          strategy="afterInteractive"
+          data-api-base="https://wmttest.co.in"
+          data-position="bottom-right"
+        />
+      </body>
+    </html>
+  );
+}
+```
+
+### 3. Vue 3 / Nuxt 3
+Inject via `useHead` in `app.vue`:
+
+```vue
+<script setup lang="ts">
+useHead({
+  script: [
+    {
+      src: 'https://wmttest.co.in/widget/veridex-ada.js',
+      defer: true,
+      'data-api-base': 'https://wmttest.co.in',
+      'data-position': 'bottom-right'
+    }
+  ]
+});
+</script>
+```
+
+### 4. Widget Configuration Attributes
+
+| Attribute | Accepted Values | Default | Purpose |
+|---|---|:---:|---|
+| `data-api-base` | Valid HTTPS URL | Host origin | Backend API address for health and reporting |
+| `data-position` | `bottom-right`, `bottom-left`, `top-right`, `top-left` | `bottom-right` | Screen docking position of the floating trigger button |
+| `defer` / `async` | Boolean attribute | `defer` | Ensures non-blocking page load performance |
+
+### 5. Runtime Architecture & Host Safety
+- **Defensive Process Guard:** Built with an internal global polyfill (`window.process = { env: { NODE_ENV: 'production' } }`), guaranteeing zero `ReferenceError: process is not defined` conflicts when embedded inside React, Next.js, or Vite host applications.
+- **Shadow DOM Encapsulation:** All internal widget styles are scoped inside an isolated Shadow Root (`#veridex-ada-widget`). Host styles (Bootstrap, Tailwind, custom CSS resets) cannot distort the widget, and widget styles never bleed into host page components.
+- **Content Security Policy (CSP):** For enterprise hosts enforcing CSP, simply whitelist the script origin:
+  `script-src 'self' https://wmttest.co.in; connect-src 'self' https://wmttest.co.in;`
 
 ---
 
