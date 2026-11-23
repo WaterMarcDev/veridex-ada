@@ -344,24 +344,56 @@
       <!-- Section 5: Instant Remediation -->
       <section id="remediation" class="doc-section">
         <div class="section-badge">ON-DEMAND ACCOMMODATIONS</div>
-        <h2 class="section-title">Instant Remediation: The 8 Live Accommodations</h2>
+        <h2 class="section-title">Instant Remediation: 18+ Accommodations &amp; 5 Accessibility Profiles</h2>
         <p class="section-intro">
-          Audits identify code barriers; our embeddable widget empowers website visitors to immediately adapt the visual interface to their personal needs with a single click.
+          Audits identify code barriers; our embeddable widget empowers website visitors to immediately adapt the visual interface to their personal needs with built-in voice screen reading, assistive guides, and one-click cognitive profiles.
         </p>
 
         <div class="remediation-grid">
           <div class="remediation-item">
+            <div class="rem-icon">🎙️</div>
+            <div class="rem-content">
+              <h4 class="rem-title">1. Built-in Voice Screen Reader</h4>
+              <p class="rem-desc">Native Web Speech API text-to-speech with Play, Pause, Resume, Stop, 4 speed rates (0.8x to 1.5x), and real-time sentence click-to-read highlighting.</p>
+            </div>
+          </div>
+
+          <div class="remediation-item">
+            <div class="rem-icon">📏</div>
+            <div class="rem-content">
+              <h4 class="rem-title">2. Reading Mask / Focus Ruler</h4>
+              <p class="rem-desc">Horizontal spotlight guide tracking the mouse pointer coordinates to maintain focus and prevent cognitive drift for readers with ADHD or dyslexia.</p>
+            </div>
+          </div>
+
+          <div class="remediation-item">
+            <div class="rem-icon">🖱️</div>
+            <div class="rem-content">
+              <h4 class="rem-title">3. High-Contrast Large Cursor</h4>
+              <p class="rem-desc">Custom high-visibility oversized SVG pointer designed for visitors with motor dexterity limitations or low-vision conditions.</p>
+            </div>
+          </div>
+
+          <div class="remediation-item">
+            <div class="rem-icon">🛡️</div>
+            <div class="rem-content">
+              <h4 class="rem-title">4. 5 One-Click Profiles</h4>
+              <p class="rem-desc">Instant holistic accommodation bundles: Seizure Safe, Vision Impaired, ADHD Friendly, Cognitive & Dyslexia, and Motor Skills.</p>
+            </div>
+          </div>
+
+          <div class="remediation-item">
             <div class="rem-icon">🔍</div>
             <div class="rem-content">
-              <h4 class="rem-title">1. Text Scaling (-2 to +5)</h4>
-              <p class="rem-desc">Allows users with low vision to increase typography in 10% steps up to +50% without breaking button layouts.</p>
+              <h4 class="rem-title">5. Text Scaling (-2 to +5)</h4>
+              <p class="rem-desc">Allows users with low vision to increase typography in 10% steps up to +50% without breaking button layouts or responsive grids.</p>
             </div>
           </div>
 
           <div class="remediation-item">
             <div class="rem-icon">🌓</div>
             <div class="rem-content">
-              <h4 class="rem-title">2. High Contrast Inversion</h4>
+              <h4 class="rem-title">6. High Contrast Inversion</h4>
               <p class="rem-desc">Inverts dark/light tones with a 1.3x contrast multiplier, making text easily legible for visitors with photophobia or cataracts.</p>
             </div>
           </div>
@@ -369,15 +401,23 @@
           <div class="remediation-item">
             <div class="rem-icon">⚪</div>
             <div class="rem-content">
-              <h4 class="rem-title">3. Full Grayscale Mode</h4>
+              <h4 class="rem-title">7. Full Grayscale Mode</h4>
               <p class="rem-desc">Converts all visual assets to pure monochrome, eliminating color distraction for users with color vision deficiencies or sensory overload.</p>
+            </div>
+          </div>
+
+          <div class="remediation-item">
+            <div class="rem-icon">🏷️</div>
+            <div class="rem-content">
+              <h4 class="rem-title">8. Heading Hierarchy Highlighter</h4>
+              <p class="rem-desc">Attaches visual badges to all &lt;h1&gt; through &lt;h6&gt; elements across the DOM for effortless landmark orientation.</p>
             </div>
           </div>
 
           <div class="remediation-item">
             <div class="rem-icon">🔗</div>
             <div class="rem-content">
-              <h4 class="rem-title">4. Force Link Underlines</h4>
+              <h4 class="rem-title">9. Force Link Underlines</h4>
               <p class="rem-desc">Guarantees that all hyperlinks display an unambiguous underline, preventing reliance on color alone for link discovery.</p>
             </div>
           </div>
@@ -385,23 +425,23 @@
           <div class="remediation-item">
             <div class="rem-icon">📖</div>
             <div class="rem-content">
-              <h4 class="rem-title">5. Dyslexia-Friendly Sans Font</h4>
+              <h4 class="rem-title">10. Dyslexia-Friendly Sans Font</h4>
               <p class="rem-desc">Switches complex serif or stylized fonts to clean, universally legible geometric sans-serif typography designed for reading clarity.</p>
             </div>
           </div>
 
           <div class="remediation-item">
-            <div class="rem-icon">📏</div>
+            <div class="rem-icon">📐</div>
             <div class="rem-content">
-              <h4 class="rem-title">6. Expanded Line & Letter Spacing</h4>
-              <p class="rem-desc">Increases leading and kerning, which significantly enhances text tracking and comprehension for users with cognitive or visual tracking challenges.</p>
+              <h4 class="rem-title">11. Expanded Line &amp; Letter Spacing</h4>
+              <p class="rem-desc">Increases leading and kerning, which significantly enhances text tracking and comprehension for users with cognitive challenges.</p>
             </div>
           </div>
 
           <div class="remediation-item">
             <div class="rem-icon">🎯</div>
             <div class="rem-content">
-              <h4 class="rem-title">7. High-Visibility Focus Outline</h4>
+              <h4 class="rem-title">12. High-Visibility Focus Outline</h4>
               <p class="rem-desc">Paints a bold, high-contrast border around whichever element currently holds keyboard focus, facilitating seamless tab navigation.</p>
             </div>
           </div>
@@ -409,8 +449,16 @@
           <div class="remediation-item">
             <div class="rem-icon">🛑</div>
             <div class="rem-content">
-              <h4 class="rem-title">8. Motion Suppression</h4>
+              <h4 class="rem-title">13. Motion Suppression</h4>
               <p class="rem-desc">Disables CSS keyframe animations, auto-scrolling carousels, and parallax motion that could trigger vestibular disorders or motion sickness.</p>
+            </div>
+          </div>
+
+          <div class="remediation-item">
+            <div class="rem-icon">🖼️</div>
+            <div class="rem-content">
+              <h4 class="rem-title">14. Hide Distracting Media</h4>
+              <p class="rem-desc">Suppresses decorative images, video backgrounds, and canvas elements to reduce sensory overload and enhance focus.</p>
             </div>
           </div>
         </div>

@@ -34,6 +34,48 @@
         </div>
 
         <div class="form-group">
+          <label class="label">Compliance Standard</label>
+          <div class="standard-options">
+            <button
+              type="button"
+              :class="['standard-card', { active: standard === 'wcag21aa' }]"
+              @click="standard = 'wcag21aa'"
+              :disabled="loading"
+            >
+              <div class="standard-title">WCAG 2.1 AA</div>
+              <div class="standard-desc">Standard Global Baseline</div>
+            </button>
+            <button
+              type="button"
+              :class="['standard-card', { active: standard === 'wcag22aa' }]"
+              @click="standard = 'wcag22aa'"
+              :disabled="loading"
+            >
+              <div class="standard-title">WCAG 2.2 AA</div>
+              <div class="standard-desc">Latest W3C Recommendation</div>
+            </button>
+            <button
+              type="button"
+              :class="['standard-card', { active: standard === 'section508' }]"
+              @click="standard = 'section508'"
+              :disabled="loading"
+            >
+              <div class="standard-title">Section 508</div>
+              <div class="standard-desc">US Federal Government</div>
+            </button>
+            <button
+              type="button"
+              :class="['standard-card', { active: standard === 'all' }]"
+              @click="standard = 'all'"
+              :disabled="loading"
+            >
+              <div class="standard-title">Comprehensive</div>
+              <div class="standard-desc">All Rules & Best Practices</div>
+            </button>
+          </div>
+        </div>
+
+        <div class="form-group">
           <label class="label">Audit Scope & Depth</label>
           <div class="depth-options">
             <button
@@ -119,6 +161,7 @@ import { createScan } from '../services/api';
 const router = useRouter();
 const url = ref('');
 const maxPages = ref(1);
+const standard = ref('wcag21aa');
 const loading = ref(false);
 const error = ref('');
 
@@ -141,7 +184,11 @@ async function submitScan() {
   error.value = '';
   
   try {
-    const scan = await createScan({ url: targetUrl, maxPages: maxPages.value });
+    const scan = await createScan({ 
+      url: targetUrl, 
+      maxPages: maxPages.value,
+      standard: standard.value
+    });
     router.push(`/scan/${scan.id}`);
   } catch (err) {
     error.value = err instanceof Error ? err.message : 'Failed to start scan';
@@ -257,6 +304,56 @@ async function submitScan() {
   background: rgba(255, 106, 0, 0.15);
   border-color: var(--color-primary);
   color: #ffffff;
+}
+
+.standard-options {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: 0.75rem;
+}
+
+.standard-card {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  text-align: left;
+  background: rgba(15, 23, 42, 0.6);
+  border: 1px solid var(--color-border);
+  border-radius: 0.5rem;
+  padding: 0.75rem 1rem;
+  cursor: pointer;
+  transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+  width: 100%;
+}
+
+.standard-card:hover:not(:disabled) {
+  border-color: rgba(255, 106, 0, 0.5);
+  background: rgba(255, 106, 0, 0.04);
+  transform: translateY(-1px);
+}
+
+.standard-card.active {
+  border-color: var(--color-primary);
+  background: linear-gradient(135deg, rgba(255, 85, 0, 0.12) 0%, rgba(255, 161, 20, 0.04) 100%);
+  box-shadow: 0 0 0 1px var(--color-primary), 0 4px 12px -2px rgba(255, 85, 0, 0.25);
+}
+
+.standard-card:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.standard-title {
+  font-size: 0.875rem;
+  font-weight: 700;
+  color: #ffffff;
+  margin-bottom: 0.25rem;
+}
+
+.standard-desc {
+  font-size: 0.75rem;
+  color: #94a3b8;
+  line-height: 1.3;
 }
 
 .depth-options {

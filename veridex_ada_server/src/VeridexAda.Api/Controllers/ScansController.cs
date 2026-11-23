@@ -38,7 +38,7 @@ public class ScansController : ControllerBase
 
         try
         {
-            var response = await _scanService.CreateScanAsync(request.Url, request.MaxPages, cancellationToken);
+            var response = await _scanService.CreateScanAsync(request.Url, request.MaxPages, request.Standard, cancellationToken);
             return AcceptedAtAction(nameof(GetScan), new { id = response.Id }, response);
         }
         catch (Exception ex)
@@ -106,6 +106,82 @@ public class ScansController : ControllerBase
             _logger.LogError(ex, "Error generating PDF report for scan {ScanId}", id);
             return StatusCode(StatusCodes.Status500InternalServerError, new ErrorResponse { Error = "Failed to render PDF report" });
         }
+    }
+
+    /// <summary>
+    /// Generate and download a structured CSV report of scan violations
+    /// </summary>
+    [HttpGet("{id}/report.csv")]
+    [ProducesResponseType(typeof(FileContentResult), StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    [ProducesResponseType(StatusCodes.Status400BadRequest)]
+    public async Task<IActionResult> GetScanCsvReport(string id)
+    {
+        var scan = await _scanService.GetScanEntityAsync(id);
+        if (scan == null)
+        {
+            return NotFound(new ErrorResponse { Error = "Scan not found" });
+        }
+
+        if (scan.Status != "completed" || scan.Result == null)
+        {
+            return BadRequest(new ErrorResponse { Error = $"Report cannot be generated while scan is in '{scan.Status}' state" });
+        }
+
+        var sb = new System.Text.StringBuilder();
+        sb.AppendLine("Violation ID,Impact,Standard Tags,Description,Help,Help URL,Page Target,Failure Summary");
+
+        foreach (var v in scan.Result.Violations)
+        {
+            var tags = string.Join(";", v.Tags);
+            if (v.Nodes.Count > 0)
+            {
+                foreach (var node in v.Nodes)
+                {
+                    sb.AppendLine(string.Join(",",
+                        EscapeCsv(v.Id),
+                        EscapeCsv(v.Impact),
+                        EscapeCsv(tags),
+                        EscapeCsv(v.Description),
+                        EscapeCsv(v.Help),
+                        EscapeCsv(v.HelpUrl),
+                        EscapeCsv(node.Target),
+                        EscapeCsv(node.FailureSummary)
+                    ));
+                }
+            }
+            else
+            {
+                sb.AppendLine(string.Join(",",
+                    EscapeCsv(v.Id),
+                    EscapeCsv(v.Impact),
+                    EscapeCsv(tags),
+                    EscapeCsv(v.Description),
+                    EscapeCsv(v.Help),
+                    EscapeCsv(v.HelpUrl),
+                    "\"\"",
+                    "\"\""
+                ));
+            }
+        }
+
+        string host = "site";
+        if (Uri.TryCreate(scan.Url, UriKind.Absolute, out var uri))
+        {
+            host = uri.Host.Replace(".", "-");
+        }
+        var safeId = scan.Id.Length >= 8 ? scan.Id[..8] : scan.Id;
+        var fileName = $"veridex-ada-report-{host}-{safeId}.csv";
+        var bytes = System.Text.Encoding.UTF8.GetBytes(sb.ToString());
+
+        return File(bytes, "text/csv; charset=utf-8", fileName);
+    }
+
+    private static string EscapeCsv(string? field)
+    {
+        if (string.IsNullOrEmpty(field)) return "\"\"";
+        var escaped = field.Replace("\"", "\"\"").Replace("\r", " ").Replace("\n", " ");
+        return $"\"{escaped}\"";
     }
 
     /// <summary>

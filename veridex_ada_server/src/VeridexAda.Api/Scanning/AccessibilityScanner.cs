@@ -45,19 +45,38 @@ public class AccessibilityScanner : IAsyncDisposable
             }
         });
 
-        // Pre-cache axe-core script in memory to eliminate network overhead and CDN latency during audits
+        // 1. Try loading axe-core directly from embedded assembly resources (zero network latency, 100% offline ready)
         try
         {
-            using var httpClient = new HttpClient { Timeout = TimeSpan.FromSeconds(15) };
-            _cachedAxeScript = await httpClient.GetStringAsync("https://cdnjs.cloudflare.com/ajax/libs/axe-core/4.10.2/axe.min.js");
+            var assembly = typeof(AccessibilityScanner).Assembly;
+            using var resourceStream = assembly.GetManifestResourceStream("VeridexAda.Api.Resources.axe.min.js");
+            if (resourceStream != null)
+            {
+                using var reader = new StreamReader(resourceStream);
+                _cachedAxeScript = await reader.ReadToEndAsync();
+            }
         }
         catch
         {
-            // Fallback will load via URL tag if CDN fetch at startup was unavailable
+            // Fallback if resource stream fails
+        }
+
+        // 2. Fallback to CDN fetch if embedded resource is missing
+        if (string.IsNullOrEmpty(_cachedAxeScript))
+        {
+            try
+            {
+                using var httpClient = new HttpClient { Timeout = TimeSpan.FromSeconds(15) };
+                _cachedAxeScript = await httpClient.GetStringAsync("https://cdnjs.cloudflare.com/ajax/libs/axe-core/4.10.2/axe.min.js");
+            }
+            catch
+            {
+                // Fallback will load via URL tag if CDN fetch at startup was unavailable
+            }
         }
     }
 
-    public async Task<ScanResult> ScanUrlAsync(string url, int maxPages = 1, CancellationToken cancellationToken = default)
+    public async Task<ScanResult> ScanUrlAsync(string url, int maxPages = 1, string? standard = "all", CancellationToken cancellationToken = default)
     {
         if (_browser == null)
         {
@@ -65,6 +84,16 @@ public class AccessibilityScanner : IAsyncDisposable
         }
 
         var targetMaxPages = Math.Clamp(maxPages, 1, 50);
+        var targetStandard = string.IsNullOrWhiteSpace(standard) ? "all" : standard.Trim().ToLowerInvariant();
+        string[]? targetTags = targetStandard switch
+        {
+            "wcag2aa" => new[] { "wcag2a", "wcag2aa" },
+            "wcag21aa" => new[] { "wcag2a", "wcag2aa", "wcag21a", "wcag21aa" },
+            "wcag22aa" => new[] { "wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa" },
+            "section508" => new[] { "section508" },
+            _ => null // default: run all default rules
+        };
+
         await _semaphore.WaitAsync(cancellationToken);
         
         try
@@ -98,6 +127,27 @@ public class AccessibilityScanner : IAsyncDisposable
                 var visited = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
                 var pageAuditResults = new List<PageAuditResult>();
 
+                // When multi-page crawl is requested, attempt sitemap.xml URL discovery
+                if (targetMaxPages > 1)
+                {
+                    try
+                    {
+                        var sitemapUrls = await TryDiscoverSitemapUrlsAsync(validatedUri, targetMaxPages, cancellationToken);
+                        foreach (var sUrl in sitemapUrls)
+                        {
+                            var clean = sUrl.TrimEnd('/');
+                            if (enqueued.Add(clean))
+                            {
+                                queue.Enqueue(sUrl);
+                            }
+                        }
+                    }
+                    catch
+                    {
+                        // Sitemap discovery is opportunistic; continue with standard link crawling
+                    }
+                }
+
                 while (queue.Count > 0 && pageAuditResults.Count < targetMaxPages)
                 {
                     var currentUrl = queue.Dequeue();
@@ -122,7 +172,7 @@ public class AccessibilityScanner : IAsyncDisposable
                         subPage.SetDefaultTimeout(25000);
                         subPage.SetDefaultNavigationTimeout(25000);
 
-                        var audit = await AuditPageAsync(subPage, currentUrl, cancellationToken);
+                        var audit = await AuditPageAsync(subPage, currentUrl, targetTags, cancellationToken);
                         pageAuditResults.Add(audit);
 
                         // If multi-page scan requested, enqueue newly discovered internal links
@@ -153,7 +203,7 @@ public class AccessibilityScanner : IAsyncDisposable
                 }
 
                 overallStopwatch.Stop();
-                return AggregateResults(pageAuditResults, overallStopwatch.Elapsed.TotalSeconds);
+                return AggregateResults(pageAuditResults, overallStopwatch.Elapsed.TotalSeconds, targetStandard);
             }
             finally
             {
@@ -166,7 +216,7 @@ public class AccessibilityScanner : IAsyncDisposable
         }
     }
 
-    private async Task<PageAuditResult> AuditPageAsync(IPage page, string targetUrl, CancellationToken cancellationToken)
+    private async Task<PageAuditResult> AuditPageAsync(IPage page, string targetUrl, string[]? targetTags, CancellationToken cancellationToken)
     {
         var pageStopwatch = Stopwatch.StartNew();
 
@@ -235,7 +285,7 @@ public class AccessibilityScanner : IAsyncDisposable
         await InjectAxeCoreAsync(page);
 
         // Run axe accessibility scan
-        var axeResults = await RunAxeScanAsync(page, cancellationToken);
+        var axeResults = await RunAxeScanAsync(page, targetTags, cancellationToken);
         pageStopwatch.Stop();
 
         var title = await page.TitleAsync();
@@ -249,7 +299,55 @@ public class AccessibilityScanner : IAsyncDisposable
         return new PageAuditResult(metadata, axeResults, internalLinks?.ToList() ?? new List<string>(), pageStopwatch.Elapsed.TotalSeconds);
     }
 
-    private ScanResult AggregateResults(List<PageAuditResult> pageAudits, double totalDuration)
+    private async Task<List<string>> TryDiscoverSitemapUrlsAsync(Uri baseUri, int maxPages, CancellationToken cancellationToken)
+    {
+        var discovered = new List<string>();
+        try
+        {
+            var sitemapUri = new Uri(baseUri, "/sitemap.xml");
+            var validation = UrlValidator.ValidateUrl(sitemapUri.ToString());
+            if (!validation.IsValid) return discovered;
+
+            using var httpClient = new HttpClient { Timeout = TimeSpan.FromSeconds(5) };
+            httpClient.DefaultRequestHeaders.UserAgent.ParseAdd("VeridexADA-Scanner/1.0 (Accessibility Audit Bot)");
+
+            var response = await httpClient.GetAsync(sitemapUri, cancellationToken);
+            if (!response.IsSuccessStatusCode) return discovered;
+
+            var xmlContent = await response.Content.ReadAsStringAsync(cancellationToken);
+            if (string.IsNullOrWhiteSpace(xmlContent)) return discovered;
+
+            var matches = System.Text.RegularExpressions.Regex.Matches(xmlContent, @"<loc>\s*(https?://[^<\s]+)\s*</loc>", System.Text.RegularExpressions.RegexOptions.IgnoreCase);
+            var origin = baseUri.GetLeftPart(UriPartial.Authority);
+
+            foreach (System.Text.RegularExpressions.Match match in matches)
+            {
+                if (discovered.Count >= maxPages) break;
+                if (match.Success && match.Groups.Count > 1)
+                {
+                    var foundUrl = match.Groups[1].Value.Trim();
+                    if (Uri.TryCreate(foundUrl, UriKind.Absolute, out var parsed) &&
+                        string.Equals(parsed.GetLeftPart(UriPartial.Authority), origin, StringComparison.OrdinalIgnoreCase))
+                    {
+                        var path = parsed.AbsolutePath.ToLowerInvariant();
+                        var isAsset = System.Text.RegularExpressions.Regex.IsMatch(path, @"\.(png|jpg|jpeg|gif|svg|webp|ico|css|js|woff|woff2|ttf|eot|pdf|zip|tar|gz|mp4|webm|mp3|wav|xml|json|txt)$", System.Text.RegularExpressions.RegexOptions.IgnoreCase);
+                        if (!isAsset)
+                        {
+                            discovered.Add(foundUrl);
+                        }
+                    }
+                }
+            }
+        }
+        catch
+        {
+            // Silently ignore sitemap errors
+        }
+
+        return discovered;
+    }
+
+    private ScanResult AggregateResults(List<PageAuditResult> pageAudits, double totalDuration, string standard = "all")
     {
         if (pageAudits.Count == 0)
         {
@@ -263,7 +361,7 @@ public class AccessibilityScanner : IAsyncDisposable
 
         foreach (var audit in pageAudits)
         {
-            var singleResult = TransformAxeResults(audit.AxeResults, audit.Metadata, audit.DurationSeconds);
+            var singleResult = TransformAxeResults(audit.AxeResults, audit.Metadata, audit.DurationSeconds, standard);
             pageSummaries.Add(new PageScanSummary
             {
                 Url = audit.Metadata.Url,
@@ -332,6 +430,7 @@ public class AccessibilityScanner : IAsyncDisposable
         {
             Score = overallScore,
             ScoringVersion = "1.0.0",
+            Standard = standard,
             ViolationCount = violationsMap.Count,
             PassCount = passesMap.Count,
             IncompleteCount = incompleteMap.Count,
@@ -381,16 +480,28 @@ public class AccessibilityScanner : IAsyncDisposable
         await page.WaitForFunctionAsync("typeof axe !== 'undefined'");
     }
 
-    private async Task<AxeResults> RunAxeScanAsync(IPage page, CancellationToken cancellationToken)
+    private async Task<AxeResults> RunAxeScanAsync(IPage page, string[]? targetTags, CancellationToken cancellationToken)
     {
-        // Run axe scan
-        var resultsJson = await page.EvaluateAsync<string>(@"
-            async () => {
-                const results = await axe.run({
+        var tagsJson = targetTags != null && targetTags.Length > 0 
+            ? JsonSerializer.Serialize(targetTags) 
+            : "null";
+
+        // Run axe scan with optional standard tag filtering
+        var resultsJson = await page.EvaluateAsync<string>($@"
+            async () => {{
+                const options = {{
                     resultTypes: ['violations', 'passes', 'incomplete']
-                });
+                }};
+                const tags = {tagsJson};
+                if (tags && Array.isArray(tags) && tags.length > 0) {{
+                    options.runOnly = {{
+                        type: 'tag',
+                        values: tags
+                    }};
+                }}
+                const results = await axe.run(options);
                 return JSON.stringify(results);
-            }
+            }}
         ");
 
         var results = JsonSerializer.Deserialize<AxeResults>(resultsJson, new JsonSerializerOptions
@@ -401,7 +512,7 @@ public class AccessibilityScanner : IAsyncDisposable
         return results;
     }
 
-    private ScanResult TransformAxeResults(AxeResults axeResults, PageMetadata metadata, double scanDuration)
+    private ScanResult TransformAxeResults(AxeResults axeResults, PageMetadata metadata, double scanDuration, string standard = "all")
     {
         var violations = axeResults.Violations.Select(v => new Violation
         {
@@ -442,6 +553,7 @@ public class AccessibilityScanner : IAsyncDisposable
         {
             Score = score,
             ScoringVersion = "1.0.0",
+            Standard = standard,
             ViolationCount = violations.Count,
             PassCount = passes.Count,
             IncompleteCount = incomplete.Count,

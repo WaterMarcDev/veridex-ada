@@ -50,10 +50,34 @@
         <div class="snippet-header">
           <div>
             <h2 class="section-title">Embed Code Snippet</h2>
-            <p class="snippet-desc">Paste this HTML snippet right before your closing &lt;/body&gt; tag</p>
+            <p class="snippet-desc">Select your target framework and copy the integration snippet</p>
           </div>
           <button @click="copySnippet" class="btn btn-primary">
             {{ copied ? 'Copied!' : 'Copy to Clipboard' }}
+          </button>
+        </div>
+
+        <div class="framework-tabs">
+          <button 
+            type="button" 
+            :class="['tab-btn', { active: framework === 'html' }]"
+            @click="framework = 'html'"
+          >
+            HTML / WordPress / Webflow
+          </button>
+          <button 
+            type="button" 
+            :class="['tab-btn', { active: framework === 'react' }]"
+            @click="framework = 'react'"
+          >
+            Next.js / React
+          </button>
+          <button 
+            type="button" 
+            :class="['tab-btn', { active: framework === 'vue' }]"
+            @click="framework = 'vue'"
+          >
+            Vue / Nuxt
           </button>
         </div>
         
@@ -81,7 +105,7 @@
           <div class="step-number">2</div>
           <div class="step-content">
             <h3 class="step-title">Copy Snippet</h3>
-            <p>Select your preferred floating dock position and copy the snippet above.</p>
+            <p>Select your preferred floating dock position, framework, and copy the snippet above.</p>
           </div>
         </div>
 
@@ -97,95 +121,134 @@
           <div class="step-number">4</div>
           <div class="step-content">
             <h3 class="step-title">Live Accessibility Controls</h3>
-            <p>The floating VeriDex ADA trigger will render inside a Shadow DOM, shielding your parent CSS while enabling instant user modifications.</p>
+            <p>The floating VeriDex ADA trigger will render inside a Shadow DOM, shielding your parent CSS while enabling instant user accommodations.</p>
           </div>
         </div>
       </div>
 
-      <div class="grid-two-col">
-        <div class="features-card">
-          <h2 class="section-title">Remediation Features</h2>
-          <ul class="features-list">
-            <li>
-              <svg class="feat-icon-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                <polyline points="4 7 4 4 20 4 20 7"/><line x1="9" y1="20" x2="15" y2="20"/><line x1="12" y1="4" x2="12" y2="20"/>
-              </svg>
-              <span>Text Scaling (up to +5 levels)</span>
-            </li>
-            <li>
-              <svg class="feat-icon-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                <circle cx="12" cy="12" r="10"/><path d="M12 2a10 10 0 0 0 0 20z" fill="currentColor"/>
-              </svg>
-              <span>High Contrast Inversion</span>
-            </li>
-            <li>
-              <svg class="feat-icon-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                <circle cx="12" cy="12" r="10"/><line x1="4.93" y1="4.93" x2="19.07" y2="19.07"/>
-              </svg>
-              <span>Full Grayscale Rendering</span>
-            </li>
-            <li>
-              <svg class="feat-icon-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                <path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/>
-              </svg>
-              <span>Force Link Underlines</span>
-            </li>
-            <li>
-              <svg class="feat-icon-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/>
-              </svg>
-              <span>High-Legibility Sans Typography</span>
-            </li>
-            <li>
-              <svg class="feat-icon-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                <line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/>
-              </svg>
-              <span>Expanded Letter & Line Spacing</span>
-            </li>
-            <li>
-              <svg class="feat-icon-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                <circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/>
-              </svg>
-              <span>High-Visibility Focus Outline</span>
-            </li>
-            <li>
-              <svg class="feat-icon-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/>
-              </svg>
-              <span>Motion Suppression (prefers-reduced-motion)</span>
-            </li>
-            <li>
-              <svg class="feat-icon-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                <path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/>
-              </svg>
-              <span>User Preference Persistence (LocalStorage)</span>
-            </li>
-            <li>
-              <svg class="feat-icon-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                <rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/>
-              </svg>
-              <span>Shadow DOM Style Encapsulation</span>
-            </li>
-          </ul>
+      <div class="features-showcase-card">
+        <div class="showcase-header">
+          <div class="eyebrow">FULL COMPLIANCE SUITE</div>
+          <h2 class="section-title">Comprehensive Remediation Capabilities</h2>
+          <p class="section-desc">18+ real-time accommodations, built-in voice screen reader, and 5 one-click accessibility profiles</p>
         </div>
 
-        <div class="notes-card">
-          <h2 class="section-title">Legal & Technical Notes</h2>
-          <ul class="notes-list">
-            <li>
-              The widget provides <strong>immediate display and navigation accommodations</strong> for end-users, but does not alter source HTML.
-            </li>
-            <li>
-              It is <strong>not a substitute</strong> for remediating underlying structural issues such as missing form labels, invalid keyboard traps, or bad ARIA roles.
-            </li>
-            <li>
-              Full ADA and WCAG 2.1 compliance requires combining this widget with our <strong>Automated Diagnostics Engine</strong> and routine manual audits.
-            </li>
-            <li>
-              Production usage requires serving via <strong>HTTPS</strong>.
-            </li>
-          </ul>
+        <div class="features-categories-grid">
+          <!-- Category 1: Assistive Reading Tools -->
+          <div class="feature-category">
+            <div class="category-header">
+              <span class="cat-icon">🎙️</span>
+              <h3 class="category-title">Assistive Reading Tools</h3>
+            </div>
+            <ul class="cat-list">
+              <li>
+                <strong>Screen Reader / Text-to-Speech (TTS):</strong> Native Web Speech voice reader with Play, Pause, Resume, Stop, 4 speed rates (0.8x–1.5x), and sentence-level click-to-read highlighting.
+              </li>
+              <li>
+                <strong>Reading Mask / Focus Ruler:</strong> Interactive horizontal spotlight guide tracking mouse coordinates to assist reading focus and prevent cognitive drift.
+              </li>
+              <li>
+                <strong>High-Contrast Large Cursor:</strong> Enlarged custom SVG pointer for visitors with fine motor or low-vision impairments.
+              </li>
+            </ul>
+          </div>
+
+          <!-- Category 2: One-Click Profiles -->
+          <div class="feature-category">
+            <div class="category-header">
+              <span class="cat-icon">🛡️</span>
+              <h3 class="category-title">5 One-Click Accessibility Profiles</h3>
+            </div>
+            <ul class="cat-list">
+              <li>
+                <strong>⚡ Seizure Safe Profile:</strong> Eliminates animations, keyframe transitions, and rapid motion to protect photosensitive visitors.
+              </li>
+              <li>
+                <strong>👁️ Vision Impaired Profile:</strong> Boosts font sizes (+2 levels), applies high-contrast inversion, and guarantees hyperlink underlines.
+              </li>
+              <li>
+                <strong>🧠 ADHD Friendly Profile:</strong> Activates the focused reading ruler, highlights semantic headings, and suppresses visual distractions.
+              </li>
+              <li>
+                <strong>📖 Cognitive & Dyslexia Profile:</strong> Applies dyslexia-friendly geometric typography, widens line/letter tracking, and tags headings.
+              </li>
+              <li>
+                <strong>🖐️ Motor Skills Profile:</strong> Activates the large cursor, enhances focus borders, and increases hit-targets for easier clicking.
+              </li>
+            </ul>
+          </div>
+
+          <!-- Category 3: Typography & Layout -->
+          <div class="feature-category">
+            <div class="category-header">
+              <span class="cat-icon">🔤</span>
+              <h3 class="category-title">Typography & Layout</h3>
+            </div>
+            <ul class="cat-list">
+              <li>
+                <strong>Text Scaling:</strong> User-controlled typography enlargement (-2 to +5 steps) without breaking responsive layouts.
+              </li>
+              <li>
+                <strong>Dyslexia-Friendly Sans:</strong> Replaces stylized fonts with clean, universally readable sans-serif typography.
+              </li>
+              <li>
+                <strong>Heading Hierarchy Highlighter:</strong> Visual badges tagging all <code>&lt;h1&gt;</code>–<code>&lt;h6&gt;</code> landmarks across the DOM.
+              </li>
+              <li>
+                <strong>Force Left Alignment:</strong> Aligns justified or centered text to the left for cognitive readability.
+              </li>
+              <li>
+                <strong>Force Link Underlines:</strong> Ensures all hyperlinks display unambiguous underlines.
+              </li>
+              <li>
+                <strong>Expanded Line & Letter Spacing:</strong> Increases line-height and kerning for tracking clarity.
+              </li>
+            </ul>
+          </div>
+
+          <!-- Category 4: Visual & Cognitive -->
+          <div class="feature-category">
+            <div class="category-header">
+              <span class="cat-icon">🎨</span>
+              <h3 class="category-title">Visual & Sensory Controls</h3>
+            </div>
+            <ul class="cat-list">
+              <li>
+                <strong>High Contrast Inversion:</strong> Inverts color spectrum with a 1.3x contrast multiplier for photophobia and cataracts.
+              </li>
+              <li>
+                <strong>Full Grayscale Mode:</strong> Converts all elements to monochrome, eliminating color fatigue and sensory overload.
+              </li>
+              <li>
+                <strong>High-Visibility Focus Outline:</strong> Bold outline surrounding active keyboard focus targets.
+              </li>
+              <li>
+                <strong>Motion Suppression:</strong> Enforces <code>prefers-reduced-motion</code> to disable auto-carousels and parallax scroll.
+              </li>
+              <li>
+                <strong>Hide Distracting Media:</strong> Suppresses decorative photos, canvas, and video backgrounds on demand.
+              </li>
+            </ul>
+          </div>
         </div>
+      </div>
+
+      <div class="notes-card">
+        <h2 class="section-title">Legal & Technical Notes</h2>
+        <ul class="notes-list">
+          <li>
+            The widget provides <strong>immediate display and navigation accommodations</strong> for end-users, but does not alter source HTML.
+          </li>
+          <li>
+            It is <strong>not a substitute</strong> for remediating underlying structural issues such as missing form labels, invalid keyboard traps, or bad ARIA roles.
+          </li>
+          <li>
+            Full ADA and WCAG 2.1 compliance requires combining this widget with our <strong>Automated Diagnostics Engine</strong> and routine manual audits.
+          </li>
+          <li>
+            Production usage requires serving via <strong>HTTPS</strong>.
+          </li>
+        </ul>
       </div>
     </div>
   </div>
@@ -209,12 +272,44 @@ function detectBaseUrl(): string {
 const detectedOrigin = typeof window !== 'undefined' && window.location?.origin ? window.location.origin : '';
 const publicUrl = ref(import.meta.env.VITE_PUBLIC_URL || detectBaseUrl());
 const position = ref('bottom-right');
+const framework = ref<'html' | 'react' | 'vue'>('html');
 const copied = ref(false);
 
 const snippet = computed(() => {
   const rawUrl = (publicUrl.value || detectBaseUrl()).trim();
   const normalizedUrl = rawUrl.replace(/\/+$/, '');
   
+  if (framework.value === 'react') {
+    return `// In your app/layout.tsx (Next.js App Router) or pages/_app.tsx
+import Script from 'next/script';
+
+export default function RootLayout({ children }: { children: React.ReactNode }) {
+  return (
+    <html lang="en">
+      <body>
+        {children}
+        <Script
+          src="${normalizedUrl}/widget/veridex-ada.js"
+          data-api-base="${normalizedUrl}"
+          data-position="${position.value}"
+          strategy="afterInteractive"
+        />
+      </body>
+    </html>
+  );
+}`;
+  }
+
+  if (framework.value === 'vue') {
+    return `<!-- In index.html or app.vue (Nuxt 3 useHead) -->
+<script
+  src="${normalizedUrl}/widget/veridex-ada.js"
+  data-api-base="${normalizedUrl}"
+  data-position="${position.value}"
+  defer
+><\/script>`;
+  }
+
   return `<!-- VeriDex ADA Accessibility Widget -->
 <script
   src="${normalizedUrl}/widget/veridex-ada.js"
@@ -277,7 +372,7 @@ async function copySnippet() {
 .config-card,
 .snippet-card,
 .instructions-card,
-.features-card,
+.features-showcase-card,
 .notes-card {
   background: var(--color-bg-card);
   border-radius: 0.75rem;
@@ -294,11 +389,49 @@ async function copySnippet() {
   margin-bottom: 1.25rem;
 }
 
+.section-desc {
+  color: #94a3b8;
+  font-size: 0.875rem;
+  margin-top: -0.75rem;
+  margin-bottom: 1.5rem;
+}
+
 .snippet-desc {
   color: #94a3b8;
   font-size: 0.875rem;
   margin-top: -0.75rem;
   margin-bottom: 1.25rem;
+}
+
+.framework-tabs {
+  display: flex;
+  gap: 0.5rem;
+  margin-bottom: 1rem;
+  border-bottom: 1px solid var(--color-border-subtle);
+  padding-bottom: 0.5rem;
+}
+
+.tab-btn {
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid transparent;
+  color: #94a3b8;
+  padding: 0.5rem 1rem;
+  border-radius: 0.375rem;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.tab-btn:hover {
+  color: #ffffff;
+  background: rgba(255, 255, 255, 0.09);
+}
+
+.tab-btn.active {
+  background: rgba(255, 85, 0, 0.15);
+  border-color: var(--color-primary);
+  color: #ffffff;
 }
 
 .form-group {
@@ -432,32 +565,65 @@ async function copySnippet() {
   font-size: 0.8125rem;
 }
 
-.grid-two-col {
+/* Features Showcase Card & Categories Grid */
+.features-categories-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(380px, 1fr));
   gap: 1.5rem;
 }
 
-.features-list,
+.feature-category {
+  background: rgba(15, 23, 42, 0.5);
+  border: 1px solid var(--color-border-subtle);
+  border-radius: 0.625rem;
+  padding: 1.25rem 1.5rem;
+}
+
+.category-header {
+  display: flex;
+  align-items: center;
+  gap: 0.625rem;
+  margin-bottom: 1rem;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+  padding-bottom: 0.5rem;
+}
+
+.cat-icon {
+  font-size: 1.25rem;
+}
+
+.category-title {
+  font-size: 1.05rem;
+  font-weight: 700;
+  color: #ffffff;
+}
+
+.cat-list {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+
+.cat-list li {
+  padding: 0.625rem 0;
+  font-size: 0.84rem;
+  color: #94a3b8;
+  line-height: 1.55;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.04);
+}
+
+.cat-list li:last-child {
+  border-bottom: none;
+}
+
+.cat-list strong {
+  color: #f1f5f9;
+  font-weight: 600;
+}
+
 .notes-list {
   list-style: none;
   padding: 0;
-}
-
-.features-list li {
-  padding: 0.5rem 0;
-  font-size: 0.875rem;
-  color: #cbd5e1;
-  display: flex;
-  align-items: center;
-  gap: 0.5rem;
-}
-
-.feat-icon-svg {
-  width: 16px;
-  height: 16px;
-  color: var(--color-primary);
-  flex-shrink: 0;
 }
 
 .notes-list li {

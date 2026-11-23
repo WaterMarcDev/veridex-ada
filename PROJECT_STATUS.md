@@ -6,12 +6,12 @@
 
 Veridex ADA is a complete, enterprise-grade accessibility auditing platform with site-wide crawling, detailed PDF report generation, and an embeddable client-side remediation widget.
 
-- ✅ **Backend (.NET 10)**: Playwright + in-memory axe-core scanning, BFS multi-page crawler, SSRF defense, Chromium vector PDF generation engine.
+- ✅ **Backend (.NET 10)**: Playwright + embedded offline axe-core scanning (zero CDN dependency), BFS multi-page crawler with `/sitemap.xml` discovery, standards filtering (WCAG 2.1 AA, WCAG 2.2 AA, Section 508), SSRF defense, Chromium vector PDF + RFC 4180 CSV export engines.
 - ✅ **Frontend Dashboard (Vue 3 + TypeScript)**: VeriDex Solutions brand design, scope selection (1 to 10 pages), multi-page breakdown table, expandable selector inspector, and on-demand PDF report download from Results and History views.
-- ✅ **Embeddable Widget (IIFE)**: Zero-dependency Shadow DOM bundle (`veridex-ada.js`) providing 8 instant user accommodations with LocalStorage persistence.
+- ✅ **Embeddable Widget (IIFE)**: Zero-dependency Shadow DOM bundle (`veridex-ada.js`, ~103KB) providing 18+ instant user accommodations, built-in voice screen reader, and 5 one-click accessibility profiles with LocalStorage persistence.
 - ✅ **Documentation**: Updated `README.md`, `MANUAL.md`, `PROJECT_STATUS.md`, and `PROJECT_ANALYSIS.md`.
 - ✅ **Automated Build System**: `scripts/build-all.sh` builds and stages the entire platform into a single-executable deployment.
-- ✅ **Test Verification**: 29/29 backend tests passing + Vitest client test suite.
+- ✅ **Test Verification**: 36/36 backend tests passing + 9/9 Vitest client tests passing.
 
 ---
 
@@ -24,7 +24,7 @@ Veridex ADA is a complete, enterprise-grade accessibility auditing platform with
 - **Security**: `UrlValidator` with multi-layer SSRF protection (loopback, private IPv4/IPv6, carrier-grade NAT, cloud metadata).
 - **Storage**: `FileScanRepository` with thread-safe JSON persistence.
 - **Scoring**: Severity-weighted algorithm (v1.0.0) with multi-page route averaging.
-- **Tests**: 29 passing unit and integration tests.
+- **Tests**: 36 passing unit and integration tests (URL SSRF validation, multi-page crawling, PDF layout, CSV reporting, scan repository).
 
 ### Frontend Dashboard (`veridex_ada_client/src/`)
 - **Views**:
@@ -38,7 +38,7 @@ Veridex ADA is a complete, enterprise-grade accessibility auditing platform with
 ### Embeddable Widget (`veridex_ada_client/src/widget/`)
 - **Standalone Bundle**: Output to `dist/widget/veridex-ada.js` (114 KB minified).
 - **Shadow DOM Isolation**: Prevents host CSS conflicts.
-- **8 User Controls**: Text scaling, contrast inversion, grayscale, forced underlines, legible typography, text spacing, focus indicators, and reduced motion.
+- **18+ User Controls & 5 Profiles**: Web Speech screen reader, focus ruler, big cursor, 5 one-click profiles (Seizure, Vision, ADHD, Dyslexia, Motor), text scaling, contrast inversion, grayscale, forced underlines, sans typography, text spacing, heading tags, left align, focus indicators, reduced motion, hide media.
 - **Resilient Loader**: Supports synchronous, asynchronous, deferred, and Google Tag Manager (GTM) script injection.
 
 ---
@@ -46,11 +46,11 @@ Veridex ADA is a complete, enterprise-grade accessibility auditing platform with
 ## Build & Test Status
 
 ```bash
-# Backend Tests (29 passed, 0 failed)
+# Backend Tests (36 passed, 0 failed)
 dotnet test
 
-# Frontend Unit Tests (1 passed, 0 failed)
-npm run test:run
+# Frontend Unit Tests (9 passed, 0 failed)
+npm run test
 
 # Full Monorepo Build & Staging
 ./scripts/build-all.sh
@@ -72,3 +72,4 @@ Both the REST API, Frontend Dashboard, and Widget script are served on `http://l
 - **Audit History:** `http://localhost:5000/history`
 - **Widget Script:** `http://localhost:5000/widget/veridex-ada.js`
 - **PDF Download:** `http://localhost:5000/api/scans/{id}/report.pdf`
+- **CSV Download:** `http://localhost:5000/api/scans/{id}/report.csv`

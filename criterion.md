@@ -185,9 +185,9 @@ Most accessibility products offer either a diagnostic scanner OR an overlay widg
 |---|---|---|---|
 | **Cost** | **$10,000 – $40,000+** per audit | $500 – $2,000/yr (subscription) | **Included with your host deployment** |
 | **Turnaround Time** | 3 to 8 weeks | Instant | **5 to 30 seconds** |
-| **Scan Scope** | Limited sample of 5–10 pages | None (does not audit) | **Configurable (1 to 10 pages)** |
+| **Scan Scope** | Limited sample of 5–10 pages | None (does not audit) | **Configurable (Single Page or up to 50 Pages with Sitemap Discovery)** |
 | **Source Code Remediation** | Lengthy manual PDF report | No source code insights | **Exact CSS selectors + code fixes** |
-| **PDF Deliverable** | Manual document | None | **Instant Vector A4 PDF Download** |
+| **Deliverables** | Manual document | None | **Instant Vector A4 PDF + Structured CSV Download** |
 | **Continuous Verification** | Extra fee per re-audit | None | **Unlimited recurring audits** |
 | **Legal Defensibility** | High | Low (often targeted by lawsuits) | **High (Hybrid Audit + Widget)** |
 
@@ -200,4 +200,4 @@ Most accessibility products offer either a diagnostic scanner OR an overlay widg
 VeriDex ADA delivers clarity, precision, and practical tools:
 - **For Executives:** A clean 0–100 score, clear risk ratings, and downloadable PDF reports for board meetings, investors, or insurers.
 - **For Developers:** Exact element selectors, HTML snippets, failure explanations, and WCAG references.
-- **For End Users:** An instant accessibility widget with 8 accommodations that respects their preferences and preserves their dignity.
+- **For End Users:** An instant accessibility widget with 18+ accommodations, voice screen reader, and 5 one-click profiles that respects their preferences and preserves their dignity.

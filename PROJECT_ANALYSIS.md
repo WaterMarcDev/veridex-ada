@@ -13,7 +13,7 @@
 
 The repository encapsulates two complementary products:
 1. **Veridex ADA Auditing Platform**: An automated diagnostic service that runs headless browser automation (Playwright Chromium) and executes axe-core accessibility audits on arbitrary target URLs. It supports **Single Page** and **Site-Wide Multi-Page Crawling** (up to 10 pages), calculating a transparent severity-weighted score, generating element-level violation reports with remediation guidance, and rendering pixel-perfect, downloadable **PDF Reports**.
-2. **Veridex ADA Embeddable Widget**: A lightweight, standalone IIFE JavaScript bundle (`veridex-ada.js`) that site owners embed on any web application or CMS with a single `<script>` tag. Rendered inside a Shadow DOM to isolate styles, it offers end-users 8 instant accessibility modifications (font scaling, high contrast, grayscale, readable typography, link underlines, custom text spacing, high-visibility focus indicator, and reduced motion).
+2. **Veridex ADA Embeddable Widget**: A lightweight, standalone IIFE JavaScript bundle (`veridex-ada.js`) that site owners embed on any web application or CMS with a single `<script>` tag. Rendered inside a Shadow DOM to isolate styles, it offers end-users 18+ instant accessibility accommodations, voice screen reader, and 5 one-click accessibility profiles (font scaling, high contrast, grayscale, readable typography, link underlines, custom text spacing, high-visibility focus indicator, and reduced motion).
 
 ---
 
@@ -78,12 +78,12 @@ To prevent the headless browser from being exploited as a Server-Side Request Fo
 ### 3.2 Scanning & Multi-Page Crawling Engine (`AccessibilityScanner.cs`)
 The scanning engine automates Chromium execution with high throughput and low overhead:
 - **Browser Concurrency Limiter:** Employs a `SemaphoreSlim(3, 3)` allowing up to 3 concurrent scans simultaneously.
-- **In-Memory Script Caching:** Pre-caches `axe.min.js` at startup to eliminate per-page external CDN network latency and bypass restrictive Content Security Policies (`script-src 'self'`).
+- **Embedded Offline Asset:** Pre-bundles `axe.min.js` directly as an embedded assembly resource within `VeridexAda.Api.dll`, eliminating all external CDN dependencies and guaranteeing 100% offline air-gapped readiness.
 - **BFS Multi-Page Crawler:**
   - Evaluates internal same-origin links using JavaScript inside the browser context.
   - Automatically filters out media, documents, and static assets (`.png`, `.pdf`, `.zip`, `.css`, `.js`).
   - Re-validates every discovered link against SSRF defense before queueing.
-  - Limits traversal strictly to the user-selected scope (`1`, `3`, `5`, or `10` pages).
+  - Limits traversal strictly to the user-selected scope (`1` to `50` pages) and discovers routes via DOM links and `/sitemap.xml`.
 - **SubPage Lifecycle Isolation:** Each audited subpage runs in an isolated `IPage` destroyed in a `finally` block, ensuring zero memory leaks and preventing cross-page global state or timer pollution.
 - **Selector Disambiguation:** In multi-page scans, affected element target selectors are prefixed with route indicators (e.g. `[/about] button.cta-btn`) so developers know exactly which route triggered the violation.
 - **Transparent Severity-Weighted Scoring (v1.0.0):**
@@ -113,6 +113,7 @@ Generates comprehensive legal-grade compliance audit reports directly via Chromi
 - `POST /api/scans`: Initiates single or multi-page audit (`{ url, maxPages }`).
 - `GET /api/scans/{id}`: Returns scan metadata, status, scores, per-page breakdown, and violations.
 - `GET /api/scans/{id}/report.pdf`: Streams the rendered PDF report as a binary download.
+- `GET /api/scans/{id}/report.csv`: Streams structured RFC 4180 CSV report for Jira backlog integration.
 - `GET /api/scans`: Lists recent scans.
 - `DELETE /api/scans/{id}`: Removes a scan entity and JSON record.
 - `GET /api/health`: Health status probe.
@@ -142,6 +143,6 @@ A zero-dependency standalone bundle compiled via Vite into a single distribution
 
 ## 6. Verification & Test Suite
 
-- **Backend Unit & Integration Tests:** 29 xUnit tests passing with 0 failures (`dotnet test`).
-- **Frontend Unit Tests:** Vitest test suite covering API client operations (`npm run test:run`).
+- **Backend Unit & Integration Tests:** 36 xUnit tests passing with 0 failures (`dotnet test`).
+- **Frontend Unit Tests:** 9 unit tests in Vitest covering API client operations, export URLs, and widget services (`npm run test`).
 - **Build Automation (`scripts/build-all.sh`):** End-to-end automated script compiling backend, running tests, compiling frontend, building widget, and staging static distribution to `wwwroot/`.

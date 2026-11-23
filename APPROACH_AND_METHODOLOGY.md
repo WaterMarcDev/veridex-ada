@@ -51,26 +51,27 @@ VeriDex ADA takes a completely different, high-fidelity approach:
 |                  The VeriDex ADA Auditing Lifecycle                     |
 +-------------------------------------------------------------------------+
                                     |
-   1. Target URL Submitted          v
+   1. Target URL & Standard         v
       [https://example.com]  ---> [Security & SSRF Validation Layer]
-                                    | Blocks localhost, private subnets,
+      (WCAG 2.1, 2.2, 508)          | Blocks localhost, private subnets,
                                     | and cloud metadata endpoints
                                     v
    2. Real Headless Browser  ---> [Playwright Chromium Engine]
       Launched                      | Executes JavaScript, renders CSS,
                                     | loads web fonts and dynamic DOM
                                     v
-   3. In-Memory Engine Injected -> [axe-core Compliance Evaluation]
-                                    | Tests against 90+ WCAG 2.1 A/AA rules
-                                    | directly inside the active webpage
+   3. Embedded Engine Executed -> [axe-core Compliance Evaluation]
+                                    | Bundled in assembly (100% offline)
+                                    | Filters by chosen standard tags
                                     v
-   4. Multi-Page Crawl (BFS) ---> [Internal Link Discovery]
+   4. Multi-Page Crawl (BFS) ---> [Internal Link & Sitemap Discovery]
+                                    | Discovers via /sitemap.xml & links
                                     | Crawls up to 50 internal subpages
                                     | Isolates each page to prevent leaks
                                     v
    5. Scoring & Reporting   ----> [Severity-Weighted Score (0-100)]
                                     | Produces Executive Scorecard,
-                                    | Technical Catalog & Vector A4 PDF
+                                    | Vector A4 PDF & Structured CSV Reports
 ```
 
 1. **Security & Validation First:** Before touching a website, our `UrlValidator` verifies that the target address is a legitimate, publicly accessible web address. It strictly blocks internal network addresses (such as `localhost`, `127.0.0.1`, `192.168.x.x`, and cloud metadata addresses like `169.254.169.254`). This protects server infrastructure against Server-Side Request Forgery (SSRF) attacks.
@@ -225,15 +226,17 @@ Every library, framework, and tool in VeriDex ADA was selected to ensure enterpr
 
 ## Accessibility Ruleset: axe-core (Deque Systems)
 - **Why We Chose It:** axe-core is the gold-standard, open-source accessibility engine used by major tech leaders and regulatory agencies worldwide. It is tested to produce **zero false positives** for automated checks.
-- **Why In-Memory Caching:** Instead of fetching the axe-core script from an external CDN every time a page is audited, our backend loads `axe.min.js` into server memory at startup. This eliminates network latency and bypasses restrictive website Content Security Policies (`script-src 'self'`).
+- **Embedded Offline Asset:** Rather than relying on an external CDN over the network, `axe.min.js` is bundled directly as an embedded assembly resource within the backend executable (`VeridexAda.Api.dll`). This guarantees zero network latency, 100% offline air-gapped readiness, and immunity to restrictive website Content Security Policies (`script-src 'self'`).
+- **Standard Tag Filtering:** Supports targeted evaluation against specific standards (**WCAG 2.1 Level AA**, **WCAG 2.2 Level AA**, and **Section 508**) or full comprehensive diagnostics.
 
-## Executive PDF Reporting: Chromium Vector Print Pipeline
-- **Why We Chose It:** High-level executives and legal teams require portable, shareable, print-ready compliance audit reports. Instead of using third-party PDF converters that mangle CSS and formatting, VeriDex ADA uses Chromium's native vector print engine.
-- **Benefits:** Produces clean, vector-rendered A4 PDF reports complete with corporate branding, compliance scorecards, multi-page route breakdown tables, code snippets, and page numbers.
+## Executive PDF & Structured CSV Reporting: Dual Export Pipeline
+- **Why We Chose It:** High-level executives, compliance teams, and QA engineers require different artifacts. VeriDex ADA provides dual export:
+  1. **Vector A4 PDF Reports:** Chromium-rendered vector print engine producing branded scorecards, route breakdowns, and code snippets for board presentations and legal files.
+  2. **Structured CSV Reports:** RFC 4180 compliant tabular records exported via `GET /api/scans/{id}/report.csv`, enabling QA and development teams to import violation backlog tickets directly into Jira, GitHub Issues, or Excel.
 
 ## Web Dashboard: Vue 3 + TypeScript + Vite
 - **Why We Chose It:** Vue 3's Composition API paired with TypeScript provides lightweight, fast, reactive UI components without the bloat of heavy enterprise frontend frameworks.
-- **Benefits:** Boots instantly, displays live polling animations as audits execute, and offers responsive filtering across hundreds of diagnostic violations.
+- **Benefits:** Boots instantly, displays live polling animations as audits execute, and offers responsive filtering across diagnostic violations and standards.
 
 ## Mobile & Desktop Application: Flutter 3.47 + Dart 3.13
 - **Why We Chose It:** Flutter enables a single, unified codebase to deliver native apps across Android, iOS, Windows, macOS, Linux, and Web.
@@ -242,7 +245,7 @@ Every library, framework, and tool in VeriDex ADA was selected to ensure enterpr
 ## Embeddable Widget: IIFE + Shadow DOM (`veridex-ada.js`)
 - **Why We Chose It:** Website owners need an effortless way to remediate accessibility barriers immediately without rewriting their entire codebase.
 - **Why Shadow DOM:** Standard scripts often conflict with the website's existing CSS styles. By rendering the widget inside a **Shadow DOM**, our widget's styles are completely isolated: host site styles cannot distort the widget, and the widget cannot break the host website's layout.
-- **Zero Dependencies:** Compiles into a single standalone JavaScript file (`veridex-ada.js`) that requires zero external libraries or jQuery.
+- **Zero Dependencies:** Compiles into a single standalone JavaScript file (`veridex-ada.js`, ~103KB) that requires zero external libraries or jQuery.
 
 ## Persistence: Thread-Safe FileScanRepository (JSON)
 - **Why We Chose It:** Requiring a PostgreSQL, MySQL, or SQL Server database increases hosting complexity, configuration friction, and operational costs.
@@ -254,18 +257,36 @@ Every library, framework, and tool in VeriDex ADA was selected to ensure enterpr
 
 Diagnostics tell a business what is wrong with their website; **remediation** actually helps visitors right now. The VeriDex ADA Embeddable Widget (`veridex-ada.js`) can be added to any website or CMS with a single `<script>` tag.
 
-## The 8 On-Demand User Accommodations
+## The 18+ On-Demand Accommodations & 5 Accessibility Profiles
 
-When visitors click the floating accessibility button on a website equipped with VeriDex ADA, they can immediately customize their viewing experience:
+When visitors click the floating accessibility button on a website equipped with VeriDex ADA, they can immediately customize their viewing experience through organized accommodation tabs:
 
-1. **Text Size Adjustment (-2 to +5):** Visitors can scale text up or down in 10% increments to read comfortably without distorting layout buttons.
-2. **High-Contrast Inversion:** Inverts page colors with enhanced contrast (contrast multiplier 1.3) to make text legible for users with low vision or photophobia.
-3. **Full Grayscale Mode:** Strips all color from the page, converting images and elements to pure monochrome for visitors with color vision deficiencies or sensory overload.
-4. **Forced Link Underlines:** Forces a distinct visual underline on all hyperlinked text, ensuring links do not rely solely on color to be recognized.
-5. **High-Legibility Sans Typography:** Switches the website's fonts to a clean, universally readable sans-serif typeface designed to assist visitors with dyslexia.
-6. **Expanded Letter & Line Spacing:** Increases line height and letter spacing, which significantly improves reading comprehension for people with visual tracking difficulties.
-7. **High-Visibility Focus Indicators:** Draws a crisp, distinct outline around whichever element currently holds keyboard focus, allowing keyboard users to navigate effortlessly.
-8. **Motion Suppression (`prefers-reduced-motion`):** Halts non-essential animations, sliding carousels, and visual parallax effects that could trigger vestibular disorders, dizziness, or seizures.
+### 1. Assistive Reading Tools
+1. **Built-in Voice Screen Reader (TTS):** Native Web Speech API voice reader with Play, Pause, Resume, Stop, 4 speed settings (0.8x, 1x, 1.2x, 1.5x), and real-time sentence click-to-read highlighting.
+2. **Reading Mask / Focus Ruler:** Interactive horizontal spotlight guide tracking mouse coordinates to assist reading focus and prevent cognitive drift.
+3. **High-Contrast Large Cursor:** Custom oversized high-visibility SVG pointer designed for visitors with fine motor or low-vision limitations.
+
+### 2. 5 One-Click Accessibility Profiles
+4. **⚡ Seizure Safe Profile:** Eliminates flash animations, video playback, and rapid CSS transitions to protect photosensitive visitors.
+5. **👁️ Vision Impaired Profile:** Boosts typography (+2 levels), applies high-contrast inversion, and guarantees hyperlink underlines.
+6. **🧠 ADHD Friendly Profile:** Activates the focused reading ruler, highlights semantic headings, and suppresses visual noise.
+7. **📖 Cognitive & Dyslexia Profile:** Applies dyslexia-friendly geometric typography, widens line/letter spacing, and tags headings.
+8. **🖐️ Motor Skills Profile:** Activates the large cursor, enhances focus borders, and increases hit-targets for easier clicking.
+
+### 3. Typography & Layout Controls
+9. **Text Size Adjustment (-2 to +5):** Scale text up or down in 10% increments without breaking layouts.
+10. **High-Legibility Sans Typography:** Switches fonts to a clean geometric sans-serif designed for dyslexia.
+11. **Heading Hierarchy Highlighter:** Attaches visual badges to all `<h1>` through `<h6>` landmarks across the page.
+12. **Force Left Alignment:** Re-aligns justified or centered text to the left for cognitive readability.
+13. **Forced Link Underlines:** Forces distinct visual underlines on all hyperlinked text.
+14. **Expanded Letter & Line Spacing:** Increases line height and letter spacing for visual tracking.
+
+### 4. Visual & Sensory Controls
+15. **High-Contrast Inversion:** Inverts page colors with a 1.3x contrast boost for photophobia or cataracts.
+16. **Full Grayscale Mode:** Converts all assets to pure monochrome, eliminating color distraction.
+17. **High-Visibility Focus Indicators:** Draws a crisp, distinct outline around elements holding keyboard focus.
+18. **Motion Suppression (`prefers-reduced-motion`):** Halts non-essential animations, sliding carousels, and visual parallax effects.
+19. **Hide Distracting Media:** Suppresses decorative photos, canvas elements, and background video.
 
 ## Preference Persistence
 
@@ -279,10 +300,10 @@ VeriDex ADA unites automated compliance telemetry with immediate human accommoda
 
 | Strategic Value | How VeriDex ADA Delivers It |
 |---|---|
-| **Accuracy** | Real Chromium browser automation + official in-memory axe-core ruleset. Zero false positives. |
+| **Accuracy** | Real Chromium browser automation + embedded axe-core ruleset with standard filtering (WCAG 2.1/2.2/508). Zero false positives. |
 | **Transparency** | Clear mathematical 0–100 score deduction formula with a 5-element rule cap to avoid distorted penalties. |
-| **Site-Wide Scope** | Multi-page link crawler auditing up to 50 routes with isolated page lifecycles. |
-| **Legal Documentation** | Instant vector A4 PDF reports suitable for board presentations, compliance audits, and legal counsel. |
-| **Immediate Remediation** | Single-snippet Shadow DOM widget offering 8 user-driven accommodations with persistent local storage. |
+| **Site-Wide Scope** | Multi-page crawler discovering internal routes via DOM scraping and `/sitemap.xml` up to 50 pages. |
+| **Enterprise Export** | Instant vector A4 PDF reports and structured CSV datasets for Jira and compliance officers. |
+| **Immediate Remediation** | Single-snippet Shadow DOM widget offering 18+ accommodations, voice screen reader, and 5 one-click profiles. |
 | **Unified Access** | Native web dashboard and cross-platform Flutter application providing full feature parity. |
 

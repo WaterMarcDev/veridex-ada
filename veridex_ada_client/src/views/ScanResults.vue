@@ -16,6 +16,22 @@
             <p class="url">{{ scan.url }}</p>
           </div>
           <div class="header-right">
+            <span v-if="standardLabel" class="badge badge-standard">{{ standardLabel }}</span>
+            <button 
+              v-if="scan.status === 'completed' && scan.result" 
+              class="btn btn-secondary btn-download-csv"
+              :disabled="downloadingCsv"
+              @click="downloadCsv"
+            >
+              <span v-if="downloadingCsv" class="spinner-small"></span>
+              <svg v-else class="pdf-btn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+                <polyline points="14 2 14 8 20 8"></polyline>
+                <line x1="16" y1="13" x2="8" y2="13"></line>
+                <line x1="16" y1="17" x2="8" y2="17"></line>
+              </svg>
+              <span>{{ downloadingCsv ? 'Exporting...' : 'Download CSV' }}</span>
+            </button>
             <button 
               v-if="scan.status === 'completed' && scan.result" 
               class="btn btn-primary btn-download-pdf"
@@ -205,7 +221,7 @@
 <script setup lang="ts">
 import { ref, computed, onMounted, onUnmounted } from 'vue';
 import { useRoute } from 'vue-router';
-import { getScan, getScanPdfUrl } from '../services/api';
+import { getScan, getScanPdfUrl, getScanCsvUrl } from '../services/api';
 import type { ScanResponse } from '../types/scan';
 
 const route = useRoute();
@@ -214,7 +230,57 @@ const loading = ref(true);
 const error = ref('');
 const impactFilter = ref('');
 const downloadingPdf = ref(false);
+const downloadingCsv = ref(false);
 let pollInterval: number | null = null;
+
+async function downloadCsv() {
+  if (!scan.value) return;
+  downloadingCsv.value = true;
+  try {
+    const url = getScanCsvUrl(scan.value.id);
+    const response = await fetch(url);
+    if (!response.ok) {
+      let msg = `HTTP ${response.status}: Failed to download CSV`;
+      try {
+        const json = await response.json();
+        if (json.error) msg = json.error;
+      } catch {}
+      throw new Error(msg);
+    }
+    const blob = await response.blob();
+    const blobUrl = window.URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = blobUrl;
+
+    let filename = `veridex-ada-report-${scan.value.id.slice(0, 8)}.csv`;
+    const disposition = response.headers.get('content-disposition');
+    if (disposition && disposition.includes('filename=')) {
+      const match = disposition.match(/filename[^;=\n]*=((['"]).*?\2|[^;\n]*)/);
+      if (match && match[1]) {
+        filename = match[1].replace(/['"]/g, '');
+      }
+    }
+    a.download = filename;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    window.URL.revokeObjectURL(blobUrl);
+  } catch (err: any) {
+    alert(`Could not download CSV report: ${err.message || err}`);
+  } finally {
+    downloadingCsv.value = false;
+  }
+}
+
+const standardLabel = computed(() => {
+  const std = scan.value?.result?.standard?.toLowerCase();
+  if (std === 'wcag2aa') return 'WCAG 2.0 AA';
+  if (std === 'wcag21aa') return 'WCAG 2.1 AA';
+  if (std === 'wcag22aa') return 'WCAG 2.2 AA';
+  if (std === 'section508') return 'Section 508';
+  if (std === 'all') return 'Comprehensive';
+  return null;
+});
 
 async function downloadPdf() {
   if (!scan.value) return;
@@ -397,6 +463,38 @@ onUnmounted(stopPolling);
   border-radius: 6px;
   box-shadow: 0 2px 10px rgba(255, 85, 0, 0.25);
   transition: all 0.2s ease;
+}
+
+.btn-download-csv {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.55rem 1.15rem;
+  font-size: 0.875rem;
+  font-weight: 600;
+  text-decoration: none;
+  border-radius: 6px;
+  background: rgba(255, 255, 255, 0.08);
+  border: 1px solid var(--color-border);
+  color: #f1f5f9;
+  transition: all 0.2s ease;
+}
+
+.btn-download-csv:hover:not(:disabled) {
+  background: rgba(255, 255, 255, 0.15);
+  transform: translateY(-1px);
+}
+
+.badge-standard {
+  background: rgba(59, 130, 246, 0.15);
+  border: 1px solid rgba(59, 130, 246, 0.4);
+  color: #60a5fa;
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  padding: 0.35rem 0.75rem;
+  border-radius: 9999px;
+  text-transform: uppercase;
 }
 
 .btn-download-pdf:hover {

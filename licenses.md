@@ -142,4 +142,4 @@ When distributing Veridex ADA as a commercial product, SaaS, or customer-hosted 
 1. **Keep Bundle Licenses Intact:** Ensure build steps (Vite / Rollup) do not strip standard license banners from third-party vendor chunks.
 2. **Include this `licenses.md`:** Ship this document in root releases or reference it in your application's "About" or "Legal Notices" page.
 3. **Widget Distribution (`veridex-ada.js`):** Customers embedding the widget snippet on their websites can do so without licensing concerns, as the widget runtime bundle contains only MIT-licensed Vue runtime code.
-4. **Third-Party CDN Notice:** `axe-core` is loaded via CDN (`cdnjs.cloudflare.com`). Ensure network policies permit CDN script injection or consider vendoring `axe.min.js` alongside the backend with the MPL-2.0 notice intact.
+4. **Embedded Asset Notice:** `axe-core` (`axe.min.js`) is vendored directly as an embedded assembly resource within `VeridexAda.Api.dll` under its original MPL-2.0 license, ensuring 100% offline air-gapped readiness while keeping the host server proprietary.

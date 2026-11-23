@@ -15,6 +15,7 @@ public record ScanResult
 {
     public required int Score { get; init; }
     public required string ScoringVersion { get; init; }
+    public string? Standard { get; init; }
     public required int ViolationCount { get; init; }
     public required int PassCount { get; init; }
     public required int IncompleteCount { get; init; }

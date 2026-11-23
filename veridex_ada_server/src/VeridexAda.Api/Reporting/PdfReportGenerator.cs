@@ -500,6 +500,15 @@ public class PdfReportGenerator
         sb.AppendLine("<body>");
         sb.AppendLine("<div class=\"report-container\">");
 
+        var standardLabel = (result.Standard?.ToLowerInvariant()) switch
+        {
+            "wcag2aa" => "WCAG 2.0 Level AA",
+            "wcag21aa" => "WCAG 2.1 Level AA",
+            "wcag22aa" => "WCAG 2.2 Level AA",
+            "section508" => "Section 508",
+            _ => "Full Standard (All Rules)"
+        };
+
         // Header Banner
         sb.AppendLine("  <div class=\"header-banner\">");
         sb.AppendLine("    <div>");
@@ -509,7 +518,7 @@ public class PdfReportGenerator
         sb.AppendLine("    <div class=\"header-meta\">");
         sb.AppendLine($"      <div>Audit ID: <strong>{WebUtility.HtmlEncode(scan.Id)}</strong></div>");
         sb.AppendLine($"      <div>Date: <strong>{DateTime.UtcNow:MMM dd, yyyy HH:mm} UTC</strong></div>");
-        sb.AppendLine("      <div>Standard: <strong>WCAG 2.1 Level A & AA</strong></div>");
+        sb.AppendLine($"      <div>Standard: <strong>{WebUtility.HtmlEncode(standardLabel)}</strong></div>");
         sb.AppendLine("    </div>");
         sb.AppendLine("  </div>");
 

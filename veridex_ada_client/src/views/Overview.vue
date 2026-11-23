@@ -77,7 +77,7 @@
               </svg>
             </div>
             <h3 class="feature-title">Instant Accessibility Widget</h3>
-            <p class="feature-text">Zero-dependency Shadow DOM embed providing end-users with 8 real-time contrast, font, and focus controls.</p>
+            <p class="feature-text">Zero-dependency Shadow DOM embed providing end-users with 18+ real-time accommodations, voice screen reader, and 5 one-click accessibility profiles.</p>
           </div>
         </div>
       </section>

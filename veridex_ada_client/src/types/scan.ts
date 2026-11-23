@@ -1,6 +1,7 @@
 export interface ScanRequest {
   url: string;
   maxPages?: number;
+  standard?: string;
 }
 
 export interface ScanResponse {
@@ -25,6 +26,7 @@ export interface PageScanSummary {
 export interface ScanResult {
   score: number;
   scoringVersion: string;
+  standard?: string;
   violationCount: number;
   passCount: number;
   incompleteCount: number;

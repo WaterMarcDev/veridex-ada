@@ -65,3 +65,7 @@ export function getScanPdfUrl(id: string): string {
   return `${API_BASE}/scans/${id}/report.pdf`;
 }
 
+export function getScanCsvUrl(id: string): string {
+  return `${API_BASE}/scans/${id}/report.csv`;
+}
+

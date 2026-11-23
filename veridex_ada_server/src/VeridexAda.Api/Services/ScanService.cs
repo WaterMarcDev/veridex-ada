@@ -21,11 +21,12 @@ public class ScanService
         _logger = logger;
     }
 
-    public async Task<ScanResponse> CreateScanAsync(string url, int maxPages = 1, CancellationToken cancellationToken = default)
+    public async Task<ScanResponse> CreateScanAsync(string url, int maxPages = 1, string? standard = "all", CancellationToken cancellationToken = default)
     {
         var scanId = Guid.NewGuid().ToString();
         var clampedPages = Math.Clamp(maxPages, 1, 50);
         var normalizedUrl = UrlValidator.NormalizeUrl(url);
+        var targetStandard = string.IsNullOrWhiteSpace(standard) ? "all" : standard.Trim().ToLowerInvariant();
         
         var entity = new ScanEntity
         {
@@ -33,22 +34,23 @@ public class ScanService
             Url = normalizedUrl,
             Status = "pending",
             MaxPages = clampedPages,
+            Standard = targetStandard,
             CreatedAt = DateTime.UtcNow
         };
 
         await _repository.CreateAsync(entity);
 
         // Start scan in background
-        _ = Task.Run(async () => await ExecuteScanAsync(scanId, normalizedUrl, clampedPages), cancellationToken);
+        _ = Task.Run(async () => await ExecuteScanAsync(scanId, normalizedUrl, clampedPages, targetStandard), cancellationToken);
 
         return MapToResponse(entity);
     }
 
-    private async Task ExecuteScanAsync(string scanId, string url, int maxPages)
+    private async Task ExecuteScanAsync(string scanId, string url, int maxPages, string standard)
     {
         try
         {
-            _logger.LogInformation("Starting scan {ScanId} for URL: {Url} (MaxPages: {MaxPages})", scanId, url, maxPages);
+            _logger.LogInformation("Starting scan {ScanId} for URL: {Url} (MaxPages: {MaxPages}, Standard: {Standard})", scanId, url, maxPages, standard);
 
             var entity = await _repository.GetByIdAsync(scanId);
             if (entity == null)
@@ -60,7 +62,7 @@ public class ScanService
             entity.Status = "scanning";
             await _repository.UpdateAsync(entity);
 
-            var result = await _scanner.ScanUrlAsync(url, maxPages);
+            var result = await _scanner.ScanUrlAsync(url, maxPages, standard);
 
             entity.Status = "completed";
             entity.CompletedAt = DateTime.UtcNow;

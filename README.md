@@ -4,9 +4,9 @@
 
 Veridex ADA is a comprehensive accessibility solution consisting of two integrated products:
 
-1. **Veridex ADA Audit Platform**: An enterprise web application that audits websites for WCAG 2.1 Level A & AA compliance, performs **Single-Page or Site-Wide Multi-Page Crawls** (up to 10 pages), aggregates compliance scores, generates in-depth **PDF Reports**, and tracks historical compliance records using real browser automation (Playwright Chromium) and axe-core accessibility diagnostics.
+1. **Veridex ADA Audit Platform**: An enterprise web application that audits websites for WCAG 2.1 / 2.2 Level A & AA and Section 508 compliance, performs **Single-Page or Site-Wide Multi-Page Crawls** (up to 50 pages with `/sitemap.xml` discovery), aggregates compliance scores, generates in-depth **PDF Reports** and **Structured CSV Backlog Reports**, and tracks historical compliance records using real browser automation (Playwright Chromium) and an embedded offline axe-core accessibility diagnostics engine.
 
-2. **Veridex ADA Widget**: A lightweight, standalone embeddable accessibility interface (`veridex-ada.js`) that site owners can deploy on any web application or CMS using a single copy-paste `<script>` tag. Rendered inside a Shadow DOM to isolate styles, it offers visitors 8 instant accessibility accommodations.
+2. **Veridex ADA Widget**: A lightweight, standalone embeddable accessibility interface (`veridex-ada.js`, ~103KB) that site owners can deploy on any web application or CMS using a single copy-paste `<script>` tag. Rendered inside a Shadow DOM to isolate styles, it offers visitors 18+ instant accessibility accommodations, a native Web Speech screen reader, and 5 one-click accessibility profiles.
 
 ---
 
@@ -23,9 +23,9 @@ Veridex ADA is a comprehensive accessibility solution consisting of two integrat
 - **Runtime**: .NET 10 (C#)
 - **Web API**: ASP.NET Core
 - **Browser Automation**: Microsoft Playwright for Chromium
-- **Auditing Core**: axe-core accessibility engine (in-memory cached for zero network overhead)
+- **Auditing Core**: axe-core accessibility engine (bundled as embedded assembly resource for zero network overhead and 100% offline air-gapped readiness)
 - **PDF Engine**: Chromium print pipeline generating vector A4 PDF reports
-- **Testing**: xUnit + FluentAssertions (29 unit & integration tests)
+- **Testing**: xUnit + FluentAssertions (36 unit & integration tests)
 
 ### Storage & Persistence
 - File-based JSON repository with thread-safe file locks
@@ -66,6 +66,7 @@ The unified API server hosts both the REST API, the Frontend SPA Dashboard, and 
 - **Audit History:** [http://localhost:5000/history](http://localhost:5000/history)
 - **Widget Script:** [http://localhost:5000/widget/veridex-ada.js](http://localhost:5000/widget/veridex-ada.js)
 - **PDF Report Download:** [http://localhost:5000/api/scans/{id}/report.pdf](http://localhost:5000/api/scans/{id}/report.pdf)
+- **CSV Report Download:** [http://localhost:5000/api/scans/{id}/report.csv](http://localhost:5000/api/scans/{id}/report.csv)
 
 ### Development Mode (Hot Reload)
 
@@ -89,27 +90,25 @@ npm run dev
 ## Key Features
 
 ### Audit Platform
-- **Site-Wide Multi-Page Crawling:** Choose between **Single Page**, **Quick Crawl (3 Pages)**, **Standard Crawl (5 Pages)**, or **Deep Crawl (10 Pages)**.
+- **Site-Wide Multi-Page Crawling:** Choose between **Single Page** or **Full Website Crawl (up to 50 Pages)** with automatic `/sitemap.xml` ingestion.
+- **Compliance Standards Selection:** Choose target standards: **WCAG 2.1 Level AA**, **WCAG 2.2 Level AA**, **Section 508**, or Comprehensive (All Rules).
 - **BFS Internal Link Crawler:** Automatically discovers internal same-origin links, filters out static media/documents, and validates every subpage against SSRF security policies.
 - **Axe-Core Performance Caching:** Pre-caches axe-core scripts in memory at server startup to eliminate per-page external CDN network latency.
 - **SubPage Lifecycle Isolation:** Each audited subpage executes in a fresh `IPage` context and is destroyed immediately after scanning, ensuring zero DOM memory leaks and preventing cross-page JavaScript state pollution.
 - **Disambiguated Violations:** Target element CSS selectors are tagged with page routes (e.g. `[/about] button.cta-btn`) for multi-page precision.
 - **Heuristic Compliance Scoring:** Transparent scoring (0-100) reflecting WCAG Level A & AA adherence with per-page and domain-wide averages.
 - **In-Depth PDF Reports:** Instant vector A4 PDF export available via `GET /api/scans/{id}/report.pdf` or directly from the Scan Results and History dashboards.
+- **Structured CSV Backlog Export:** Instant RFC 4180 CSV export via `GET /api/scans/{id}/report.csv` for backlog management in Jira, GitHub Issues, or Excel.
 - **Multi-Tier SSRF Defenses:** Blocks localhost, loopbacks, private RFC1918 subnets, link-local IPs, carrier-grade NAT, and cloud metadata endpoints (`169.254.169.254`).
 
 ### Embeddable Widget (`veridex-ada.js`)
 - **Zero-Dependency Integration:** Deploy on any site with a single `<script>` snippet.
 - **Shadow DOM Isolation:** Shields widget UI and styles from host CSS interference.
-- **8 Accessibility Remediations:**
-  - Text size adjustment (-2 to +5)
-  - High-contrast color inversion
-  - Full grayscale rendering
-  - Forced link underlines
-  - High-legibility sans typography
-  - Expanded letter and line spacing
-  - High-visibility focus indicators
-  - Motion suppression (`prefers-reduced-motion`)
+- **18+ Accessibility Remediations & 5 Profiles:**
+  - **Assistive Reading:** Voice Screen Reader (Web Speech TTS, 4 speeds, click-to-read), Reading Mask / Focus Ruler, High-Contrast Large Cursor
+  - **5 One-Click Profiles:** Seizure Safe, Vision Impaired, ADHD Friendly, Cognitive & Dyslexia, and Motor Skills
+  - **Typography & Layout:** Text scaling (-2 to +5), Dyslexia sans font, Heading hierarchy tags (`h1`-`h6`), Force left-align, Forced link underlines, Line & letter spacing
+  - **Visual Accommodations:** High-contrast inversion, Grayscale mode, High-visibility focus outline, Motion suppression, Hide distracting media
 - **Preference Persistence:** Stores user selections in `localStorage` across page visits.
 - **Flexible Docking:** Supports `bottom-right`, `bottom-left`, `top-right`, and `top-left` screen positions.
 
@@ -139,7 +138,7 @@ Generate and copy your embed snippet from the **"Install Widget"** section of th
 cd veridex_ada_server
 dotnet test
 ```
-**29 automated tests** covering:
+**36 automated tests** covering:
 - URL validation and multi-tier SSRF protection
 - Scan repository CRUD and multi-page entity persistence
 - Multi-page report HTML and executive scorecard generation
@@ -148,9 +147,9 @@ dotnet test
 ### Frontend Tests
 ```bash
 cd veridex_ada_client
-npm run test:run
+npm run test
 ```
-Covers API client routing and PDF endpoint URL construction.
+**9 unit tests** covering API client routing, PDF/CSV export URLs, and Shadow DOM widget component services.
 
 ---
 
