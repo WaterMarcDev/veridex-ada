@@ -417,6 +417,7 @@ onMounted(() => {
   display: flex;
   gap: 0.75rem;
   align-items: center;
+  flex-wrap: wrap;
 }
 
 .btn-pdf-action {
@@ -501,8 +502,9 @@ onMounted(() => {
 
 .score-details {
   display: flex;
-  gap: 1.5rem;
+  gap: 0.75rem 1.5rem;
   font-size: 0.875rem;
+  flex-wrap: wrap;
 }
 
 .detail-item {
@@ -532,14 +534,40 @@ onMounted(() => {
   border-top: 1px solid var(--color-border-subtle);
 }
 
-@media (max-width: 640px) {
+@media (max-width: 768px) {
+  .history {
+    padding: 2rem 1rem 4rem;
+  }
+  .title {
+    font-size: 1.75rem;
+  }
   .header {
     flex-direction: column;
     align-items: flex-start;
     gap: 1rem;
   }
+  .actions {
+    width: 100%;
+    flex-wrap: wrap;
+  }
+  .actions .btn {
+    flex: 1;
+    text-align: center;
+  }
+  .scan-card {
+    padding: 1.25rem 1rem;
+  }
   .scan-header {
     flex-direction: column;
+    gap: 1rem;
+  }
+  .scan-actions {
+    width: 100%;
+    justify-content: flex-start;
+  }
+  .scan-score-section {
+    flex-wrap: wrap;
+    gap: 1rem;
   }
 }
 </style>

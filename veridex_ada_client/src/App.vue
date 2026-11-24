@@ -95,7 +95,9 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  height: 72px;
+  min-height: 72px;
+  height: auto;
+  padding: 0.5rem 0;
 }
 
 .nav-brand {
@@ -131,7 +133,8 @@
 .nav-links {
   display: flex;
   align-items: center;
-  gap: 1.5rem;
+  gap: 1.15rem;
+  flex-wrap: wrap;
 }
 
 .nav-link {
@@ -239,7 +242,7 @@
   color: var(--color-text-muted);
 }
 
-@media (max-width: 768px) {
+@media (max-width: 920px) {
   .nav-container {
     height: auto;
     padding: 1rem 0;
@@ -250,7 +253,11 @@
   .nav-links {
     flex-wrap: wrap;
     justify-content: center;
-    gap: 1rem;
+    gap: 0.85rem;
+  }
+
+  .nav-cta {
+    margin-left: 0;
   }
 
   .footer-container {

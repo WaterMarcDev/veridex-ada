@@ -308,7 +308,7 @@ async function submitScan() {
 
 .standard-options {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 150px), 1fr));
   gap: 0.75rem;
 }
 
@@ -358,7 +358,7 @@ async function submitScan() {
 
 .depth-options {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr));
   gap: 1rem;
 }
 
@@ -399,6 +399,8 @@ async function submitScan() {
   justify-content: space-between;
   width: 100%;
   margin-bottom: 0.375rem;
+  flex-wrap: wrap;
+  gap: 0.35rem;
 }
 
 .depth-title {
@@ -469,7 +471,7 @@ async function submitScan() {
 
 .info-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr));
   gap: 1.5rem;
 }
 
@@ -517,5 +519,43 @@ async function submitScan() {
   left: 0;
   color: var(--color-primary);
   font-weight: bold;
+}
+
+@media (max-width: 640px) {
+  .new-audit {
+    padding: 2rem 1rem 4rem;
+  }
+
+  .title {
+    font-size: 1.75rem;
+  }
+
+  .form-card, .info-card {
+    padding: 1.25rem 1rem;
+  }
+
+  .form-actions {
+    justify-content: stretch;
+  }
+
+  .form-actions .btn {
+    width: 100%;
+  }
+
+  .sample-urls {
+    gap: 0.35rem;
+  }
+
+  .standard-options {
+    grid-template-columns: 1fr;
+  }
+
+  .depth-options {
+    grid-template-columns: 1fr;
+  }
+
+  .info-grid {
+    grid-template-columns: 1fr;
+  }
 }
 </style>

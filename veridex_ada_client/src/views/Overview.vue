@@ -215,7 +215,7 @@ onMounted(async () => {
 
 .stats-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr));
   gap: 1.5rem;
   margin-bottom: 4.5rem;
 }
@@ -274,7 +274,7 @@ onMounted(async () => {
 
 .features-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr));
   gap: 1.5rem;
 }
 
@@ -374,6 +374,18 @@ onMounted(async () => {
 }
 
 @media (max-width: 768px) {
+  .overview {
+    padding: 2rem 1rem 4rem;
+  }
+
+  .stat-card, .feature-card, .methodology-banner {
+    padding: 1.5rem 1rem;
+  }
+
+  .stats-grid {
+    margin-bottom: 2.5rem;
+  }
+
   .hero-actions {
     flex-direction: column;
     align-items: stretch;

@@ -722,10 +722,12 @@
   margin-bottom: 1.75rem;
   border: 1px solid var(--color-border);
   border-radius: 8px;
+  -webkit-overflow-scrolling: touch;
 }
 
 .methodology-table {
   width: 100%;
+  min-width: 560px;
   border-collapse: collapse;
   text-align: left;
   font-size: 0.875rem;
@@ -1046,12 +1048,16 @@
 
 /* Responsive */
 @media (max-width: 768px) {
+  .methodology-page {
+    padding: 2rem 1rem 4rem;
+  }
+
   .methodology-hero .hero-title {
     font-size: 2.1rem;
   }
 
   .doc-section {
-    padding: 1.5rem;
+    padding: 1.25rem 1rem;
   }
 
   .pillars-grid {
@@ -1060,6 +1066,24 @@
 
   .pillar-columns {
     grid-template-columns: 1fr;
+  }
+
+  .callout-card {
+    flex-direction: column;
+    gap: 0.75rem;
+    padding: 1.25rem 1rem;
+  }
+
+  .cta-banner {
+    padding: 2rem 1rem;
+  }
+
+  .cta-title {
+    font-size: 1.4rem;
+  }
+
+  .cta-actions .btn {
+    width: 100%;
   }
 }
 </style>

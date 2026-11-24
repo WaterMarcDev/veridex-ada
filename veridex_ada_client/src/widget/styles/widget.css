@@ -62,7 +62,7 @@
   box-shadow: 0 20px 40px var(--widget-shadow), 0 0 1px 1px rgba(255, 106, 0, 0.25);
   max-width: 420px;
   width: calc(100vw - 40px);
-  max-height: 85vh;
+  max-height: min(85vh, calc(100dvh - 110px));
   overflow: hidden;
   display: flex;
   flex-direction: column;
@@ -77,7 +77,7 @@
   display: flex;
   flex-direction: column;
   height: 100%;
-  max-height: 85vh;
+  max-height: 100%;
   overflow: hidden;
 }
 
@@ -152,9 +152,16 @@
   display: flex;
   background: var(--widget-bg-header);
   border-bottom: 1px solid var(--widget-border);
-  padding: 4px 10px 0;
+  padding: 4px 8px 0;
   gap: 4px;
   overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+
+.category-tabs::-webkit-scrollbar {
+  display: none;
 }
 
 .tab-btn {
@@ -173,6 +180,7 @@
   font-weight: 600;
   transition: all 0.2s;
   white-space: nowrap;
+  flex-shrink: 0;
 }
 
 .tab-btn:hover {
@@ -314,7 +322,8 @@
 
 .control-btn {
   flex: 1;
-  padding: 10px 14px;
+  min-width: 0;
+  padding: 10px 10px;
   border: 1px solid var(--widget-border);
   background: var(--widget-bg-card);
   border-radius: 8px;
@@ -357,6 +366,7 @@
   transition: all 0.2s;
   color: var(--widget-text-body);
   text-align: left;
+  min-width: 0;
 }
 
 .toggle-btn:hover {
@@ -380,12 +390,16 @@
   display: flex;
   flex-direction: column;
   gap: 1px;
+  min-width: 0;
+  flex: 1;
+  margin-right: 8px;
 }
 
 .toggle-name {
   font-weight: 600;
   color: var(--widget-text);
   font-size: 13px;
+  overflow-wrap: break-word;
 }
 
 .toggle-hint {
@@ -401,6 +415,7 @@
   padding: 2px 6px;
   border-radius: 4px;
   background: rgba(255, 255, 255, 0.05);
+  flex-shrink: 0;
 }
 
 .toggle-btn.active .toggle-status {
@@ -479,6 +494,7 @@
   justify-content: space-between;
   align-items: center;
   gap: 8px;
+  flex-wrap: wrap;
 }
 
 .reader-action-btn {
@@ -496,6 +512,7 @@
   display: flex;
   align-items: center;
   gap: 4px;
+  flex-wrap: wrap;
 }
 
 .speed-label {
@@ -572,8 +589,18 @@
 @media (max-width: 480px) {
   .widget-panel {
     max-width: none;
-    width: calc(100vw - 24px);
-    max-height: 80vh;
+    width: auto;
+    left: 12px !important;
+    right: 12px !important;
+    bottom: 84px !important;
+    max-height: min(80vh, calc(100dvh - 96px));
+    border-radius: 14px;
+  }
+  
+  .widget-panel.top-right,
+  .widget-panel.top-left {
+    top: 84px !important;
+    bottom: auto !important;
   }
   
   .widget-button {
@@ -581,4 +608,9 @@
     height: 50px;
     font-size: 22px;
   }
+
+  .widget-button.bottom-right { bottom: 18px; right: 18px; }
+  .widget-button.bottom-left { bottom: 18px; left: 18px; }
+  .widget-button.top-right { top: 18px; right: 18px; }
+  .widget-button.top-left { top: 18px; left: 18px; }
 }

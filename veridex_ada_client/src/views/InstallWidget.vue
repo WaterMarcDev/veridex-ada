@@ -409,6 +409,13 @@ async function copySnippet() {
   margin-bottom: 1rem;
   border-bottom: 1px solid var(--color-border-subtle);
   padding-bottom: 0.5rem;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: none;
+}
+
+.framework-tabs::-webkit-scrollbar {
+  display: none;
 }
 
 .tab-btn {
@@ -421,6 +428,8 @@ async function copySnippet() {
   font-weight: 600;
   cursor: pointer;
   transition: all 0.2s ease;
+  flex-shrink: 0;
+  white-space: nowrap;
 }
 
 .tab-btn:hover {
@@ -503,6 +512,7 @@ async function copySnippet() {
   border-radius: 0.5rem;
   border: 1px solid rgba(255, 106, 0, 0.25);
   overflow: hidden;
+  max-width: 100%;
 }
 
 .code-block {
@@ -568,7 +578,7 @@ async function copySnippet() {
 /* Features Showcase Card & Categories Grid */
 .features-categories-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(380px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr));
   gap: 1.5rem;
 }
 
@@ -641,5 +651,52 @@ async function copySnippet() {
 .notes-list strong {
   color: #ffffff;
   font-weight: 600;
+}
+
+@media (max-width: 640px) {
+  .install-widget {
+    padding: 2rem 1rem 4rem;
+  }
+
+  .title {
+    font-size: 1.75rem;
+  }
+
+  .config-card,
+  .snippet-card,
+  .instructions-card,
+  .features-showcase-card,
+  .notes-card {
+    padding: 1.25rem 1rem;
+  }
+
+  .snippet-header {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 0.75rem;
+  }
+
+  .snippet-header .btn {
+    width: 100%;
+  }
+
+  .features-categories-grid {
+    grid-template-columns: 1fr;
+    gap: 1rem;
+  }
+
+  .feature-category {
+    padding: 1rem;
+  }
+
+  .instruction-step {
+    gap: 1rem;
+  }
+
+  .step-number {
+    width: 32px;
+    height: 32px;
+    font-size: 0.875rem;
+  }
 }
 </style>
