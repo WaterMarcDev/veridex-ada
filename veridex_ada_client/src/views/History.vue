@@ -69,7 +69,17 @@
                   <polyline points="7 10 12 15 17 10" />
                   <line x1="12" y1="15" x2="12" y2="3" />
                 </svg>
-                <span>{{ downloadingPdfId === scan.id ? 'Generating...' : 'Download PDF' }}</span>
+                <span>{{ downloadingPdfId === scan.id ? 'Generating...' : 'PDF' }}</span>
+              </button>
+              <button 
+                v-if="scan.status === 'completed'" 
+                class="btn btn-secondary btn-sm"
+                :disabled="downloadingCsvId === scan.id"
+                @click="downloadCsv(scan)"
+                title="Download ADA Audit CSV Report"
+              >
+                <span v-if="downloadingCsvId === scan.id" class="spinner-small"></span>
+                <span v-else>CSV</span>
               </button>
               <router-link 
                 v-if="scan.status === 'completed'" 
@@ -120,7 +130,7 @@
 
 <script setup lang="ts">
 import { ref, onMounted } from 'vue';
-import { getAllScans, deleteScan, deleteAllScans, getScanPdfUrl } from '../services/api';
+import { getAllScans, deleteScan, deleteAllScans, getScanPdfUrl, getScanCsvUrl } from '../services/api';
 import type { ScanResponse } from '../types/scan';
 
 const scans = ref<ScanResponse[]>([]);
@@ -128,6 +138,7 @@ const loading = ref(true);
 const error = ref('');
 const deleting = ref('');
 const downloadingPdfId = ref('');
+const downloadingCsvId = ref('');
 
 async function downloadPdf(scan: ScanResponse) {
   downloadingPdfId.value = scan.id;
@@ -172,6 +183,44 @@ async function downloadPdf(scan: ScanResponse) {
     alert(`Could not download PDF report: ${err.message || err}`);
   } finally {
     downloadingPdfId.value = '';
+  }
+}
+
+async function downloadCsv(scan: ScanResponse) {
+  downloadingCsvId.value = scan.id;
+  try {
+    const url = getScanCsvUrl(scan.id);
+    const response = await fetch(url);
+    if (!response.ok) {
+      let msg = `HTTP ${response.status}: Failed to download CSV`;
+      try {
+        const json = await response.json();
+        if (json.error) msg = json.error;
+      } catch {}
+      throw new Error(msg);
+    }
+    const blob = await response.blob();
+    const blobUrl = window.URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = blobUrl;
+
+    let filename = `veridex-ada-report-${scan.id.slice(0, 8)}.csv`;
+    const disposition = response.headers.get('content-disposition');
+    if (disposition && disposition.includes('filename=')) {
+      const match = disposition.match(/filename[^;=\n]*=((['"]).*?\2|[^;\n]*)/);
+      if (match && match[1]) {
+        filename = match[1].replace(/['"]/g, '');
+      }
+    }
+    a.download = filename;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    window.URL.revokeObjectURL(blobUrl);
+  } catch (err: any) {
+    alert(`Could not download CSV report: ${err.message || err}`);
+  } finally {
+    downloadingCsvId.value = '';
   }
 }
 
