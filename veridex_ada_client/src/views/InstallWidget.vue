@@ -112,8 +112,8 @@
         <div class="instruction-step">
           <div class="step-number">3</div>
           <div class="step-content">
-            <h3 class="step-title">Embed in Your Application</h3>
-            <p>Insert into your web template, HTML layout, WordPress header/footer, React/Next.js root layout, or Vue application index.</p>
+            <h3 class="step-title">Embed Before Closing &lt;/body&gt; Tag</h3>
+            <p>Paste the snippet right before the closing <code>&lt;/body&gt;</code> tag of your HTML template, in your WordPress Footer scripts, or in your Next.js/Vue root layout. Using <code>defer</code> ensures non-blocking, zero-impact page load.</p>
           </div>
         </div>
 
@@ -311,6 +311,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
   }
 
   return `<!-- VeriDex ADA Accessibility Widget -->
+<!-- Paste immediately before the closing </body> tag of your website -->
 <script
   src="${normalizedUrl}/widget/veridex-ada.js"
   data-api-base="${normalizedUrl}"
