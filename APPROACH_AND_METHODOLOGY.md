@@ -5,17 +5,7 @@
 
 ---
 
-## 1. Why Website Accessibility Matters for Business
-
-Just as physical stores need ramps and clear signage so every customer can walk in and shop, websites need clear structure so every visitor can read, browse, and buy.
-
-- **Wider Market Reach:** More than **1 in 6 people globally** (over 1.3 billion people) experience a visual, motor, hearing, or cognitive challenge—representing **$13+ trillion** in annual spending power.
-- **Legal Protection:** Thousands of ADA Title III website lawsuits are filed every year in the United States, with typical legal settlements and remediation costs ranging from **$25,000 to $150,000**.
-- **Better Experience for Everyone:** High-contrast text, clean forms, and predictable keyboard navigation improve usability for mobile users, older adults, and busy shoppers alike.
-
----
-
-## 2. Standards Covered: What They Check & Why
+## 1. Standards Covered: What They Check & Why
 
 VeriDex ADA lets teams audit against individual regulatory benchmarks or run all rules together:
 
@@ -28,7 +18,7 @@ VeriDex ADA lets teams audit against individual regulatory benchmarks or run all
 
 ---
 
-## 3. How VeriDex ADA Audits Your Website
+## 2. How VeriDex ADA Audits Your Website
 
 Many basic website checkers only scan a page's raw text file—meaning they miss menus, popups, shopping carts, and forms built with modern web tools (React, Next.js, Vue, Shopify, or WordPress).
 
@@ -41,7 +31,7 @@ VeriDex ADA inspects your site **the exact way a real visitor experiences it**, 
 
 ---
 
-## 4. What We Check: The 5 Core Pillars
+## 3. What We Check: The 5 Core Pillars
 
 Every audit evaluates five practical areas derived from global accessibility guidelines:
 
@@ -55,7 +45,7 @@ Every audit evaluates five practical areas derived from global accessibility gui
 
 ---
 
-## 5. Understanding Your 0–100 Compliance Score
+## 4. Understanding Your 0–100 Compliance Score
 
 Every audited page starts at **100 points**. Points are subtracted only when real barriers are detected, weighted by how severely they block a visitor:
 
@@ -81,7 +71,7 @@ Every audited page starts at **100 points**. Points are subtracted only when rea
 
 ---
 
-## 6. Instant Visitor Accommodations: The VeriDex ADA Widget
+## 5. Instant Visitor Accommodations: The VeriDex ADA Widget
 
 Fixing underlying website code can take development sprints. To help visitors **right away**, VeriDex ADA includes a one-line embeddable widget:
 
@@ -91,7 +81,7 @@ Fixing underlying website code can take development sprints. To help visitors **
 
 ---
 
-## 7. Platform Highlights at a Glance
+## 6. Platform Highlights at a Glance
 
 - **Web & Mobile Apps:** Run audits, monitor live scan progress, export **Executive PDF** or **CSV** reports with download progress tracking, and manage widget sites from both the browser dashboard and the cross-platform mobile app.
 - **Private Account History:** Every user signs in with secure account credentials so past audits and deployed widget sites stay organized and preserved permanently in **MongoDB**.
