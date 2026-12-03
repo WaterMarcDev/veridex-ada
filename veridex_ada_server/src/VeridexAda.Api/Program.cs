@@ -142,6 +142,7 @@ else
 
 // Register Application Services
 builder.Services.AddSingleton<WidgetAccessCache>();
+builder.Services.AddSingleton<ScanProgressTracker>();
 builder.Services.AddSingleton<AuthService>();
 builder.Services.AddSingleton<AccessibilityScanner>();
 builder.Services.AddScoped<PdfReportGenerator>();

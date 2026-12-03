@@ -124,4 +124,38 @@ public class AuthAndWidgetTests
         var cfgRestored = (await widgetCtrl.GetConfig(siteKey, "client-portal.com") as OkObjectResult)!.Value as WidgetConfigResponse;
         cfgRestored!.Allowed.Should().BeTrue();
     }
+
+    [Fact]
+    public void ScanProgressTracker_ClampsPercentMonotonically_AndRemovesOnComplete()
+    {
+        var tracker = new ScanProgressTracker();
+        tracker.Set("scan-1", new ScanProgress
+        {
+            Stage = "auditing",
+            Message = "Page 2 of 5",
+            Percent = 48,
+            PagesCompleted = 2,
+            PagesDiscovered = 5,
+            MaxPages = 50
+        });
+
+        // Lower incoming percent (when more pages are discovered) stays clamped monotonically
+        tracker.Set("scan-1", new ScanProgress
+        {
+            Stage = "auditing",
+            Message = "Page 2 of 20",
+            Percent = 27,
+            PagesCompleted = 2,
+            PagesDiscovered = 20,
+            MaxPages = 50
+        });
+
+        var snap = tracker.Get("scan-1");
+        snap.Should().NotBeNull();
+        snap!.Percent.Should().Be(48);
+        snap.PagesDiscovered.Should().Be(20);
+
+        tracker.Remove("scan-1");
+        tracker.Get("scan-1").Should().BeNull();
+    }
 }

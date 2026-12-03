@@ -4,6 +4,17 @@ export interface ScanRequest {
   standard?: string;
 }
 
+export interface ScanProgress {
+  stage: string;
+  message: string;
+  percent: number;
+  pagesCompleted: number;
+  pagesDiscovered: number;
+  maxPages: number;
+  currentUrl?: string;
+  updatedAt: string;
+}
+
 export interface ScanResponse {
   id: string;
   status: 'pending' | 'scanning' | 'completed' | 'failed';
@@ -12,6 +23,7 @@ export interface ScanResponse {
   completedAt?: string;
   result?: ScanResult;
   error?: string;
+  progress?: ScanProgress | null;
 }
 
 export interface PageScanSummary {
