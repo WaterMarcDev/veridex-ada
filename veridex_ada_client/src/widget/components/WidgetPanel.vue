@@ -323,6 +323,7 @@ import type { WidgetPreferences, AccessibilityProfile } from '../types/preferenc
 
 interface Props {
   preferencesManager: WidgetPreferencesManager;
+  onTelemetry?: (event: 'panel_open' | 'feature_toggle', feature?: string) => void;
 }
 
 const props = defineProps<Props>();
@@ -382,19 +383,26 @@ function sync() {
   preferences.value = props.preferencesManager.getPreferences();
 }
 
+function track(feature: string) {
+  props.onTelemetry?.('feature_toggle', feature);
+}
+
 function toggleProfile(profile: AccessibilityProfile) {
   props.preferencesManager.toggleProfile(profile);
   sync();
+  track(`profile_${profile}`);
 }
 
 function increaseTextSize() {
   props.preferencesManager.increaseTextSize();
   sync();
+  track('text_size');
 }
 
 function decreaseTextSize() {
   props.preferencesManager.decreaseTextSize();
   sync();
+  track('text_size');
 }
 
 function resetTextSize() {
@@ -405,71 +413,85 @@ function resetTextSize() {
 function toggleTextSpacing() {
   props.preferencesManager.toggleTextSpacing();
   sync();
+  track('text_spacing');
 }
 
 function toggleReadableFont() {
   props.preferencesManager.toggleReadableFont();
   sync();
+  track('readable_font');
 }
 
 function toggleAlignLeft() {
   props.preferencesManager.toggleAlignLeft();
   sync();
+  track('align_left');
 }
 
 function toggleHighlightHeadings() {
   props.preferencesManager.toggleHighlightHeadings();
   sync();
+  track('highlight_headings');
 }
 
 function toggleUnderlineLinks() {
   props.preferencesManager.toggleUnderlineLinks();
   sync();
+  track('underline_links');
 }
 
 function toggleHighContrast() {
   props.preferencesManager.toggleHighContrast();
   sync();
+  track('high_contrast');
 }
 
 function toggleInvertColors() {
   props.preferencesManager.toggleInvertColors();
   sync();
+  track('invert_colors');
 }
 
 function toggleGrayscale() {
   props.preferencesManager.toggleGrayscale();
   sync();
+  track('grayscale');
 }
 
 function toggleHideImages() {
   props.preferencesManager.toggleHideImages();
   sync();
+  track('hide_images');
 }
 
 function toggleLargeCursor() {
   props.preferencesManager.toggleLargeCursor();
   sync();
+  track('large_cursor');
 }
 
 function toggleHighlightFocus() {
   props.preferencesManager.toggleHighlightFocus();
   sync();
+  track('highlight_focus');
 }
 
 function toggleReduceMotion() {
   props.preferencesManager.toggleReduceMotion();
   sync();
+  track('reduce_motion');
 }
 
 function toggleReadingMask() {
   props.preferencesManager.toggleReadingMask();
   sync();
+  track('reading_mask');
 }
 
 function toggleTextReader() {
   props.preferencesManager.toggleTextReader();
   sync();
+  track('text_reader');
 }
 
 function setRate(rate: number) {

@@ -122,6 +122,13 @@
           <div v-else-if="scan.error" class="scan-error">
             Failed: {{ scan.error }}
           </div>
+
+          <div
+            v-if="activeDownloadId === scan.id && downloadProgress"
+            style="margin-top: 1rem;"
+          >
+            <DownloadProgressBar :label="downloadLabel" :progress="downloadProgress" />
+          </div>
         </div>
       </div>
     </div>
@@ -130,7 +137,16 @@
 
 <script setup lang="ts">
 import { ref, onMounted } from 'vue';
-import { getAllScans, deleteScan, deleteAllScans, getScanPdfUrl, getScanCsvUrl } from '../services/api';
+import DownloadProgressBar from '../components/DownloadProgressBar.vue';
+import {
+  getAllScans,
+  deleteScan,
+  deleteAllScans,
+  getScanPdfUrl,
+  getScanCsvUrl,
+  downloadReportWithProgress,
+  type DownloadProgress,
+} from '../services/api';
 import type { ScanResponse } from '../types/scan';
 
 const scans = ref<ScanResponse[]>([]);
@@ -139,88 +155,59 @@ const error = ref('');
 const deleting = ref('');
 const downloadingPdfId = ref('');
 const downloadingCsvId = ref('');
+const activeDownloadId = ref('');
+const downloadLabel = ref('');
+const downloadProgress = ref<DownloadProgress | null>(null);
 
 async function downloadPdf(scan: ScanResponse) {
   downloadingPdfId.value = scan.id;
+  activeDownloadId.value = scan.id;
+  downloadLabel.value = 'Generating PDF Report';
   try {
-    const url = getScanPdfUrl(scan.id);
-    const response = await fetch(url);
-    if (!response.ok) {
-      let msg = `HTTP ${response.status}: Failed to download PDF`;
-      try {
-        const json = await response.json();
-        if (json.error) msg = json.error;
-      } catch {}
-      throw new Error(msg);
-    }
-    const blob = await response.blob();
-    if (blob.type && !blob.type.includes('pdf')) {
-      const text = await blob.text();
-      try {
-        const json = JSON.parse(text);
-        throw new Error(json.error || 'Server did not return a valid PDF');
-      } catch {}
-      throw new Error('Downloaded file is not a valid PDF');
-    }
-    const blobUrl = window.URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = blobUrl;
-
-    let filename = `veridex-ada-report-${scan.id.slice(0, 8)}.pdf`;
-    const disposition = response.headers.get('content-disposition');
-    if (disposition && disposition.includes('filename=')) {
-      const match = disposition.match(/filename[^;=\n]*=((['"]).*?\2|[^;\n]*)/);
-      if (match && match[1]) {
-        filename = match[1].replace(/['"]/g, '');
+    await downloadReportWithProgress(
+      getScanPdfUrl(scan.id),
+      `veridex-ada-report-${scan.id.slice(0, 8)}.pdf`,
+      'pdf',
+      (p) => {
+        downloadProgress.value = p;
       }
-    }
-    a.download = filename;
-    document.body.appendChild(a);
-    a.click();
-    document.body.removeChild(a);
-    window.URL.revokeObjectURL(blobUrl);
+    );
   } catch (err: any) {
     alert(`Could not download PDF report: ${err.message || err}`);
   } finally {
     downloadingPdfId.value = '';
+    setTimeout(() => {
+      if (!downloadingPdfId.value && !downloadingCsvId.value) {
+        activeDownloadId.value = '';
+        downloadProgress.value = null;
+      }
+    }, 1500);
   }
 }
 
 async function downloadCsv(scan: ScanResponse) {
   downloadingCsvId.value = scan.id;
+  activeDownloadId.value = scan.id;
+  downloadLabel.value = 'Exporting CSV Report';
   try {
-    const url = getScanCsvUrl(scan.id);
-    const response = await fetch(url);
-    if (!response.ok) {
-      let msg = `HTTP ${response.status}: Failed to download CSV`;
-      try {
-        const json = await response.json();
-        if (json.error) msg = json.error;
-      } catch {}
-      throw new Error(msg);
-    }
-    const blob = await response.blob();
-    const blobUrl = window.URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = blobUrl;
-
-    let filename = `veridex-ada-report-${scan.id.slice(0, 8)}.csv`;
-    const disposition = response.headers.get('content-disposition');
-    if (disposition && disposition.includes('filename=')) {
-      const match = disposition.match(/filename[^;=\n]*=((['"]).*?\2|[^;\n]*)/);
-      if (match && match[1]) {
-        filename = match[1].replace(/['"]/g, '');
+    await downloadReportWithProgress(
+      getScanCsvUrl(scan.id),
+      `veridex-ada-report-${scan.id.slice(0, 8)}.csv`,
+      'csv',
+      (p) => {
+        downloadProgress.value = p;
       }
-    }
-    a.download = filename;
-    document.body.appendChild(a);
-    a.click();
-    document.body.removeChild(a);
-    window.URL.revokeObjectURL(blobUrl);
+    );
   } catch (err: any) {
     alert(`Could not download CSV report: ${err.message || err}`);
   } finally {
     downloadingCsvId.value = '';
+    setTimeout(() => {
+      if (!downloadingPdfId.value && !downloadingCsvId.value) {
+        activeDownloadId.value = '';
+        downloadProgress.value = null;
+      }
+    }, 1500);
   }
 }
 

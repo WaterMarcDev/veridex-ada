@@ -33,6 +33,11 @@ public class CsvReportTests
             return Task.FromResult(_store.Values.Take(limit).ToList());
         }
 
+        public Task<List<ScanEntity>> GetByUserAsync(string userId, int limit = 100)
+        {
+            return Task.FromResult(_store.Values.Where(s => s.UserId == userId).Take(limit).ToList());
+        }
+
         public Task UpdateAsync(ScanEntity scan)
         {
             _store[scan.Id] = scan;
@@ -48,6 +53,15 @@ public class CsvReportTests
         public Task DeleteAllAsync()
         {
             _store.Clear();
+            return Task.CompletedTask;
+        }
+
+        public Task DeleteAllByUserAsync(string userId)
+        {
+            foreach (var k in _store.Where(kv => kv.Value.UserId == userId).Select(kv => kv.Key).ToList())
+            {
+                _store.Remove(k);
+            }
             return Task.CompletedTask;
         }
     }

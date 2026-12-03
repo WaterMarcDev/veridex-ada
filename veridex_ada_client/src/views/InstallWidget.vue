@@ -120,9 +120,73 @@
         <div class="instruction-step">
           <div class="step-number">4</div>
           <div class="step-content">
-            <h3 class="step-title">Live Accessibility Controls</h3>
-            <p>The floating VeriDex ADA trigger will render inside a Shadow DOM, shielding your parent CSS while enabling instant user accommodations.</p>
+            <h3 class="step-title">Live Accessibility Controls &amp; Tracking</h3>
+            <p>The floating VeriDex ADA trigger mounts inside a Shadow DOM and automatically reports verified site impressions under your personal site key.</p>
           </div>
+        </div>
+      </div>
+
+      <!-- My Deployed Websites Live Analytics -->
+      <div class="sites-card">
+        <div class="sites-header">
+          <div>
+            <div class="eyebrow">WIDGET TELEMETRY</div>
+            <h2 class="section-title">My Deployed Websites</h2>
+            <p class="snippet-desc">Websites actively loading your widget snippet (<code v-if="siteKey">{{ siteKey }}</code>)</p>
+          </div>
+          <button type="button" class="btn btn-secondary" @click="loadWidgetSites" :disabled="loadingSites">
+            {{ loadingSites ? 'Refreshing...' : 'Refresh Status' }}
+          </button>
+        </div>
+
+        <div v-if="widgetSummary" class="sites-kpi-row">
+          <div class="sites-kpi">
+            <span class="sites-kpi-num">{{ widgetSummary.totalSites }}</span>
+            <span class="sites-kpi-lbl">Connected Sites</span>
+          </div>
+          <div class="sites-kpi">
+            <span class="sites-kpi-num">{{ widgetSummary.activeSites }}</span>
+            <span class="sites-kpi-lbl">Active (7d)</span>
+          </div>
+          <div class="sites-kpi">
+            <span class="sites-kpi-num">{{ widgetSummary.totalLoads.toLocaleString() }}</span>
+            <span class="sites-kpi-lbl">Widget Loads</span>
+          </div>
+          <div class="sites-kpi">
+            <span class="sites-kpi-num">{{ widgetSummary.totalPanelOpens.toLocaleString() }}</span>
+            <span class="sites-kpi-lbl">Panel Opens</span>
+          </div>
+        </div>
+
+        <div v-if="!widgetSummary || widgetSummary.sites.length === 0" class="sites-empty">
+          No websites have checked in with your site key yet. Embed the snippet above and load your website to verify live telemetry.
+        </div>
+
+        <div v-else class="sites-table-wrap">
+          <table class="sites-table">
+            <thead>
+              <tr>
+                <th>Domain</th>
+                <th>Loads</th>
+                <th>Panel Opens</th>
+                <th>Last Seen</th>
+                <th>Status</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr v-for="site in widgetSummary.sites" :key="site.id">
+                <td class="site-host">{{ site.hostname }}</td>
+                <td class="mono">{{ site.totalLoads.toLocaleString() }}</td>
+                <td class="mono">{{ site.panelOpens.toLocaleString() }}</td>
+                <td class="muted">{{ new Date(site.lastSeenAt).toLocaleString() }}</td>
+                <td>
+                  <span :class="['badge', site.isBlocked ? 'badge-error' : 'badge-success']">
+                    {{ site.isBlocked ? 'Blocked by Admin' : 'Active' }}
+                  </span>
+                </td>
+              </tr>
+            </tbody>
+          </table>
         </div>
       </div>
 
@@ -255,7 +319,29 @@
 </template>
 
 <script setup lang="ts">
-import { ref, computed } from 'vue';
+import { ref, computed, onMounted } from 'vue';
+import { useAuth } from '../stores/auth';
+import { getMyWidgetSites } from '../services/api';
+import type { UserWidgetSummaryResponse } from '../types/auth';
+
+const auth = useAuth();
+const siteKey = computed(() => auth.user.value?.widgetKey || '');
+const widgetSummary = ref<UserWidgetSummaryResponse | null>(null);
+const loadingSites = ref(false);
+
+async function loadWidgetSites() {
+  if (!auth.isAuthenticated.value) return;
+  loadingSites.value = true;
+  try {
+    widgetSummary.value = await getMyWidgetSites();
+  } catch {
+    // Ignore silently on initial render
+  } finally {
+    loadingSites.value = false;
+  }
+}
+
+onMounted(loadWidgetSites);
 
 function detectBaseUrl(): string {
   if (typeof window !== 'undefined' && window.location?.origin) {
@@ -278,7 +364,8 @@ const copied = ref(false);
 const snippet = computed(() => {
   const rawUrl = (publicUrl.value || detectBaseUrl()).trim();
   const normalizedUrl = rawUrl.replace(/\/+$/, '');
-  
+  const keyAttr = siteKey.value;
+
   if (framework.value === 'react') {
     return `// In your app/layout.tsx (Next.js App Router) or pages/_app.tsx
 import Script from 'next/script';
@@ -290,7 +377,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         {children}
         <Script
           src="${normalizedUrl}/widget/veridex-ada.js"
-          data-api-base="${normalizedUrl}"
+          data-api-base="${normalizedUrl}"${keyAttr ? `\n          data-site-key="${keyAttr}"` : ''}
           data-position="${position.value}"
           strategy="afterInteractive"
         />
@@ -304,7 +391,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
     return `<!-- In index.html or app.vue (Nuxt 3 useHead) -->
 <script
   src="${normalizedUrl}/widget/veridex-ada.js"
-  data-api-base="${normalizedUrl}"
+  data-api-base="${normalizedUrl}"${keyAttr ? `\n  data-site-key="${keyAttr}"` : ''}
   data-position="${position.value}"
   defer
 ><\/script>`;
@@ -314,7 +401,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
 <!-- Paste immediately before the closing </body> tag of your website -->
 <script
   src="${normalizedUrl}/widget/veridex-ada.js"
-  data-api-base="${normalizedUrl}"
+  data-api-base="${normalizedUrl}"${keyAttr ? `\n  data-site-key="${keyAttr}"` : ''}
   data-position="${position.value}"
   defer
 ><\/script>
@@ -699,5 +786,98 @@ async function copySnippet() {
     height: 32px;
     font-size: 0.875rem;
   }
+}
+
+.sites-card {
+  background: var(--color-bg-card);
+  border: 1px solid var(--color-border);
+  border-radius: 12px;
+  padding: 2rem;
+  margin-bottom: 2rem;
+}
+
+.sites-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-end;
+  gap: 1rem;
+  flex-wrap: wrap;
+  margin-bottom: 1.5rem;
+}
+
+.sites-kpi-row {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+  gap: 0.85rem;
+  margin-bottom: 1.5rem;
+}
+
+.sites-kpi {
+  background: var(--color-bg-input);
+  border: 1px solid var(--color-border);
+  border-radius: 8px;
+  padding: 0.9rem 1rem;
+  display: flex;
+  flex-direction: column;
+}
+
+.sites-kpi-num {
+  font-family: var(--font-serif);
+  font-size: 1.75rem;
+  font-weight: 600;
+  color: var(--color-text-white);
+}
+
+.sites-kpi-lbl {
+  font-size: 0.75rem;
+  color: var(--color-text-muted);
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+}
+
+.sites-empty {
+  color: var(--color-text-muted);
+  font-size: 0.9rem;
+  padding: 0.75rem 0;
+}
+
+.sites-table-wrap {
+  overflow-x: auto;
+}
+
+.sites-table {
+  width: 100%;
+  border-collapse: collapse;
+  min-width: 520px;
+}
+
+.sites-table th {
+  text-align: left;
+  font-size: 0.74rem;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--color-text-muted);
+  padding: 0.65rem 0.5rem;
+  border-bottom: 1px solid var(--color-border);
+}
+
+.sites-table td {
+  padding: 0.75rem 0.5rem;
+  border-bottom: 1px solid var(--color-border-subtle);
+  font-size: 0.875rem;
+}
+
+.site-host {
+  color: var(--color-text-title);
+  font-weight: 600;
+}
+
+.mono {
+  font-family: var(--font-mono);
+}
+
+.muted {
+  color: var(--color-text-muted);
+  font-size: 0.8rem;
 }
 </style>
