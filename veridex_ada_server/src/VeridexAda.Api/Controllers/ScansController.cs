@@ -90,8 +90,7 @@ public class ScansController : ControllerBase
             return Forbid();
         }
 
-        var scan = await _scanService.GetScanAsync(id);
-        return scan != null ? Ok(scan) : NotFound();
+        return Ok(_scanService.MapToResponse(entity));
     }
 
     /// <summary>

@@ -56,9 +56,34 @@
           :progress="downloadProgress"
         />
 
-        <div v-if="scan.status === 'pending' || scan.status === 'scanning'" class="status-card">
-          <div class="spinner"></div>
-          <p>{{ scan.status === 'pending' ? 'Scan queued...' : 'Scanning website...' }}</p>
+        <div v-if="scan.status === 'pending' || scan.status === 'scanning'" class="status-card scan-progress-card">
+          <div class="scan-progress-top">
+            <div class="scan-progress-heading">
+              <div class="spinner spinner-inline"></div>
+              <div>
+                <div class="scan-progress-stage">{{ scanStageLabel }}</div>
+                <p class="scan-progress-msg">{{ scanProgressMessage }}</p>
+              </div>
+            </div>
+            <div class="scan-progress-stats">
+              <span class="scan-progress-pct">{{ displayScanPercent }}%</span>
+              <span class="scan-elapsed">{{ elapsedSeconds }}s elapsed</span>
+            </div>
+          </div>
+
+          <div class="scan-progress-track" role="progressbar" :aria-valuenow="displayScanPercent" aria-valuemin="0" aria-valuemax="100">
+            <div class="scan-progress-fill" :style="{ width: `${displayScanPercent}%` }"></div>
+          </div>
+
+          <div class="scan-progress-meta">
+            <span v-if="scan.progress && scan.progress.maxPages > 1" class="scan-meta-pill">
+              Pages: {{ scan.progress.pagesCompleted }} / {{ Math.max(1, scan.progress.pagesDiscovered) }} (limit {{ scan.progress.maxPages }})
+            </span>
+            <span v-if="scan.progress?.currentUrl" class="scan-meta-url" :title="scan.progress.currentUrl">
+              {{ scan.progress.currentUrl }}
+            </span>
+            <span v-if="pollWarning" class="scan-poll-warn">{{ pollWarning }}</span>
+          </div>
         </div>
 
         <div v-else-if="scan.status === 'failed'" class="error-card">
@@ -225,7 +250,7 @@
 </template>
 
 <script setup lang="ts">
-import { ref, computed, onMounted, onUnmounted } from 'vue';
+import { ref, computed, watch, onMounted, onUnmounted } from 'vue';
 import { useRoute } from 'vue-router';
 import DownloadProgressBar from '../components/DownloadProgressBar.vue';
 import {
@@ -246,7 +271,11 @@ const downloadingPdf = ref(false);
 const downloadingCsv = ref(false);
 const downloadProgress = ref<DownloadProgress | null>(null);
 const downloadLabel = ref('');
-let pollInterval: number | null = null;
+const pollWarning = ref('');
+const elapsedSeconds = ref(0);
+let pollTimer: number | null = null;
+let elapsedTimer: number | null = null;
+let consecutivePollErrors = 0;
 
 async function downloadCsv() {
   if (!scan.value) return;
@@ -353,13 +382,63 @@ const filteredViolations = computed(() => {
   return scan.value.result.violations.filter(v => v.impact === impactFilter.value);
 });
 
+const displayScanPercent = computed(() => {
+  if (scan.value?.progress) {
+    return Math.min(99, Math.max(2, scan.value.progress.percent));
+  }
+  return scan.value?.status === 'pending' ? 5 : 15;
+});
+
+const scanStageLabel = computed(() => {
+  const stage = scan.value?.progress?.stage;
+  switch (stage) {
+    case 'queued': return 'Queued';
+    case 'initializing': return 'Initializing Browser';
+    case 'sitemap': return 'Site Discovery';
+    case 'auditing': return 'Auditing Accessibility';
+    case 'aggregating': return 'Compiling Report';
+    default: return scan.value?.status === 'pending' ? 'Queued' : 'Scanning Website';
+  }
+});
+
+const scanProgressMessage = computed(() => {
+  if (scan.value?.progress?.message) return scan.value.progress.message;
+  return scan.value?.status === 'pending'
+    ? 'Audit queued in scanning engine...'
+    : 'Evaluating WCAG heuristics with headless Chromium & axe-core...';
+});
+
+function startElapsedTicker() {
+  stopElapsedTicker();
+  elapsedSeconds.value = scan.value?.createdAt
+    ? Math.max(0, Math.floor((Date.now() - new Date(scan.value.createdAt).getTime()) / 1000))
+    : 0;
+  elapsedTimer = window.setInterval(() => {
+    elapsedSeconds.value += 1;
+  }, 1000);
+}
+
+function stopElapsedTicker() {
+  if (elapsedTimer) {
+    clearInterval(elapsedTimer);
+    elapsedTimer = null;
+  }
+}
+
 async function loadScan() {
+  loading.value = true;
+  error.value = '';
+  pollWarning.value = '';
+  stopPolling();
   try {
     const id = route.params.id as string;
     scan.value = await getScan(id);
     
     if (scan.value.status === 'pending' || scan.value.status === 'scanning') {
+      startElapsedTicker();
       startPolling();
+    } else {
+      stopElapsedTicker();
     }
   } catch (err) {
     error.value = err instanceof Error ? err.message : 'Failed to load scan';
@@ -368,30 +447,57 @@ async function loadScan() {
   }
 }
 
-function startPolling() {
-  if (pollInterval) return;
-  pollInterval = window.setInterval(async () => {
+function scheduleNextPoll() {
+  pollTimer = window.setTimeout(async () => {
     try {
       const id = route.params.id as string;
       const updated = await getScan(id);
+      consecutivePollErrors = 0;
+      pollWarning.value = '';
       scan.value = updated;
       
       if (updated.status !== 'pending' && updated.status !== 'scanning') {
         stopPolling();
+        stopElapsedTicker();
+        return;
       }
+      scheduleNextPoll();
     } catch (err) {
+      consecutivePollErrors += 1;
       console.error('Polling error:', err);
-      stopPolling();
+      if (consecutivePollErrors >= 6) {
+        pollWarning.value = 'Connection interrupted. Retrying...';
+      }
+      if (consecutivePollErrors >= 15) {
+        stopPolling();
+        stopElapsedTicker();
+        error.value = err instanceof Error ? err.message : 'Lost connection while polling scan status';
+        return;
+      }
+      pollTimer = window.setTimeout(() => scheduleNextPoll(), 2000);
     }
-  }, 2000);
+  }, 1000);
+}
+
+function startPolling() {
+  if (pollTimer) return;
+  consecutivePollErrors = 0;
+  scheduleNextPoll();
 }
 
 function stopPolling() {
-  if (pollInterval) {
-    clearInterval(pollInterval);
-    pollInterval = null;
+  if (pollTimer) {
+    clearTimeout(pollTimer);
+    pollTimer = null;
   }
+  stopElapsedTicker();
 }
+
+watch(() => route.params.id, (newId, oldId) => {
+  if (newId && newId !== oldId) {
+    loadScan();
+  }
+});
 
 onMounted(loadScan);
 onUnmounted(stopPolling);
@@ -502,13 +608,117 @@ onUnmounted(stopPolling);
   font-weight: 500;
 }
 
-.status-card {
-  background: var(--color-bg-card);
-  border-radius: 0.75rem;
-  border: 1px solid var(--color-border-subtle);
-  padding: 3.5rem;
-  text-align: center;
-  color: #cbd5e1;
+.scan-progress-card {
+  padding: 2rem 2.25rem;
+  text-align: left;
+  border: 1px solid rgba(212, 163, 89, 0.25);
+}
+
+.scan-progress-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 1rem;
+  margin-bottom: 1.15rem;
+  flex-wrap: wrap;
+}
+
+.scan-progress-heading {
+  display: flex;
+  align-items: center;
+  gap: 0.9rem;
+}
+
+.spinner-inline {
+  width: 28px;
+  height: 28px;
+  margin: 0;
+  flex-shrink: 0;
+  border-width: 2.5px;
+  border-color: rgba(198, 78, 39, 0.22);
+  border-top-color: var(--color-primary);
+}
+
+.scan-progress-stage {
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--color-accent);
+  margin-bottom: 0.2rem;
+}
+
+.scan-progress-msg {
+  color: var(--color-text-white);
+  font-size: 0.95rem;
+  font-weight: 500;
+}
+
+.scan-progress-stats {
+  display: flex;
+  align-items: baseline;
+  gap: 0.75rem;
+}
+
+.scan-progress-pct {
+  font-family: var(--font-mono);
+  font-size: 1.35rem;
+  font-weight: 600;
+  color: var(--color-text-white);
+}
+
+.scan-elapsed {
+  font-family: var(--font-mono);
+  font-size: 0.78rem;
+  color: var(--color-text-muted);
+}
+
+.scan-progress-track {
+  height: 8px;
+  background: var(--color-bg-input);
+  border: 1px solid var(--color-border);
+  border-radius: 9999px;
+  overflow: hidden;
+}
+
+.scan-progress-fill {
+  height: 100%;
+  background: linear-gradient(90deg, var(--color-primary), var(--color-accent));
+  border-radius: 9999px;
+  transition: width 0.35s ease;
+}
+
+.scan-progress-meta {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.65rem 1rem;
+  margin-top: 0.95rem;
+  font-size: 0.8rem;
+}
+
+.scan-meta-pill {
+  font-family: var(--font-mono);
+  background: rgba(212, 163, 89, 0.1);
+  color: var(--color-accent);
+  border: 1px solid rgba(212, 163, 89, 0.28);
+  border-radius: 9999px;
+  padding: 0.2rem 0.65rem;
+  font-size: 0.75rem;
+}
+
+.scan-meta-url {
+  font-family: var(--font-mono);
+  color: var(--color-text-muted);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  max-width: 100%;
+}
+
+.scan-poll-warn {
+  color: var(--color-accent);
+  font-size: 0.78rem;
 }
 
 .spinner {
