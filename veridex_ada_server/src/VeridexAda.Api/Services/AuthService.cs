@@ -46,7 +46,7 @@ public class AuthService
                 return;
             }
 
-            var email = (_config.Admin.Email ?? "admin@veridex.ai").Trim().ToLowerInvariant();
+            var email = (_config.Admin.Email ?? "admin@veridexsolutions.ai").Trim().ToLowerInvariant();
             var existing = await _userRepository.GetByEmailAsync(email);
             if (existing != null)
             {

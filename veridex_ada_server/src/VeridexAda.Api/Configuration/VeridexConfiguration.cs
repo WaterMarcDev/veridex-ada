@@ -34,7 +34,7 @@ public class JwtConfiguration
 
 public class AdminSeedConfiguration
 {
-    public string Email { get; set; } = "admin@veridex.ai";
+    public string Email { get; set; } = "admin@veridexsolutions.ai";
     public string Password { get; set; } = "VeriDexAdmin@2026!";
     public string Name { get; set; } = "VeriDex Administrator";
 }
