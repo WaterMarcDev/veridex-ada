@@ -169,7 +169,7 @@ npm run test
 
 ## Documentation Links
 
-- **[APPROACH_AND_METHODOLOGY.md](APPROACH_AND_METHODOLOGY.md)** ([PDF](APPROACH_AND_METHODOLOGY.pdf)): Plain-English guide to our auditing approach, scoring criteria (WCAG 2.1 A/AA), and technology choices
+- **[APPROACH_AND_METHODOLOGY.md](APPROACH_AND_METHODOLOGY.md)** ([PDF](APPROACH_AND_METHODOLOGY.pdf)): Guide to our auditing approach, compliance standards (ADA, WCAG 2.1/2.2, Section 508), and scoring methodology
 - **[MANUAL.md](MANUAL.md)**: Step-by-step deployment and operational manual
 - **[PROJECT_ANALYSIS.md](PROJECT_ANALYSIS.md)**: Technical architecture, security threat model, and crawl algorithms
 - **[PROJECT_STATUS.md](PROJECT_STATUS.md)**: Verification milestones and deliverable checklist
