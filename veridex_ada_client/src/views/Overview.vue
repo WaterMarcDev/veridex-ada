@@ -175,7 +175,7 @@ onMounted(async () => {
 
 .title-orange {
   color: var(--color-primary);
-  background: linear-gradient(135deg, #ffa114 0%, #ff5500 100%);
+  background: linear-gradient(135deg, #d4a359 0%, #c64e27 100%);
   -webkit-background-clip: text;
   -webkit-text-fill-color: transparent;
 }

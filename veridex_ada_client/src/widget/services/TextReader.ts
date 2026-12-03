@@ -133,8 +133,8 @@ export class TextReaderService {
     style.id = 'veridex-ada-reader-styles';
     style.textContent = `
       .veridex-ada-speech-active {
-        outline: 3px solid #ff5500 !important;
-        background-color: rgba(255, 85, 0, 0.15) !important;
+        outline: 3px solid #c64e27 !important;
+        background-color: rgba(198, 78, 39, 0.16) !important;
         border-radius: 4px !important;
         transition: all 0.2s ease-in-out !important;
       }
