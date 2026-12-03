@@ -1,11 +1,15 @@
+using System.Security.Claims;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using VeridexAda.Api.Contracts;
 using VeridexAda.Api.Reporting;
 using VeridexAda.Api.Services;
+using VeridexAda.Api.Storage;
 
 namespace VeridexAda.Api.Controllers;
 
 [ApiController]
+[Authorize]
 [Route("api/[controller]")]
 public class ScansController : ControllerBase
 {
@@ -23,6 +27,19 @@ public class ScansController : ControllerBase
         _logger = logger;
     }
 
+    private string? CurrentUserId => User?.FindFirstValue(ClaimTypes.NameIdentifier);
+    private string? CurrentUserEmail => User?.FindFirstValue(ClaimTypes.Email);
+    private bool IsAdmin => User?.IsInRole("admin") == true;
+
+    private bool CanAccessScan(ScanEntity scan)
+    {
+        if (User?.Identity?.IsAuthenticated != true)
+        {
+            return HttpContext == null;
+        }
+        return IsAdmin || scan.UserId == CurrentUserId;
+    }
+
     /// <summary>
     /// Create a new accessibility scan
     /// </summary>
@@ -38,7 +55,13 @@ public class ScansController : ControllerBase
 
         try
         {
-            var response = await _scanService.CreateScanAsync(request.Url, request.MaxPages, request.Standard, cancellationToken);
+            var response = await _scanService.CreateScanAsync(
+                request.Url,
+                request.MaxPages,
+                request.Standard,
+                CurrentUserId,
+                CurrentUserEmail,
+                cancellationToken);
             return AcceptedAtAction(nameof(GetScan), new { id = response.Id }, response);
         }
         catch (Exception ex)
@@ -56,14 +79,19 @@ public class ScansController : ControllerBase
     [ProducesResponseType(StatusCodes.Status404NotFound)]
     public async Task<IActionResult> GetScan(string id)
     {
-        var scan = await _scanService.GetScanAsync(id);
-        
-        if (scan == null)
+        var entity = await _scanService.GetScanEntityAsync(id);
+        if (entity == null)
         {
             return NotFound();
         }
 
-        return Ok(scan);
+        if (!CanAccessScan(entity))
+        {
+            return Forbid();
+        }
+
+        var scan = await _scanService.GetScanAsync(id);
+        return scan != null ? Ok(scan) : NotFound();
     }
 
     /// <summary>
@@ -81,6 +109,11 @@ public class ScansController : ControllerBase
             return NotFound(new ErrorResponse { Error = "Scan not found" });
         }
 
+        if (!CanAccessScan(scan))
+        {
+            return Forbid();
+        }
+
         if (scan.Status != "completed" || scan.Result == null)
         {
             return BadRequest(new ErrorResponse { Error = $"Report cannot be generated while scan is in '{scan.Status}' state" });
@@ -89,7 +122,7 @@ public class ScansController : ControllerBase
         try
         {
             var pdfBytes = await _pdfReportGenerator.GenerateReportPdfAsync(scan, cancellationToken);
-            
+
             string host = "site";
             if (Uri.TryCreate(scan.Url, UriKind.Absolute, out var uri))
             {
@@ -99,6 +132,7 @@ public class ScansController : ControllerBase
             var safeId = scan.Id.Length >= 8 ? scan.Id[..8] : scan.Id;
             var fileName = $"veridex-ada-report-{host}-{safeId}.pdf";
 
+            if (Response != null) Response.ContentLength = pdfBytes.Length;
             return File(pdfBytes, "application/pdf", fileName);
         }
         catch (Exception ex)
@@ -121,6 +155,11 @@ public class ScansController : ControllerBase
         if (scan == null)
         {
             return NotFound(new ErrorResponse { Error = "Scan not found" });
+        }
+
+        if (!CanAccessScan(scan))
+        {
+            return Forbid();
         }
 
         if (scan.Status != "completed" || scan.Result == null)
@@ -174,6 +213,7 @@ public class ScansController : ControllerBase
         var fileName = $"veridex-ada-report-{host}-{safeId}.csv";
         var bytes = System.Text.Encoding.UTF8.GetBytes(sb.ToString());
 
+        if (Response != null) Response.ContentLength = bytes.Length;
         return File(bytes, "text/csv; charset=utf-8", fileName);
     }
 
@@ -185,7 +225,7 @@ public class ScansController : ControllerBase
     }
 
     /// <summary>
-    /// Get all scans
+    /// Get scans owned by the authenticated user
     /// </summary>
     [HttpGet]
     [ProducesResponseType(typeof(List<ScanResponse>), StatusCodes.Status200OK)]
@@ -196,7 +236,9 @@ public class ScansController : ControllerBase
             return BadRequest(new ErrorResponse { Error = "Limit must be between 1 and 1000" });
         }
 
-        var scans = await _scanService.GetAllScansAsync(limit);
+        var scans = !string.IsNullOrWhiteSpace(CurrentUserId)
+            ? await _scanService.GetUserScansAsync(CurrentUserId, limit)
+            : await _scanService.GetAllScansAsync(limit);
         return Ok(scans);
     }
 
@@ -208,24 +250,36 @@ public class ScansController : ControllerBase
     [ProducesResponseType(StatusCodes.Status404NotFound)]
     public async Task<IActionResult> DeleteScan(string id)
     {
-        var deleted = await _scanService.DeleteScanAsync(id);
-        
-        if (!deleted)
+        var entity = await _scanService.GetScanEntityAsync(id);
+        if (entity == null)
         {
             return NotFound();
         }
 
-        return NoContent();
+        if (!CanAccessScan(entity))
+        {
+            return Forbid();
+        }
+
+        var deleted = await _scanService.DeleteScanAsync(id);
+        return deleted ? NoContent() : NotFound();
     }
 
     /// <summary>
-    /// Delete all scans
+    /// Delete all scans owned by the authenticated user
     /// </summary>
     [HttpDelete]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
     public async Task<IActionResult> DeleteAllScans()
     {
-        await _scanService.DeleteAllScansAsync();
+        if (!string.IsNullOrWhiteSpace(CurrentUserId))
+        {
+            await _scanService.DeleteUserScansAsync(CurrentUserId);
+        }
+        else
+        {
+            await _scanService.DeleteAllScansAsync();
+        }
         return NoContent();
     }
 }

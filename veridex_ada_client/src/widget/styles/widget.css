@@ -1,18 +1,18 @@
 /* Widget styles scoped within Shadow DOM */
 :host {
-  --widget-primary: #ff5500;
-  --widget-primary-hover: #e64a00;
-  --widget-accent: #ffa114;
-  --widget-bg: #0c1322;
-  --widget-bg-header: #080d19;
-  --widget-bg-card: #131d33;
-  --widget-bg-card-hover: #1a2744;
-  --widget-text: #ffffff;
-  --widget-text-body: #cbd5e1;
-  --widget-text-muted: #64748b;
-  --widget-border: #1e293b;
-  --widget-border-active: #ff6a00;
-  --widget-shadow: rgba(0, 0, 0, 0.5);
+  --widget-primary: #c64e27;
+  --widget-primary-hover: #a83b1a;
+  --widget-accent: #d4a359;
+  --widget-bg: #15100f;
+  --widget-bg-header: #0e0a09;
+  --widget-bg-card: #1d1614;
+  --widget-bg-card-hover: #281e1b;
+  --widget-text: #f8f5ef;
+  --widget-text-body: #b8b3a8;
+  --widget-text-muted: #7e7a71;
+  --widget-border: rgba(244, 240, 232, 0.1);
+  --widget-border-active: #c64e27;
+  --widget-shadow: rgba(0, 0, 0, 0.55);
   
   all: initial;
   font-family: 'Inter', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
@@ -26,10 +26,10 @@
   width: 58px;
   height: 58px;
   border-radius: 50%;
-  background: linear-gradient(135deg, #ffa114 0%, #ff5500 100%);
+  background: linear-gradient(135deg, #d97141 0%, #c64e27 58%, #91311e 100%);
   color: white;
-  border: 2px solid rgba(255, 255, 255, 0.2);
-  box-shadow: 0 8px 24px rgba(255, 85, 0, 0.4), 0 2px 6px rgba(0, 0, 0, 0.3);
+  border: 2px solid rgba(248, 245, 239, 0.22);
+  box-shadow: 0 8px 24px rgba(198, 78, 39, 0.4), 0 2px 6px rgba(0, 0, 0, 0.35);
   cursor: pointer;
   display: flex;
   align-items: center;
@@ -40,7 +40,7 @@
 
 .widget-button:hover {
   transform: scale(1.08);
-  box-shadow: 0 12px 30px rgba(255, 85, 0, 0.55), 0 4px 10px rgba(0, 0, 0, 0.4);
+  box-shadow: 0 12px 30px rgba(198, 78, 39, 0.52), 0 4px 10px rgba(0, 0, 0, 0.4);
 }
 
 .widget-button:focus {
@@ -549,7 +549,7 @@
 .reset-button {
   width: 100%;
   padding: 12px;
-  background: linear-gradient(135deg, #ffa114 0%, #ff5500 100%);
+  background: linear-gradient(135deg, #d97141 0%, #c64e27 60%, #91311e 100%);
   color: #ffffff;
   border: none;
   border-radius: 8px;
@@ -558,7 +558,7 @@
   cursor: pointer;
   transition: all 0.2s;
   margin-top: 14px;
-  box-shadow: 0 4px 14px rgba(255, 85, 0, 0.35);
+  box-shadow: 0 4px 14px rgba(198, 78, 39, 0.35);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -567,7 +567,7 @@
 
 .reset-button:hover {
   transform: translateY(-1px);
-  box-shadow: 0 6px 18px rgba(255, 85, 0, 0.45);
+  box-shadow: 0 6px 18px rgba(198, 78, 39, 0.48);
 }
 
 .reset-button:focus-visible {

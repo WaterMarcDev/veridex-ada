@@ -101,6 +101,12 @@ public class FileScanRepository : IScanRepository
         }
     }
 
+    public async Task<List<ScanEntity>> GetByUserAsync(string userId, int limit = 100)
+    {
+        var all = await GetAllAsync(1000);
+        return all.Where(s => s.UserId == userId).Take(limit).ToList();
+    }
+
     public async Task UpdateAsync(ScanEntity scan)
     {
         var filePath = GetFilePath(scan.Id);
@@ -149,6 +155,15 @@ public class FileScanRepository : IScanRepository
         finally
         {
             _fileLock.Release();
+        }
+    }
+
+    public async Task DeleteAllByUserAsync(string userId)
+    {
+        var userScans = await GetByUserAsync(userId, 1000);
+        foreach (var scan in userScans)
+        {
+            await DeleteAsync(scan.Id);
         }
     }
 

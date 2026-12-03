@@ -333,9 +333,9 @@ export class WidgetPreferencesManager {
         styleId,
         `
           h1, h2, h3, h4, h5, h6 {
-            outline: 2px dashed #ff5500 !important;
+            outline: 2px dashed #c64e27 !important;
             outline-offset: 4px !important;
-            background-color: rgba(255, 85, 0, 0.08) !important;
+            background-color: rgba(198, 78, 39, 0.1) !important;
             padding: 2px 6px !important;
             border-radius: 4px !important;
           }
@@ -374,9 +374,9 @@ export class WidgetPreferencesManager {
         styleId,
         `
           *:focus-visible, *:focus {
-            outline: 3px solid #ff5500 !important;
+            outline: 3px solid #c64e27 !important;
             outline-offset: 3px !important;
-            box-shadow: 0 0 0 5px rgba(255, 85, 0, 0.3) !important;
+            box-shadow: 0 0 0 5px rgba(198, 78, 39, 0.3) !important;
           }
         `
       );
@@ -440,7 +440,7 @@ export class WidgetPreferencesManager {
 
         const slit = document.createElement('div');
         slit.id = 'veridex-mask-slit';
-        slit.style.cssText = 'position:absolute;left:0;width:100%;height:80px;border-top:2px solid #ff5500;border-bottom:2px solid #ff5500;box-shadow:0 0 16px rgba(255,85,0,0.35);transition:top 0.05s ease-out;';
+        slit.style.cssText = 'position:absolute;left:0;width:100%;height:80px;border-top:2px solid #c64e27;border-bottom:2px solid #c64e27;box-shadow:0 0 16px rgba(198,78,39,0.35);transition:top 0.05s ease-out;';
 
         const bottom = document.createElement('div');
         bottom.id = 'veridex-mask-bottom';

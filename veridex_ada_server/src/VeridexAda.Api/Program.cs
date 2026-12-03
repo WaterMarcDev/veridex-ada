@@ -1,3 +1,5 @@
+using Microsoft.AspNetCore.Authentication.JwtBearer;
+using Microsoft.IdentityModel.Tokens;
 using VeridexAda.Api.Configuration;
 using VeridexAda.Api.Reporting;
 using VeridexAda.Api.Scanning;
@@ -11,6 +13,22 @@ var builder = WebApplication.CreateBuilder(args);
 // Configuration
 var config = new VeridexConfiguration();
 builder.Configuration.Bind("Veridex", config);
+
+config.Jwt.Secret = builder.Configuration["JWT_SECRET"]
+    ?? builder.Configuration["Veridex:Jwt:Secret"]
+    ?? config.Jwt.Secret;
+
+config.Admin.Email = builder.Configuration["ADMIN_EMAIL"]
+    ?? builder.Configuration["Veridex:Admin:Email"]
+    ?? config.Admin.Email;
+
+config.Admin.Password = builder.Configuration["ADMIN_PASSWORD"]
+    ?? builder.Configuration["Veridex:Admin:Password"]
+    ?? config.Admin.Password;
+
+config.Admin.Name = builder.Configuration["ADMIN_NAME"]
+    ?? builder.Configuration["Veridex:Admin:Name"]
+    ?? config.Admin.Name;
 
 var mongoUri = builder.Configuration["MONGODB_URI"]
     ?? builder.Configuration["Veridex:MongoDb:ConnectionString"]
@@ -26,7 +44,7 @@ var mongoCollectionName = builder.Configuration["MONGODB_COLLECTION"]
 
 var useMongoDb = !string.IsNullOrWhiteSpace(mongoUri);
 
-// Ensure local fallback/migration data directory exists
+// Ensure local fallback data directory exists
 var dataDirectory = Path.IsPathRooted(config.DataDirectory)
     ? config.DataDirectory
     : Path.Combine(Directory.GetCurrentDirectory(), config.DataDirectory);
@@ -37,14 +55,36 @@ if (!Directory.Exists(dataDirectory))
 }
 
 // Add services to the container
+builder.Services.AddSingleton(config);
+builder.Services.AddMemoryCache();
 builder.Services.AddControllers();
 builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddOpenApi();
 
+// Authentication & Authorization (JWT Bearer)
+var signingKeyBytes = AuthService.DeriveSigningKey(config.Jwt.Secret);
+builder.Services
+    .AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
+    .AddJwtBearer(options =>
+    {
+        options.TokenValidationParameters = new TokenValidationParameters
+        {
+            ValidateIssuerSigningKey = true,
+            IssuerSigningKey = new SymmetricSecurityKey(signingKeyBytes),
+            ValidateIssuer = true,
+            ValidIssuer = config.Jwt.Issuer,
+            ValidateAudience = true,
+            ValidAudience = config.Jwt.Audience,
+            ValidateLifetime = true,
+            ClockSkew = TimeSpan.FromMinutes(1)
+        };
+    });
+builder.Services.AddAuthorization();
+
 // Configure CORS
-if (config.Cors.Enabled)
+builder.Services.AddCors(options =>
 {
-    builder.Services.AddCors(options =>
+    if (config.Cors.Enabled)
     {
         options.AddDefaultPolicy(policy =>
         {
@@ -52,20 +92,29 @@ if (config.Cors.Enabled)
             {
                 policy.AllowAnyOrigin()
                       .AllowAnyMethod()
-                      .AllowAnyHeader();
+                      .AllowAnyHeader()
+                      .WithExposedHeaders("Content-Disposition", "Content-Length");
             }
             else
             {
                 policy.WithOrigins(config.Cors.AllowedOrigins.ToArray())
                       .AllowAnyMethod()
                       .AllowAnyHeader()
-                      .AllowCredentials();
+                      .AllowCredentials()
+                      .WithExposedHeaders("Content-Disposition", "Content-Length");
             }
         });
-    });
-}
+    }
 
-// Register services
+    options.AddPolicy("WidgetPublicCors", policy =>
+    {
+        policy.AllowAnyOrigin()
+              .AllowAnyMethod()
+              .AllowAnyHeader();
+    });
+});
+
+// Register Repositories
 if (useMongoDb)
 {
     builder.Services.AddSingleton<IScanRepository>(sp =>
@@ -73,36 +122,57 @@ if (useMongoDb)
         var logger = sp.GetRequiredService<ILogger<MongoScanRepository>>();
         return new MongoScanRepository(mongoUri!, mongoDbName, mongoCollectionName, logger);
     });
+    builder.Services.AddSingleton<IUserRepository>(sp =>
+    {
+        var logger = sp.GetRequiredService<ILogger<MongoUserRepository>>();
+        return new MongoUserRepository(mongoUri!, mongoDbName, logger);
+    });
+    builder.Services.AddSingleton<IWidgetRepository>(sp =>
+    {
+        var logger = sp.GetRequiredService<ILogger<MongoWidgetRepository>>();
+        return new MongoWidgetRepository(mongoUri!, mongoDbName, logger);
+    });
 }
 else
 {
     builder.Services.AddSingleton<IScanRepository>(sp => new FileScanRepository(dataDirectory));
+    builder.Services.AddSingleton<IUserRepository, InMemoryUserRepository>();
+    builder.Services.AddSingleton<IWidgetRepository, InMemoryWidgetRepository>();
 }
 
+// Register Application Services
+builder.Services.AddSingleton<WidgetAccessCache>();
+builder.Services.AddSingleton<AuthService>();
 builder.Services.AddSingleton<AccessibilityScanner>();
 builder.Services.AddScoped<PdfReportGenerator>();
 builder.Services.AddScoped<ScanService>();
 
 var app = builder.Build();
 
-// Ensure MongoDB indexes & migrate any legacy JSON files if MongoDB is empty
-if (app.Services.GetRequiredService<IScanRepository>() is MongoScanRepository mongoRepo)
+// Ensure MongoDB indexes
+if (app.Services.GetRequiredService<IScanRepository>() is MongoScanRepository mongoScanRepo)
 {
     app.Logger.LogInformation("Using MongoDB storage backend (Database: {Database}, Collection: {Collection})", mongoDbName, mongoCollectionName);
     try
     {
-        await mongoRepo.EnsureIndexesAsync();
-        await mongoRepo.ImportLegacyJsonFilesAsync(dataDirectory);
+        await mongoScanRepo.EnsureIndexesAsync();
+        if (app.Services.GetRequiredService<IUserRepository>() is MongoUserRepository mongoUserRepo)
+            await mongoUserRepo.EnsureIndexesAsync();
+        if (app.Services.GetRequiredService<IWidgetRepository>() is MongoWidgetRepository mongoWidgetRepo)
+            await mongoWidgetRepo.EnsureIndexesAsync();
     }
     catch (Exception ex)
     {
-        app.Logger.LogWarning(ex, "MongoDB startup initialization deferred. Will retry on first database operation.");
+        app.Logger.LogWarning(ex, "MongoDB index initialization deferred. Will retry on first database operation.");
     }
 }
 else
 {
-    app.Logger.LogInformation("MONGODB_URI not configured; using FileScanRepository at {DataDirectory}", dataDirectory);
+    app.Logger.LogInformation("MONGODB_URI not configured; using local fallback repositories.");
 }
+
+// Seed initial Admin user if none exists
+await app.Services.GetRequiredService<AuthService>().SeedDefaultAdminAsync();
 
 // Initialize scanner (non-fatal if Playwright requires on-demand initialization)
 try
@@ -127,7 +197,9 @@ if (config.Cors.Enabled)
 }
 
 app.UseHttpsRedirection();
+app.UseAuthentication();
 app.UseAuthorization();
+
 // Serve static files and SPA if wwwroot exists
 var wwwrootPath = Path.Combine(Directory.GetCurrentDirectory(), "wwwroot");
 if (Directory.Exists(wwwrootPath))

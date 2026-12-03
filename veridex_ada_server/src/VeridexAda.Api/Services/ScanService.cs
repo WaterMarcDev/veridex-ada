@@ -21,7 +21,13 @@ public class ScanService
         _logger = logger;
     }
 
-    public async Task<ScanResponse> CreateScanAsync(string url, int maxPages = 1, string? standard = "all", CancellationToken cancellationToken = default)
+    public async Task<ScanResponse> CreateScanAsync(
+        string url,
+        int maxPages = 1,
+        string? standard = "all",
+        string? userId = null,
+        string? userEmail = null,
+        CancellationToken cancellationToken = default)
     {
         var scanId = Guid.NewGuid().ToString();
         var clampedPages = Math.Clamp(maxPages, 1, 50);
@@ -31,6 +37,8 @@ public class ScanService
         var entity = new ScanEntity
         {
             Id = scanId,
+            UserId = userId,
+            UserEmail = userEmail,
             Url = normalizedUrl,
             Status = "pending",
             MaxPages = clampedPages,
@@ -105,6 +113,17 @@ public class ScanService
         return entities.Select(MapToResponse).ToList();
     }
 
+    public async Task<List<ScanResponse>> GetUserScansAsync(string userId, int limit = 100)
+    {
+        var entities = await _repository.GetByUserAsync(userId, limit);
+        return entities.Select(MapToResponse).ToList();
+    }
+
+    public async Task<List<ScanEntity>> GetAllScanEntitiesAsync(int limit = 1000)
+    {
+        return await _repository.GetAllAsync(limit);
+    }
+
     public async Task<bool> DeleteScanAsync(string id)
     {
         var entity = await _repository.GetByIdAsync(id);
@@ -120,6 +139,11 @@ public class ScanService
     public async Task DeleteAllScansAsync()
     {
         await _repository.DeleteAllAsync();
+    }
+
+    public async Task DeleteUserScansAsync(string userId)
+    {
+        await _repository.DeleteAllByUserAsync(userId);
     }
 
     private ScanResponse MapToResponse(ScanEntity entity)
