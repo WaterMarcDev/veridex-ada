@@ -23,13 +23,19 @@
               Use Current Domain ({{ detectedOrigin }})
             </button>
           </div>
-          <input
-            id="publicUrl"
-            v-model="publicUrl"
-            type="url"
-            class="input"
-            placeholder="https://YOUR-VERIDEX-ADA-DOMAIN.example"
-          />
+          <div class="input-with-icon">
+            <svg class="input-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M18 10h-1.26A8 8 0 1 0 9 20h9a5 5 0 0 0 0-10z" />
+            </svg>
+            <input
+              id="publicUrl"
+              v-model="publicUrl"
+              type="url"
+              spellcheck="false"
+              class="input input-mono"
+              placeholder="https://YOUR-VERIDEX-ADA-DOMAIN.example"
+            />
+          </div>
           <p class="help-text">
             Automatically detected from your current deployment address. Adjust only if your API is hosted on a separate custom domain.
           </p>
@@ -445,15 +451,13 @@ async function copySnippet() {
 }
 
 .title {
-  font-size: 2.25rem;
-  font-weight: 800;
-  color: #ffffff;
-  letter-spacing: -0.02em;
+  font-size: 2.35rem;
+  color: var(--color-text-title);
   margin-bottom: 0.5rem;
 }
 
 .subtitle {
-  color: #94a3b8;
+  color: var(--color-text-body);
   font-size: 1rem;
 }
 
@@ -464,28 +468,26 @@ async function copySnippet() {
 .notes-card {
   background: var(--color-bg-card);
   border-radius: 0.75rem;
-  border: 1px solid var(--color-border-subtle);
+  border: 1px solid var(--color-border);
   padding: 2.25rem;
   margin-bottom: 2rem;
-  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.25);
 }
 
 .section-title {
-  font-size: 1.25rem;
-  font-weight: 700;
-  color: #ffffff;
+  font-size: 1.35rem;
+  color: var(--color-text-title);
   margin-bottom: 1.25rem;
 }
 
 .section-desc {
-  color: #94a3b8;
+  color: var(--color-text-body);
   font-size: 0.875rem;
   margin-top: -0.75rem;
   margin-bottom: 1.5rem;
 }
 
 .snippet-desc {
-  color: #94a3b8;
+  color: var(--color-text-body);
   font-size: 0.875rem;
   margin-top: -0.75rem;
   margin-bottom: 1.25rem;
@@ -549,14 +551,19 @@ async function copySnippet() {
 .label {
   display: block;
   font-weight: 600;
-  color: #e2e8f0;
+  color: var(--color-text-title);
   font-size: 0.875rem;
+  margin-bottom: 0.5rem;
+}
+
+.label-row .label {
+  margin-bottom: 0;
 }
 
 .btn-link {
   background: none;
   border: none;
-  color: var(--color-primary);
+  color: var(--color-accent);
   font-size: 0.75rem;
   font-weight: 600;
   cursor: pointer;
@@ -565,18 +572,13 @@ async function copySnippet() {
 }
 
 .btn-link:hover {
-  color: var(--color-accent);
-}
-
-.select-input {
-  background: var(--color-bg-input);
-  color: #ffffff;
+  color: var(--color-text-white);
 }
 
 .help-text {
   margin-top: 0.5rem;
   font-size: 0.8125rem;
-  color: #64748b;
+  color: var(--color-text-muted);
 }
 
 .snippet-header {
@@ -598,17 +600,17 @@ async function copySnippet() {
 
 .code-container {
   border-radius: 0.5rem;
-  border: 1px solid rgba(255, 106, 0, 0.25);
+  border: 1px solid var(--color-border);
   overflow: hidden;
   max-width: 100%;
 }
 
 .code-block {
-  background: #090e1a;
-  color: #ff9d42;
+  background: var(--color-bg-input);
+  color: var(--color-accent);
   padding: 1.5rem;
   overflow-x: auto;
-  font-family: 'JetBrains Mono', 'Fira Code', 'Monaco', monospace;
+  font-family: var(--font-mono);
   font-size: 0.875rem;
   line-height: 1.6;
 }

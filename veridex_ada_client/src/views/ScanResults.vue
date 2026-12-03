@@ -154,7 +154,7 @@
             <div class="section-header">
               <h2 class="section-title">Violations ({{ filteredViolations.length }})</h2>
               <div class="filters">
-                <select v-model="impactFilter" class="filter-select">
+                <select v-model="impactFilter" class="input select-input filter-select">
                   <option value="">All Impacts</option>
                   <option value="critical">Critical</option>
                   <option value="serious">Serious</option>
@@ -878,17 +878,10 @@ onUnmounted(stopPolling);
 }
 
 .filter-select {
-  padding: 0.625rem 1rem;
-  background: var(--color-bg-input);
-  color: #ffffff;
-  border: 1px solid var(--color-border);
-  border-radius: 0.375rem;
+  width: auto;
+  min-width: 170px;
+  padding: 0.55rem 2.5rem 0.55rem 0.9rem;
   font-size: 0.875rem;
-}
-
-.filter-select:focus {
-  outline: none;
-  border-color: var(--color-primary);
 }
 
 .empty-state {
