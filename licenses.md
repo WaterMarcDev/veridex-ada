@@ -2,7 +2,7 @@
 
 **Project:** Veridex ADA (Auditing Platform & Embeddable Widget)  
 **Location:** `veridex-ada` (Backend: `veridex_ada_server`, Client: `veridex_ada_client`, Mobile/Desktop App: `veridex_ada_app`)  
-**Generated Date:** October 2026  
+**Generated Date:** December 2026  
 
 ---
 
@@ -26,6 +26,7 @@ All external libraries and packages utilized across both the backend (`veridex_a
 |---|---|---|---|---|
 | **Microsoft.AspNetCore.OpenApi** | `10.0.14` | **MIT** | Microsoft | Native OpenAPI / Swagger document generation for REST endpoints |
 | **Microsoft.Playwright** | `1.49.0` | **Apache-2.0** | Microsoft | Headless Chromium browser automation driver for running audits |
+| **MongoDB.Driver** | `3.14.1` | **Apache-2.0** | MongoDB Inc. | Official MongoDB C# driver for durable audit persistence (`MongoScanRepository`) |
 
 ### 2.2 Injected Audit Engine (In-Browser Runtime)
 
@@ -109,7 +110,7 @@ A scan of all 106 packages in `veridex_ada_client/node_modules` shows the follow
   - Maintain the original copyright notice in your distributed binaries or JavaScript bundles (standard bundlers like Vite automatically preserve these in source comments or license files).
 
 ### 5.2 Apache License 2.0
-- **Applies to:** `Microsoft.Playwright`, `TypeScript`, `xunit`, `FluentAssertions`.
+- **Applies to:** `Microsoft.Playwright`, `MongoDB.Driver`, `TypeScript`, `xunit`, `FluentAssertions`.
 - **Allowed Uses:**
   - Full commercial and proprietary distribution.
   - Includes an explicit patent grant protecting users from patent infringement claims by contributors.

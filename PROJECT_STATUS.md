@@ -9,9 +9,10 @@ Veridex ADA is a complete, enterprise-grade accessibility auditing platform with
 - ✅ **Backend (.NET 10)**: Playwright + embedded offline axe-core scanning (zero CDN dependency), BFS multi-page crawler with `/sitemap.xml` discovery, standards filtering (WCAG 2.1 AA, WCAG 2.2 AA, Section 508), SSRF defense, Chromium vector PDF + RFC 4180 CSV export engines.
 - ✅ **Frontend Dashboard (Vue 3 + TypeScript)**: VeriDex Solutions brand design, scope selection (1 to 10 pages), multi-page breakdown table, expandable selector inspector, and on-demand PDF report download from Results and History views.
 - ✅ **Embeddable Widget (IIFE)**: Zero-dependency Shadow DOM bundle (`veridex-ada.js`, ~103KB) providing 18+ instant user accommodations, built-in voice screen reader, and 5 one-click accessibility profiles with LocalStorage persistence.
-- ✅ **Documentation**: Updated `README.md`, `MANUAL.md`, `PROJECT_STATUS.md`, and `PROJECT_ANALYSIS.md`.
+- ✅ **Storage & Persistence**: Durable MongoDB persistence (`MongoScanRepository`, configured via `MONGODB_URI` / `MONGODB_DB`) surviving redeployments, with automatic `FileScanRepository` fallback and legacy JSON migration.
+- ✅ **Documentation**: Updated `README.md`, `MANUAL.md`, `PROJECT_STATUS.md`, `PROJECT_ANALYSIS.md`, `APPROACH_AND_METHODOLOGY.md`, `criterion.md`, and `licenses.md`.
 - ✅ **Automated Build System**: `scripts/build-all.sh` builds and stages the entire platform into a single-executable deployment.
-- ✅ **Test Verification**: 36/36 backend tests passing + 9/9 Vitest client tests passing.
+- ✅ **Test Verification**: 38/38 backend tests passing + 9/9 Vitest client tests passing.
 
 ---
 
@@ -22,9 +23,9 @@ Veridex ADA is a complete, enterprise-grade accessibility auditing platform with
 - **Scanning & Crawling Engine**: `AccessibilityScanner` with BFS same-origin crawler, subpage lifecycle isolation, and in-memory axe-core caching.
 - **PDF Reporting Engine**: `PdfReportGenerator` generating vector A4 PDF reports with executive summary, scorecard, multi-page breakdown table, and technical violation catalog.
 - **Security**: `UrlValidator` with multi-layer SSRF protection (loopback, private IPv4/IPv6, carrier-grade NAT, cloud metadata).
-- **Storage**: `FileScanRepository` with thread-safe JSON persistence.
+- **Storage**: `MongoScanRepository` (`MongoDB.Driver` 3.14) with automatic index creation, legacy JSON import, and `FileScanRepository` fallback.
 - **Scoring**: Severity-weighted algorithm (v1.0.0) with multi-page route averaging.
-- **Tests**: 36 passing unit and integration tests (URL SSRF validation, multi-page crawling, PDF layout, CSV reporting, scan repository).
+- **Tests**: 38 passing unit and integration tests (URL SSRF validation, multi-page crawling, PDF layout, CSV reporting, MongoDB BSON serialization & file repository).
 
 ### Frontend Dashboard (`veridex_ada_client/src/`)
 - **Views**:
@@ -46,7 +47,7 @@ Veridex ADA is a complete, enterprise-grade accessibility auditing platform with
 ## Build & Test Status
 
 ```bash
-# Backend Tests (36 passed, 0 failed)
+# Backend Tests (38 passed, 0 failed)
 dotnet test
 
 # Frontend Unit Tests (9 passed, 0 failed)

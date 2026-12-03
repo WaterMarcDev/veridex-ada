@@ -567,21 +567,30 @@ dotnet build
 
 ### Backend Configuration
 
-Edit `veridex_ada_server/src/VeridexAda.Api/appsettings.json`:
+Edit `veridex_ada_server/src/VeridexAda.Api/appsettings.json` (and configure `.env` for MongoDB):
 
 ```json
 {
   "Logging": {
     "LogLevel": {
       "Default": "Information",
-      "Microsoft.AspNetCore": "Warning"
+      "Microsoft.AspNetCore": "Warning",
+      "Microsoft.Playwright": "Warning"
     }
   },
   "AllowedHosts": "*",
   "Veridex": {
-    "PublicUrl": "http://localhost:5000",
     "DataDirectory": "./data",
-    "AllowedOrigins": ["*"]
+    "PublicUrl": null,
+    "Cors": {
+      "Enabled": true,
+      "AllowedOrigins": ["*"]
+    },
+    "MongoDb": {
+      "ConnectionString": "",
+      "DatabaseName": "ada_tool_veridex",
+      "CollectionName": "scans"
+    }
   }
 }
 ```
@@ -589,18 +598,21 @@ Edit `veridex_ada_server/src/VeridexAda.Api/appsettings.json`:
 **Configuration Options**:
 
 - `PublicUrl`: Your deployed domain (used in widget snippet generation)
-- `DataDirectory`: Where scan data is stored (relative or absolute path)
-- `AllowedOrigins`: CORS whitelist (use `["*"]` for development only)
+- `DataDirectory`: Local fallback / legacy JSON import directory when `MONGODB_URI` is unset
+- `Cors.AllowedOrigins`: CORS whitelist (use `["*"]` for development only)
+- `MongoDb` / `.env` (`MONGODB_URI`, `MONGODB_DB`, `MONGODB_COLLECTION`): Primary MongoDB connection settings (never commit `.env` with real credentials to Git)
 
 ### Environment-Specific Settings
 
-Override settings for production with environment variables:
+Configure MongoDB and production overrides via `.env` (copy `.env.example` to `.env`) or export environment variables:
 
 ```bash
+export MONGODB_URI="mongodb://<username>:<password>@<host>:27017/?authSource=admin"
+export MONGODB_DB="ada_tool_veridex"
 export Veridex__PublicUrl="https://veridex.example.com"
 export Veridex__DataDirectory="/var/veridex/data"
-export Veridex__AllowedOrigins__0="https://client1.com"
-export Veridex__AllowedOrigins__1="https://client2.com"
+export Veridex__Cors__AllowedOrigins__0="https://client1.com"
+export Veridex__Cors__AllowedOrigins__1="https://client2.com"
 
 dotnet run
 ```
@@ -666,9 +678,10 @@ For production, specify exact origins:
 
 ### Data Privacy
 
-- Scan data is stored locally in `DataDirectory`
-- No data is sent to external services (except axe-core CDN for scanning)
-- User widget preferences stored in browser localStorage only
+- Scan data is persisted in **MongoDB** (`ada_tool_veridex.scans`) when `MONGODB_URI` is set, or locally in `DataDirectory` as a fallback
+- Credentials are loaded from `.env` or host environment variables (`MONGODB_URI`) and excluded from Git via `.gitignore`
+- No scan data is sent to third-party analytics services
+- User widget preferences stored in browser `localStorage` only
 - Consider adding authentication if deploying publicly
 
 ---
@@ -681,7 +694,7 @@ For production, specify exact origins:
 - **Frontend**: `veridex_ada_client/src/`
 - **Widget**: `veridex_ada_client/src/widget/`
 - **Test Fixtures**: `fixtures/`
-- **Scan Data**: `data/` (created automatically)
+- **Scan Data**: Stored in MongoDB (`ada_tool_veridex.scans`) when `MONGODB_URI` is configured, or `data/` fallback directory
 
 ### Logs
 

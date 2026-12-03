@@ -2,7 +2,7 @@
 title: "VeriDex ADA — Our Approach, Scoring Criteria & Technology Stack"
 subtitle: "A Plain-English Guide to Website Accessibility Auditing, Compliance Heuristics, and Architecture"
 author: "VeriDex Solutions Engineering Team"
-date: "November 2026"
+date: "December 2026"
 geometry: margin=1in
 toc: true
 toc-depth: 3
@@ -229,7 +229,7 @@ $$\text{Domain Score} = \text{round}\left(\frac{1}{P} \sum_{i=1}^{P} \text{Score
 
 # Our Technology Stack: What We Use and Why
 
-Every library, framework, and tool in VeriDex ADA was selected to ensure enterprise speed, security, zero external database overhead, and cross-platform access.
+Every library, framework, and tool in VeriDex ADA was selected to ensure enterprise speed, security, durable database persistence, and cross-platform access.
 
 ```text
 +-------------------------------------------------------------------------+
@@ -262,11 +262,12 @@ Every library, framework, and tool in VeriDex ADA was selected to ensure enterpr
 |  • Standards Engine: WCAG 2.1 AA, WCAG 2.2 AA, Section 508, Full All   |
 +-------------------------------------------------------------------------+
                                     |
-             Reports & Diagnostics  | Thread-Safe JSON & Stream Pipeline
+             Reports & Diagnostics  | BSON Persistence & Stream Pipeline
                                     v
 +-------------------------------------------------------------------------+
 |  STORAGE & ENTERPRISE EXPORT INFRASTRUCTURE                             |
-|  • Persistence: FileScanRepository (Thread-Safe JSON, Zero DB Friction) |
+|  • Primary Database: MongoScanRepository (MongoDB, Indexed BSON Store)  |
+|  • Fallback Storage: FileScanRepository (Thread-Safe JSON when offline) |
 |  • Executive Vector PDF: Chromium Print Vector A4 Pipeline              |
 |  • Tabular Export: RFC 4180 CSV Violation Stream for Jira & DevOps      |
 +-------------------------------------------------------------------------+
@@ -303,9 +304,9 @@ Every library, framework, and tool in VeriDex ADA was selected to ensure enterpr
 - **Why Shadow DOM:** Standard scripts often conflict with the website's existing CSS styles. By rendering the widget inside a **Shadow DOM**, our widget's styles are completely isolated: host site styles cannot distort the widget, and the widget cannot break the host website's layout.
 - **Zero Dependencies:** Compiles into a single standalone JavaScript file (`veridex-ada.js`, ~103KB) that requires zero external libraries or jQuery.
 
-## Persistence: Thread-Safe FileScanRepository (JSON)
-- **Why We Chose It:** Requiring a PostgreSQL, MySQL, or SQL Server database increases hosting complexity, configuration friction, and operational costs.
-- **Benefits:** Audit results are stored as structured JSON files inside a local data directory protected by thread-safe read/write file locks. The application requires zero external database setup to deploy anywhere.
+## Persistence: MongoDB Primary Database & File Fallback
+- **Why We Chose It:** Ephemeral application containers and CI/CD folder redeployments can wipe local working directories. Storing audit records in an external **MongoDB** database (`ada_tool_veridex`, collection `scans`) guarantees durable, deployment-independent persistence.
+- **How It Works (`MongoScanRepository`):** Configured securely via environment variables or `.env` (`MONGODB_URI`, `MONGODB_DB`, never committed to Git), with indexed `createdAt` and `status` fields for fast history queries and automatic one-time migration of legacy JSON files. If `MONGODB_URI` is unset in an air-gapped local environment, the server transparently falls back to `FileScanRepository`.
 
 ---
 

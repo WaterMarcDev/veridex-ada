@@ -112,7 +112,7 @@ $$\text{Domain Score} = \text{round}\left(\frac{1}{P} \sum_{i=1}^{P} \text{Score
 ## 4. Score Tiers & Business Risk Matrix
 
 | Score Range | Conformance Rating | Color Indicator | Business & Legal Meaning |
-|:---:
+|:---:|---|---|---|
 | **90 – 100** | **Excellent (WCAG 2.1 AA Conforming)** | Emerald Green | **Low Legal & Commercial Risk.** The website demonstrates high accessibility hygiene. Minimal barriers present. Highly defensible against legal scrutiny. |
 | **70 – 89** | **Good (Minor Remediations Needed)** | Amber / Orange | **Moderate Risk.** Core functionality is generally accessible, but specific elements (often contrast or form tags) fail standards and need engineering attention. |
 | **50 – 69** | **Fair (Substantial Barriers)** | Orange / Red | **High Legal & Usability Risk.** Several major barriers prevent visitors with visual or motor impairments from using the site. Vulnerable to demand letters. |

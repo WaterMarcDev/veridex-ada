@@ -4,15 +4,31 @@ using VeridexAda.Api.Scanning;
 using VeridexAda.Api.Services;
 using VeridexAda.Api.Storage;
 
+DotEnvLoader.Load();
+
 var builder = WebApplication.CreateBuilder(args);
 
 // Configuration
 var config = new VeridexConfiguration();
 builder.Configuration.Bind("Veridex", config);
 
-// Ensure data directory exists
-var dataDirectory = Path.IsPathRooted(config.DataDirectory) 
-    ? config.DataDirectory 
+var mongoUri = builder.Configuration["MONGODB_URI"]
+    ?? builder.Configuration["Veridex:MongoDb:ConnectionString"]
+    ?? config.MongoDb.ConnectionString;
+
+var mongoDbName = builder.Configuration["MONGODB_DB"]
+    ?? builder.Configuration["Veridex:MongoDb:DatabaseName"]
+    ?? config.MongoDb.DatabaseName;
+
+var mongoCollectionName = builder.Configuration["MONGODB_COLLECTION"]
+    ?? builder.Configuration["Veridex:MongoDb:CollectionName"]
+    ?? config.MongoDb.CollectionName;
+
+var useMongoDb = !string.IsNullOrWhiteSpace(mongoUri);
+
+// Ensure local fallback/migration data directory exists
+var dataDirectory = Path.IsPathRooted(config.DataDirectory)
+    ? config.DataDirectory
     : Path.Combine(Directory.GetCurrentDirectory(), config.DataDirectory);
 
 if (!Directory.Exists(dataDirectory))
@@ -50,12 +66,43 @@ if (config.Cors.Enabled)
 }
 
 // Register services
-builder.Services.AddSingleton<IScanRepository>(sp => new FileScanRepository(dataDirectory));
+if (useMongoDb)
+{
+    builder.Services.AddSingleton<IScanRepository>(sp =>
+    {
+        var logger = sp.GetRequiredService<ILogger<MongoScanRepository>>();
+        return new MongoScanRepository(mongoUri!, mongoDbName, mongoCollectionName, logger);
+    });
+}
+else
+{
+    builder.Services.AddSingleton<IScanRepository>(sp => new FileScanRepository(dataDirectory));
+}
+
 builder.Services.AddSingleton<AccessibilityScanner>();
 builder.Services.AddScoped<PdfReportGenerator>();
 builder.Services.AddScoped<ScanService>();
 
 var app = builder.Build();
+
+// Ensure MongoDB indexes & migrate any legacy JSON files if MongoDB is empty
+if (app.Services.GetRequiredService<IScanRepository>() is MongoScanRepository mongoRepo)
+{
+    app.Logger.LogInformation("Using MongoDB storage backend (Database: {Database}, Collection: {Collection})", mongoDbName, mongoCollectionName);
+    try
+    {
+        await mongoRepo.EnsureIndexesAsync();
+        await mongoRepo.ImportLegacyJsonFilesAsync(dataDirectory);
+    }
+    catch (Exception ex)
+    {
+        app.Logger.LogWarning(ex, "MongoDB startup initialization deferred. Will retry on first database operation.");
+    }
+}
+else
+{
+    app.Logger.LogInformation("MONGODB_URI not configured; using FileScanRepository at {DataDirectory}", dataDirectory);
+}
 
 // Initialize scanner (non-fatal if Playwright requires on-demand initialization)
 try

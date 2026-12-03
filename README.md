@@ -25,11 +25,11 @@ Veridex ADA is a comprehensive accessibility solution consisting of two integrat
 - **Browser Automation**: Microsoft Playwright for Chromium
 - **Auditing Core**: axe-core accessibility engine (bundled as embedded assembly resource for zero network overhead and 100% offline air-gapped readiness)
 - **PDF Engine**: Chromium print pipeline generating vector A4 PDF reports
-- **Testing**: xUnit + FluentAssertions (36 unit & integration tests)
+- **Testing**: xUnit + FluentAssertions (38 unit & integration tests)
 
 ### Storage & Persistence
-- File-based JSON repository with thread-safe file locks
-- Zero external database dependencies required for deployment
+- **Primary Database**: MongoDB persistence (`MongoScanRepository` via `MongoDB.Driver`) configured via `.env` / environment variables (`MONGODB_URI`, `MONGODB_DB`), preserving audit history across all application redeployments
+- **Fallback Storage**: Thread-safe file-based JSON repository (`FileScanRepository`) automatically used when `MONGODB_URI` is not set
 
 ---
 
@@ -52,6 +52,17 @@ Veridex ADA is a comprehensive accessibility solution consisting of two integrat
 ```bash
 pwsh veridex_ada_server/src/VeridexAda.Api/bin/Release/net10.0/playwright.ps1 install chromium
 ```
+
+### Configure Storage (MongoDB Recommended for Production)
+
+Copy `.env.example` to `.env` (gitignored) or export environment variables on your host:
+
+```bash
+cp .env.example .env
+# Set MONGODB_URI and MONGODB_DB in .env (or export them in your deployment environment)
+```
+
+When `MONGODB_URI` is provided, all scans persist in MongoDB (`ada_tool_veridex.scans`). If omitted, the server falls back to local JSON files in `Veridex:DataDirectory`.
 
 ### Launch the Platform
 
@@ -138,11 +149,11 @@ Generate and copy your embed snippet from the **"Install Widget"** section of th
 cd veridex_ada_server
 dotnet test
 ```
-**36 automated tests** covering:
+**38 automated tests** covering:
 - URL validation and multi-tier SSRF protection
-- Scan repository CRUD and multi-page entity persistence
+- MongoDB BSON serialization round-trips & `FileScanRepository` CRUD persistence
 - Multi-page report HTML and executive scorecard generation
-- Health probe endpoints
+- Health probe endpoints (including active storage reporting)
 
 ### Frontend Tests
 ```bash

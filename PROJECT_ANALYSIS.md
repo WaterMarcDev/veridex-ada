@@ -51,9 +51,9 @@ The repository encapsulates two complementary products:
 │    • Multi-page breakdown tables & scores     │                          │
 │                                               │                          │
 │ 4. Storage & Persistence                      │                          │
-│    • FileScanRepository.cs                    │                          │
-│    • JSON file per scan (data/*.json)         │                          │
-│    • Thread-safe file locks                   │                          │
+│    • MongoScanRepository.cs (MongoDB BSON)   │                          │
+│    • FileScanRepository.cs (JSON fallback)  │                          │
+│    • .env / Environment-driven credentials   │                          │
 │                                               │                          │
 │ 5. REST Controller API                        │                          │
 │    • ScansController (/api/scans)             │                          │
@@ -115,7 +115,7 @@ Generates comprehensive legal-grade compliance audit reports directly via Chromi
 - `GET /api/scans/{id}/report.pdf`: Streams the rendered PDF report as a binary download.
 - `GET /api/scans/{id}/report.csv`: Streams structured RFC 4180 CSV report for Jira backlog integration.
 - `GET /api/scans`: Lists recent scans.
-- `DELETE /api/scans/{id}`: Removes a scan entity and JSON record.
+- `DELETE /api/scans/{id}`: Removes a scan entity from the active repository (MongoDB or JSON fallback).
 - `GET /api/health`: Health status probe.
 
 ---
@@ -143,6 +143,6 @@ A zero-dependency standalone bundle compiled via Vite into a single distribution
 
 ## 6. Verification & Test Suite
 
-- **Backend Unit & Integration Tests:** 36 xUnit tests passing with 0 failures (`dotnet test`).
+- **Backend Unit & Integration Tests:** 38 xUnit tests passing with 0 failures (`dotnet test`).
 - **Frontend Unit Tests:** 9 unit tests in Vitest covering API client operations, export URLs, and widget services (`npm run test`).
 - **Build Automation (`scripts/build-all.sh`):** End-to-end automated script compiling backend, running tests, compiling frontend, building widget, and staging static distribution to `wwwroot/`.
