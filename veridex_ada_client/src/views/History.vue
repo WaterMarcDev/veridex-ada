@@ -311,7 +311,7 @@ onMounted(() => {
 .title {
   font-size: 2.25rem;
   font-weight: 800;
-  color: #ffffff;
+  color: var(--color-text-white);
   letter-spacing: -0.02em;
 }
 
@@ -327,11 +327,11 @@ onMounted(() => {
 
 .status-card {
   background: var(--color-bg-card);
-  border: 1px solid var(--color-border-subtle);
+  border: 1px solid var(--color-border);
   border-radius: 0.75rem;
   padding: 3rem;
   text-align: center;
-  color: #94a3b8;
+  color: var(--color-text-body);
 }
 
 .spinner {
@@ -350,9 +350,9 @@ onMounted(() => {
 
 .error-message {
   padding: 1rem;
-  background: rgba(239, 68, 68, 0.15);
-  color: #f87171;
-  border: 1px solid rgba(239, 68, 68, 0.3);
+  background: var(--color-badge-error-bg);
+  color: var(--color-badge-error-text);
+  border: 1px solid var(--color-badge-error-border);
   border-radius: 0.5rem;
 }
 
@@ -383,13 +383,13 @@ onMounted(() => {
 }
 
 .empty-state h2 {
-  color: #ffffff;
+  color: var(--color-text-white);
   margin-bottom: 0.5rem;
   font-size: 1.5rem;
 }
 
 .empty-state p {
-  color: #94a3b8;
+  color: var(--color-text-body);
   margin-bottom: 1.5rem;
 }
 
@@ -426,7 +426,7 @@ onMounted(() => {
 .scan-url {
   font-size: 1.15rem;
   font-weight: 700;
-  color: #ffffff;
+  color: var(--color-text-white);
   text-decoration: none;
   display: block;
   margin-bottom: 0.5rem;
@@ -446,7 +446,7 @@ onMounted(() => {
 }
 
 .scan-date {
-  color: #64748b;
+  color: var(--color-text-muted);
 }
 
 .scan-actions {
@@ -460,17 +460,17 @@ onMounted(() => {
   display: inline-flex;
   align-items: center;
   gap: 0.35rem;
-  color: #ff914d;
-  border-color: rgba(255, 85, 0, 0.3);
+  color: var(--color-accent-orange);
+  border-color: rgba(198, 78, 39, 0.3);
   text-decoration: none;
   font-weight: 600;
   transition: all 0.2s ease;
 }
 
 .btn-pdf-action:hover {
-  background: rgba(255, 85, 0, 0.15);
+  background: rgba(198, 78, 39, 0.14);
   border-color: var(--color-primary);
-  color: #ffffff;
+  color: var(--color-text-white);
   transform: translateY(-1px);
 }
 

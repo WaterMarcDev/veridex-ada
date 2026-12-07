@@ -78,7 +78,7 @@ const statusText = computed(() => {
 .dl-track {
   height: 6px;
   width: 100%;
-  background: rgba(244, 240, 232, 0.08);
+  background: var(--color-bg-surface-hover);
   border-radius: 3px;
   overflow: hidden;
   position: relative;

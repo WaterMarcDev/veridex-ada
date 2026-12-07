@@ -24,6 +24,7 @@ All external libraries and packages utilized across both the backend (`veridex_a
 
 | Package Name | Version | License | Source / Publisher | Purpose in Project |
 |---|---|---|---|---|
+| **Microsoft.AspNetCore.Authentication.JwtBearer** | `10.*` | **MIT** | Microsoft | JWT Bearer token authentication middleware for API endpoints |
 | **Microsoft.AspNetCore.OpenApi** | `10.0.14` | **MIT** | Microsoft | Native OpenAPI / Swagger document generation for REST endpoints |
 | **Microsoft.Playwright** | `1.49.0` | **Apache-2.0** | Microsoft | Headless Chromium browser automation driver for running audits |
 | **MongoDB.Driver** | `3.14.1` | **Apache-2.0** | MongoDB Inc. | Official MongoDB C# driver for durable audit persistence (`MongoScanRepository`) |
@@ -55,6 +56,7 @@ All external libraries and packages utilized across both the backend (`veridex_a
 |---|---|---|---|---|
 | **vue** | `^3.5.0` | **MIT** | Evan You / Vue Core Team | Core reactive UI framework for Dashboard SPA and Widget UI |
 | **vue-router** | `^4.4.0` | **MIT** | Eduardo San Martin Morote / Vue Team | Client-side routing for the dashboard SPA |
+| **Google Fonts (`Cormorant Garamond`, `Plus Jakarta Sans`, `IBM Plex Mono`)** | Webfont | **OFL-1.1** | Google Fonts / Type Foundries | Editorial serif, clean sans-serif UI, and tabular monospace typography |
 
 ### 3.2 Development & Build Tooling Dependencies
 

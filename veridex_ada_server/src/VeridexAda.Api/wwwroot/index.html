@@ -1,16 +1,28 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" data-theme="light">
   <head>
     <meta charset="UTF-8" />
     <link rel="icon" type="image/png" href="/favicon.png" />
-    <meta name="theme-color" content="#0e0a09" />
+    <meta name="theme-color" content="#FAF7F2" />
+    <script>
+      (function () {
+        try {
+          var t = localStorage.getItem('veridex_ada_theme');
+          var mode = t === 'dark' ? 'dark' : 'light';
+          document.documentElement.setAttribute('data-theme', mode);
+          document.documentElement.style.colorScheme = mode;
+          var meta = document.querySelector('meta[name="theme-color"]');
+          if (meta) meta.setAttribute('content', mode === 'dark' ? '#0e0a09' : '#FAF7F2');
+        } catch (e) {}
+      })();
+    </script>
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>VeriDex ADA — Trusted Intelligence, Accessibility Transformed</title>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,500&family=IBM+Plex+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
-    <script type="module" crossorigin src="/assets/index-HxnBxgfd.js"></script>
-    <link rel="stylesheet" crossorigin href="/assets/index-DVRYcTvj.css">
+    <script type="module" crossorigin src="/assets/index-OGs4zvOx.js"></script>
+    <link rel="stylesheet" crossorigin href="/assets/index-M7X6Tutw.css">
   </head>
   <body>
     <div id="app"></div>

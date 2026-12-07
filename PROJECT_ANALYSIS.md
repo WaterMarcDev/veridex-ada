@@ -1,9 +1,9 @@
 # Veridex ADA — Comprehensive System Analysis & Architecture
 
 **Document Type:** Project Study & Technical Architecture Breakdown  
-**Author:** Antigravity AI  
-**Scope:** `veridex_ada` (Backend Engine, Frontend Client & Embeddable Widget)  
-**Status:** Complete, Verified, and Production-Ready
+**Author:** VeriDex Solutions Engineering  
+**Scope:** `veridex-ada` (Backend Engine, Auth & Admin API, Frontend Client & Embeddable Widget)  
+**Status:** Complete, Verified, and Production-Ready (`ui-admin-dashboard`)
 
 ---
 
@@ -12,8 +12,8 @@
 **Veridex ADA** is an enterprise-grade web accessibility platform engineered to automate compliance verification, generate detailed legal-grade audit reports, and deliver client-side accessibility remediation. It addresses the practical, technical, and legal challenges of WCAG (Web Content Accessibility Guidelines) and ADA (Americans with Disabilities Act) Title III compliance for web properties.
 
 The repository encapsulates two complementary products:
-1. **Veridex ADA Auditing Platform**: An automated diagnostic service that runs headless browser automation (Playwright Chromium) and executes axe-core accessibility audits on arbitrary target URLs. It supports **Single Page** and **Site-Wide Multi-Page Crawling** (up to 10 pages), calculating a transparent severity-weighted score, generating element-level violation reports with remediation guidance, and rendering pixel-perfect, downloadable **PDF Reports**.
-2. **Veridex ADA Embeddable Widget**: A lightweight, standalone IIFE JavaScript bundle (`veridex-ada.js`) that site owners embed on any web application or CMS with a single `<script>` tag. Rendered inside a Shadow DOM to isolate styles, it offers end-users 18+ instant accessibility accommodations, voice screen reader, and 5 one-click accessibility profiles (font scaling, high contrast, grayscale, readable typography, link underlines, custom text spacing, high-visibility focus indicator, and reduced motion).
+1. **Veridex ADA Auditing Platform**: An automated diagnostic service that runs headless browser automation (Playwright Chromium) and executes `axe-core` accessibility audits on target URLs. It enforces user-scoped JWT authentication, supports **Single Page** and **Site-Wide Multi-Page Crawling** (up to 50 pages with `/sitemap.xml` discovery), exposes live stage/page scan progress, calculates a transparent severity-weighted score, generates element-level violation reports, and exports downloadable **PDF** and **CSV** reports with streaming progress.
+2. **Veridex ADA Embeddable Widget**: A lightweight, standalone IIFE JavaScript bundle (`veridex-ada.js`, ~106 KB) embedded with `data-site-key` on customer websites. Rendered inside a Shadow DOM to isolate styles, it verifies domain access against the Admin Governance blocklist (`GET /api/widget/config`), sends privacy-safe telemetry (`POST /api/widget/telemetry`), and offers visitors 18+ accessibility accommodations, voice screen reader, and 5 one-click profiles.
 
 ---
 
@@ -21,45 +21,40 @@ The repository encapsulates two complementary products:
 
 ```
 ┌─────────────────────────────────────────────────────────────────────────────────────────┐
-│                                   Host Web Ecosystem                                   │
+│                                   Host Web Ecosystem                                    │
 └─────────────────────────────────────────────────────────────────────────────────────────┘
         │                                                                   ▲
         │ Target URL to scan (Single or Multi-Page)                         │ Embeds widget script
-        ▼                                                                   │ (<script src="...">)
+        ▼                                                                   │ (<script src="..." data-site-key="...">)
 ┌───────────────────────────────────────────────┐           ┌─────────────────────────────┐
 │              Veridex ADA Server               │           │      Veridex ADA Client     │
 │             (.NET 10 Web API)                 │           │     (Vue 3 / TypeScript)    │
 ├───────────────────────────────────────────────┤           ├─────────────────────────────┤
-│ 1. Security & Validation Layer                │           │ 1. Dashboard Application    │
-│    • UrlValidator.cs                          │           │    • Overview               │
-│    • Scheme & Loopback blocking               │           │    • NewAudit (Scope: 1-10) │
-│    • IPv4/IPv6 private range checks           │           │    • ScanResults (Reports)  │
-│    • Cloud metadata endpoint defense          │           │    • PDF Download Action    │
-│    • Redirect target verification             │           │    • History                │
-│                                               │           │    • InstallWidget          │
-│ 2. Scanning & Crawling Orchestrator           │           │                             │
-│    • AccessibilityScanner.cs                  │           │ 2. Embeddable Widget (IIFE) │
-│    • Playwright Headless Chromium             │           │    • Shadow DOM Mount       │
-│    • BFS Multi-Page link crawler              │           │    • WidgetButton.vue       │
-│    • In-memory axe-core engine evaluation     │           │    • WidgetPanel.vue        │
-│    • Concurrency limiter (SemaphoreSlim)      │           │    • WidgetPreferences.ts   │
-│    • Severity-weighted scoring algorithm      │           │    • LocalStorage cache     │
+│ 1. Security & Auth Layer                      │           │ 1. Dashboard Application    │
+│    • UrlValidator.cs (SSRF & redirect guard)  │           │    • Login & Auth Store     │
+│    • AuthService.cs (JWT + Refresh + PBKDF2)  │           │    • Overview               │
+│    • [Authorize] ownership & Admin roles      │           │    • NewAudit (1 or 50 pgs) │
+│                                               │           │    • ScanResults (Progress) │
+│ 2. Scanning, Crawling & Live Progress         │           │    • History (PDF/CSV Bar)  │
+│    • AccessibilityScanner.cs & Playwright     │           │    • InstallWidget (Sites)  │
+│    • ScanProgressTracker.cs (In-memory live)  │           │    • AdminDashboard         │
+│    • BFS crawler + /sitemap.xml discovery     │           │                             │
+│    • In-memory axe-core & reconnect guard     │           │ 2. Embeddable Widget (IIFE) │
+│                                               │           │    • Shadow DOM + Telemetry │
+│ 3. Reporting & Governance                     │           │    • Config & Block Check   │
+│    • PdfReportGenerator.cs & CSV export       │           │    • WidgetButton/Panel.vue │
+│    • WidgetAccessCache.cs & AdminController   │           │    • WidgetPreferences.ts   │
 │                                               │           └─────────────────────────────┘
-│ 3. Reporting Engine                           │                          ▲
-│    • PdfReportGenerator.cs                    │                          │
-│    • Vector Chromium PDF print engine         │                          │
-│    • Multi-page breakdown tables & scores     │                          │
-│                                               │                          │
-│ 4. Storage & Persistence                      │                          │
-│    • MongoScanRepository.cs (MongoDB BSON)   │                          │
-│    • FileScanRepository.cs (JSON fallback)  │                          │
-│    • .env / Environment-driven credentials   │                          │
+│ 4. Storage & Persistence                      │                          ▲
+│    • MongoScan / User / Widget Repositories   │                          │
+│    • Local/In-Memory fallback repositories    │                          │
 │                                               │                          │
 │ 5. REST Controller API                        │                          │
+│    • AuthController (/api/auth)               │                          │
 │    • ScansController (/api/scans)             │                          │
-│    • PDF Stream (/api/scans/{id}/report.pdf)  │                          │
-│    • HealthController (/api/health)           │                          │
-│    • Static SPA & Widget Hosting (/wwwroot) ──┼──────────────────────────┘
+│    • WidgetController (/api/widget)           │                          │
+│    • AdminController (/api/admin)             │                          │
+│    • HealthController & Static SPA Hosting ───┼──────────────────────────┘
 └───────────────────────────────────────────────┘  Serves compiled SPA and widget
 ```
 
@@ -75,74 +70,60 @@ To prevent the headless browser from being exploited as a Server-Side Request Fo
 - **Cloud Metadata Defense:** Blocks `169.254.169.254` and `metadata.google.internal`.
 - **Redirect Validation:** Every redirect destination encountered by Playwright is checked prior to continuing navigation.
 
-### 3.2 Scanning & Multi-Page Crawling Engine (`AccessibilityScanner.cs`)
-The scanning engine automates Chromium execution with high throughput and low overhead:
-- **Browser Concurrency Limiter:** Employs a `SemaphoreSlim(3, 3)` allowing up to 3 concurrent scans simultaneously.
-- **Embedded Offline Asset:** Pre-bundles `axe.min.js` directly as an embedded assembly resource within `VeridexAda.Api.dll`, eliminating all external CDN dependencies and guaranteeing 100% offline air-gapped readiness.
-- **BFS Multi-Page Crawler:**
-  - Evaluates internal same-origin links using JavaScript inside the browser context.
-  - Automatically filters out media, documents, and static assets (`.png`, `.pdf`, `.zip`, `.css`, `.js`).
-  - Re-validates every discovered link against SSRF defense before queueing.
-  - Limits traversal strictly to the user-selected scope (`1` to `50` pages) and discovers routes via DOM links and `/sitemap.xml`.
-- **SubPage Lifecycle Isolation:** Each audited subpage runs in an isolated `IPage` destroyed in a `finally` block, ensuring zero memory leaks and preventing cross-page global state or timer pollution.
-- **Selector Disambiguation:** In multi-page scans, affected element target selectors are prefixed with route indicators (e.g. `[/about] button.cta-btn`) so developers know exactly which route triggered the violation.
+### 3.2 Authentication & Authorization (`AuthService.cs`)
+- **Password Storage:** PBKDF2 (`PasswordHasher`) salted password hashing.
+- **Stateless + Stateful Token Lifecycle:** Short-lived HMAC-SHA256 JWT access tokens paired with rotating SHA-256 hashed refresh tokens.
+- **Bootstrap Admin:** Seeded automatically on startup from `ADMIN_EMAIL` and `ADMIN_PASSWORD` if no admin account exists.
+- **Ownership & Role Enforcement:** All `/api/scans` endpoints enforce ownership (`scan.UserId == CurrentUserId` or `admin`); all `/api/admin` endpoints require `admin` role.
+
+### 3.3 Scanning, Crawling & Live Progress (`AccessibilityScanner.cs`, `ScanProgressTracker.cs`)
+- **Detached Background Execution & Timeout Guard:** `ScanService` executes scans detached from `HttpContext.RequestAborted` with an internal 10-minute safety timeout and automatic Chromium reconnect if `!_browser.IsConnected`.
+- **Browser Concurrency Limiter:** Employs `SemaphoreSlim(3, 3)` allowing up to 3 concurrent scans simultaneously, reporting queue state if all workers are busy.
+- **Embedded Offline Asset:** Pre-bundles `axe.min.js` as an embedded assembly resource within `VeridexAda.Api.dll`.
+- **BFS Multi-Page Crawler:** Evaluates same-origin internal links plus `/sitemap.xml` discovery, filters static assets, re-validates links for SSRF, isolates each page in a fresh `IPage`, and tags selectors with route prefixes (`[/about] button.cta-btn`).
+- **In-Memory Live Progress:** `ScanProgressTracker` maintains monotonic progress (`stage`, `message`, `percent`, `pagesCompleted`, `pagesDiscovered`, `currentUrl`) in memory so `GET /api/scans/{id}` delivers real-time feedback with zero extra MongoDB write load.
 - **Transparent Severity-Weighted Scoring (v1.0.0):**
-  - Base score starts at 100 points.
-  - Per-rule deduction = $(\text{Impact Weight}) \times \min(N_{\text{nodes}}, 5)$, where:
-    - Critical = 10.0 pts/node (up to 50 pts/rule)
-    - Serious = 5.0 pts/node (up to 25 pts/rule)
-    - Moderate = 2.0 pts/node (up to 10 pts/rule)
-    - Minor = 0.5 pts/node (up to 2.5 pts/rule)
-  - Incomplete checks deduction = $N_{\text{incomplete}} \times 0.2$ pts.
-  - Per-Page Score: $\text{Score}_{\text{page}} = \max\Big(0, \, 100 - \sum \text{Deductions}_{\text{violations}} - (N_{\text{incomplete}} \times 0.2)\Big)$.
-  - Multi-page aggregate score is computed as the arithmetic mean across all audited routes: $\text{Domain Score} = \text{round}\left(\frac{1}{P} \sum_{i=1}^P \text{Score}_i\right)$.
+  - Starts at 100 points; per-rule deduction = $(\text{Impact Weight}) \times \min(N_{\text{nodes}}, 5)$ (Critical `10.0`, Serious `5.0`, Moderate `2.0`, Minor `0.5`) plus $N_{\text{incomplete}} \times 0.2$.
+  - Multi-page aggregate score averages all crawled route scores: $\text{Domain Score} = \text{round}\left(\frac{1}{P} \sum_{i=1}^P \text{Score}_i\right)$.
 
+### 3.4 Executive Reporting & Admin Governance
+- **`PdfReportGenerator.cs` & CSV Export:** Renders A4 vector PDFs and RFC 4180 CSVs, setting `Response.ContentLength` so web and mobile clients display accurate 2-stage download progress.
+- **`WidgetAccessCache.cs` & `AdminController.cs`:** Caches site config & domain block lookups (30s TTL with O(1) version invalidation on block/unblock) and empowers administrators to review usage analytics, suspend/restore users, and block/unblock domains globally or per site key.
 
-
-
-
-### 3.3 Executive PDF Reporting Engine (`PdfReportGenerator.cs`)
-Generates comprehensive legal-grade compliance audit reports directly via Chromium's vector PDF print engine:
-- **A4 Format & Print Media Styles:** Configured with headers, footers (`Page X of Y`), and page-break rules.
-- **Branded Executive Summary:** Features VeriDex logo, Audit ID, target URL, crawl scope, engine specifications, and compliance rating.
-- **Multi-Page Breakdown Table:** Detailed route-by-route table detailing Page Title, URL, score pill, violation count, pass count, and audit duration.
-- **In-Depth Technical Catalog:** Violations sorted by severity with rule IDs, descriptions, WCAG tags (`wcag2aa`, `wcag143`), and element selectors with code snippets.
-- **Verified Checks & Widget Guidance:** Lists passing checkpoints and guides widget remediation.
-
-### 3.4 REST Endpoints
-- `POST /api/scans`: Initiates single or multi-page audit (`{ url, maxPages }`).
-- `GET /api/scans/{id}`: Returns scan metadata, status, scores, per-page breakdown, and violations.
-- `GET /api/scans/{id}/report.pdf`: Streams the rendered PDF report as a binary download.
-- `GET /api/scans/{id}/report.csv`: Streams structured RFC 4180 CSV report for Jira backlog integration.
-- `GET /api/scans`: Lists recent scans.
-- `DELETE /api/scans/{id}`: Removes a scan entity from the active repository (MongoDB or JSON fallback).
-- `GET /api/health`: Health status probe.
+### 3.5 REST Endpoints
+- **Auth (`/api/auth`):** `POST /register`, `POST /login`, `POST /refresh`, `POST /logout`, `GET /me`
+- **Scans (`/api/scans`, `[Authorize]`):** `POST /api/scans`, `GET /api/scans/{id}`, `GET /api/scans/{id}/report.pdf`, `GET /api/scans/{id}/report.csv`, `GET /api/scans`, `DELETE /api/scans/{id}`, `DELETE /api/scans`
+- **Widget (`/api/widget`):** `GET /api/widget/config`, `POST /api/widget/telemetry`, `GET /api/widget/my-sites`
+- **Admin (`/api/admin`, `[Authorize(Roles = "admin")]`):** `GET /overview`, `GET /users`, `POST /users/{id}/status`, `GET /widget-sites`, `POST /widget-sites/block`, `POST /widget-sites/unblock`
+- **Health:** `GET /api/health`
 
 ---
 
 ## 4. Frontend Client Dashboard (`veridex_ada_client`)
 
-Built with Vue 3 and TypeScript, styled with the official VeriDex Solutions brand palette (`#080d19` midnight slate, `#ff5500` vibrant orange, `#ffa114` amber):
-- **Overview (`Overview.vue`):** High-level summary of auditing and widget capabilities with metrics cards.
-- **New Audit (`NewAudit.vue`):** URL input with quick-test samples and depth selector cards (Single Page, 3 Pages, 5 Pages, 10 Pages).
-- **Scan Results (`ScanResults.vue`):** Live polling status, aggregate score circle, per-page breakdown table, expandable selector inspector, and a **Download PDF Report** action.
-- **History (`History.vue`):** Paginated audit log with status badges, score pills, deletion controls, and a dedicated **Download PDF** button for every completed scan.
-- **Install Widget (`InstallWidget.vue`):** Deployment-aware code generator with automatic domain detection, position configuration, and one-click copy.
+Built with Vue 3 and TypeScript using the rebranded VeriDex editorial palette (`#0e0a09` / `#15100f` espresso-obsidian surfaces, `#c64e27` terracotta copper, `#d4a359` antique gold; `Cormorant Garamond`, `Plus Jakarta Sans`, and `IBM Plex Mono` fonts):
+- **Login (`Login.vue`):** Sign-in / registration and persistent JWT + refresh token store (`stores/auth.ts`).
+- **Overview (`Overview.vue`):** Executive summary of platform metrics and workflow links.
+- **New Audit (`NewAudit.vue`):** Target URL input, compliance standard selector, and scope toggle (Single Page or Full Website up to 50 pages).
+- **Scan Results (`ScanResults.vue`):** Resilient 1s polling, live progress bar (`percent`, stage, page counter, current URL, elapsed timer), score breakdown, violation inspector, and streaming PDF/CSV download progress (`DownloadProgressBar.vue`).
+- **History (`History.vue`):** Per-user audit log with score indicators, deletion controls, and streaming PDF/CSV exports.
+- **Install Widget (`InstallWidget.vue`):** Snippet builder with automatic `data-site-key` injection plus live **My Deployed Websites** telemetry table.
+- **Admin Dashboard (`AdminDashboard.vue`):** Platform overview KPIs, user status controls, and live widget domain blocking/unblocking.
 
 ---
 
 ## 5. Embeddable Widget (`veridex-ada.js`)
 
 A zero-dependency standalone bundle compiled via Vite into a single distribution script:
-- **Shadow DOM Encapsulation:** Shields widget styles from host site CSS collisions and prevents widget styles from leaking into host DOM.
-- **8 Accessibility Remediations:** Text scaling (-2 to +5), high contrast inversion, grayscale, forced link underlines, high-legibility sans typography, expanded text spacing, high-visibility focus indicator, and reduced motion.
-- **Resilient Script Discovery:** Discovers script attributes via `document.currentScript` with querySelector fallbacks for asynchronous/GTM loaders.
-- **LocalStorage State:** Automatically retains end-user preferences across pages.
+- **Shadow DOM Encapsulation:** Shields widget styles from host CSS collisions.
+- **18+ Accommodations & 5 Profiles:** Voice Screen Reader (Web Speech TTS), Reading Mask, Large Cursor, 5 one-click profiles, text scaling, contrast/grayscale modes, heading highlighter, dyslexia-friendly font, reduced motion, and hide images.
+- **Domain Verification & Telemetry (`WidgetTelemetry.ts`):** Verifies host permission on startup (`403`/blocked domains automatically abort or tear down DOM mount) and tracks usage per `data-site-key`.
+- **LocalStorage State:** Retains visitor preferences across page visits.
 
 ---
 
 ## 6. Verification & Test Suite
 
-- **Backend Unit & Integration Tests:** 38 xUnit tests passing with 0 failures (`dotnet test`).
-- **Frontend Unit Tests:** 9 unit tests in Vitest covering API client operations, export URLs, and widget services (`npm run test`).
+- **Backend Unit & Integration Tests:** 41 xUnit tests passing with 0 failures (`dotnet test`).
+- **Frontend Unit Tests:** 9 unit tests in Vitest covering API client operations, export URLs, and widget services (`npm run test:run`).
 - **Build Automation (`scripts/build-all.sh`):** End-to-end automated script compiling backend, running tests, compiling frontend, building widget, and staging static distribution to `wwwroot/`.

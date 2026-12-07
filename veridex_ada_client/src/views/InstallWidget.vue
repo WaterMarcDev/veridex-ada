@@ -509,9 +509,9 @@ async function copySnippet() {
 }
 
 .tab-btn {
-  background: rgba(255, 255, 255, 0.05);
+  background: var(--color-bg-surface-soft);
   border: 1px solid transparent;
-  color: #94a3b8;
+  color: var(--color-text-body);
   padding: 0.5rem 1rem;
   border-radius: 0.375rem;
   font-size: 0.8125rem;
@@ -523,14 +523,14 @@ async function copySnippet() {
 }
 
 .tab-btn:hover {
-  color: #ffffff;
-  background: rgba(255, 255, 255, 0.09);
+  color: var(--color-text-white);
+  background: var(--color-bg-surface-hover);
 }
 
 .tab-btn.active {
-  background: rgba(255, 85, 0, 0.15);
+  background: var(--color-primary-glow);
   border-color: var(--color-primary);
-  color: #ffffff;
+  color: var(--color-text-white);
 }
 
 .form-group {
@@ -590,10 +590,10 @@ async function copySnippet() {
 
 .warning-message {
   padding: 0.875rem 1rem;
-  background: rgba(245, 158, 11, 0.15);
-  border: 1px solid rgba(245, 158, 11, 0.3);
+  background: var(--color-badge-warning-bg);
+  border: 1px solid var(--color-badge-warning-border);
   border-radius: 0.375rem;
-  color: #fbbf24;
+  color: var(--color-badge-warning-text);
   margin-bottom: 1rem;
   font-size: 0.875rem;
 }
@@ -606,7 +606,7 @@ async function copySnippet() {
 }
 
 .code-block {
-  background: var(--color-bg-input);
+  background: var(--color-bg-code);
   color: var(--color-accent);
   padding: 1.5rem;
   overflow-x: auto;
@@ -647,22 +647,23 @@ async function copySnippet() {
 .step-title {
   font-size: 1.05rem;
   font-weight: 700;
-  color: #ffffff;
+  color: var(--color-text-white);
   margin-bottom: 0.35rem;
 }
 
 .step-content p {
-  color: #94a3b8;
+  color: var(--color-text-body);
   font-size: 0.875rem;
   line-height: 1.6;
 }
 
 .step-content code {
-  background: #131d33;
+  background: var(--color-bg-code);
   color: var(--color-accent);
   padding: 0.2rem 0.4rem;
   border-radius: 4px;
   font-size: 0.8125rem;
+  border: 1px solid var(--color-border-subtle);
 }
 
 /* Features Showcase Card & Categories Grid */
@@ -673,8 +674,8 @@ async function copySnippet() {
 }
 
 .feature-category {
-  background: rgba(15, 23, 42, 0.5);
-  border: 1px solid var(--color-border-subtle);
+  background: var(--color-bg-elevated);
+  border: 1px solid var(--color-border);
   border-radius: 0.625rem;
   padding: 1.25rem 1.5rem;
 }
@@ -684,7 +685,7 @@ async function copySnippet() {
   align-items: center;
   gap: 0.625rem;
   margin-bottom: 1rem;
-  border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+  border-bottom: 1px solid var(--color-border-subtle);
   padding-bottom: 0.5rem;
 }
 
@@ -695,7 +696,7 @@ async function copySnippet() {
 .category-title {
   font-size: 1.05rem;
   font-weight: 700;
-  color: #ffffff;
+  color: var(--color-text-white);
 }
 
 .cat-list {
@@ -707,9 +708,9 @@ async function copySnippet() {
 .cat-list li {
   padding: 0.625rem 0;
   font-size: 0.84rem;
-  color: #94a3b8;
+  color: var(--color-text-body);
   line-height: 1.55;
-  border-bottom: 1px solid rgba(255, 255, 255, 0.04);
+  border-bottom: 1px solid var(--color-border-subtle);
 }
 
 .cat-list li:last-child {
@@ -717,7 +718,7 @@ async function copySnippet() {
 }
 
 .cat-list strong {
-  color: #f1f5f9;
+  color: var(--color-text-title);
   font-weight: 600;
 }
 
@@ -728,7 +729,7 @@ async function copySnippet() {
 
 .notes-list li {
   padding: 0.75rem 0;
-  color: #94a3b8;
+  color: var(--color-text-body);
   font-size: 0.875rem;
   line-height: 1.6;
   border-bottom: 1px solid var(--color-border-subtle);
@@ -739,7 +740,7 @@ async function copySnippet() {
 }
 
 .notes-list strong {
-  color: #ffffff;
+  color: var(--color-text-white);
   font-weight: 600;
 }
 

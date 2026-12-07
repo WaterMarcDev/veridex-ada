@@ -10,8 +10,11 @@ import Methodology from './views/Methodology.vue';
 import Login from './views/Login.vue';
 import AdminDashboard from './views/AdminDashboard.vue';
 import { useAuth } from './stores/auth';
+import { initTheme } from './stores/theme';
 
 import './styles/main.css';
+
+initTheme();
 
 const router = createRouter({
   history: createWebHistory(),

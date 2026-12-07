@@ -140,6 +140,7 @@ async function handleSubmit() {
   border: 1px solid var(--color-border);
   border-radius: 12px;
   padding: 2.5rem 2.25rem;
+  box-shadow: var(--color-shadow-card);
 }
 
 .auth-header {
@@ -231,9 +232,9 @@ async function handleSubmit() {
 .auth-error {
   padding: 0.75rem 0.9rem;
   border-radius: 6px;
-  background: rgba(224, 90, 90, 0.1);
-  border: 1px solid rgba(224, 90, 90, 0.3);
-  color: #f4a3a3;
+  background: var(--color-badge-error-bg);
+  border: 1px solid var(--color-badge-error-border);
+  color: var(--color-badge-error-text);
   font-size: 0.85rem;
 }
 

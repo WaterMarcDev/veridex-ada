@@ -4,28 +4,46 @@
       <div class="nav-container">
         <router-link to="/" class="nav-brand" aria-label="VeriDex ADA Home">
           <div class="brand-logo-wrap">
-            <img src="/veridex-logo.png" alt="VeriDex" class="brand-logo-img" />
+            <img :src="brandLogoSrc" alt="VeriDex" class="brand-logo-img" />
             <span class="brand-badge">ADA</span>
           </div>
         </router-link>
 
-        <div class="nav-links" v-if="auth.isAuthenticated.value">
-          <router-link to="/" class="nav-link">Overview</router-link>
-          <router-link to="/audit" class="nav-link">New Audit</router-link>
-          <router-link to="/methodology" class="nav-link">Methodology</router-link>
-          <router-link to="/history" class="nav-link">History</router-link>
-          <router-link to="/install" class="nav-link">Install Widget</router-link>
-          <router-link v-if="auth.isAdmin.value" to="/admin" class="nav-link nav-admin">Admin</router-link>
+        <div class="nav-right">
+          <div class="nav-links" v-if="auth.isAuthenticated.value">
+            <router-link to="/" class="nav-link">Overview</router-link>
+            <router-link to="/audit" class="nav-link">New Audit</router-link>
+            <router-link to="/methodology" class="nav-link">Methodology</router-link>
+            <router-link to="/history" class="nav-link">History</router-link>
+            <router-link to="/install" class="nav-link">Install Widget</router-link>
+            <router-link v-if="auth.isAdmin.value" to="/admin" class="nav-link nav-admin">Admin</router-link>
 
-          <div class="user-menu">
-            <span class="user-name" :title="auth.user.value?.email">{{ auth.user.value?.name }}</span>
-            <button type="button" class="btn-signout" @click="handleLogout">Sign Out</button>
+            <div class="user-menu">
+              <span class="user-name" :title="auth.user.value?.email">{{ auth.user.value?.name }}</span>
+              <button type="button" class="btn-signout" @click="handleLogout">Sign Out</button>
+            </div>
           </div>
-        </div>
 
-        <div class="nav-links" v-else>
-          <router-link to="/methodology" class="nav-link">Methodology</router-link>
-          <router-link to="/login" class="btn btn-primary nav-cta">Sign In</router-link>
+          <div class="nav-links" v-else>
+            <router-link to="/methodology" class="nav-link">Methodology</router-link>
+            <router-link to="/login" class="btn btn-primary nav-cta">Sign In</router-link>
+          </div>
+
+          <button
+            type="button"
+            class="btn-theme-toggle"
+            @click="toggleTheme"
+            :aria-label="isDark ? 'Switch to light theme' : 'Switch to dark theme'"
+            :title="isDark ? 'Switch to light theme' : 'Switch to dark theme'"
+          >
+            <svg v-if="isDark" class="theme-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <circle cx="12" cy="12" r="4"></circle>
+              <path d="M12 2v2m0 16v2M4.93 4.93l1.41 1.41m11.32 11.32l1.41 1.41M2 12h2m16 0h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"></path>
+            </svg>
+            <svg v-else class="theme-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>
+            </svg>
+          </button>
         </div>
       </div>
     </nav>
@@ -38,7 +56,7 @@
       <div class="footer-container">
         <div class="footer-brand">
           <div class="brand-logo-wrap">
-            <img src="/veridex-logo.png" alt="VeriDex" class="footer-logo-img" />
+            <img :src="brandLogoSrc" alt="VeriDex" class="footer-logo-img" />
             <span class="brand-badge">ADA</span>
           </div>
           <p class="footer-tagline">
@@ -75,9 +93,11 @@
 import { onMounted } from 'vue';
 import { useRouter } from 'vue-router';
 import { useAuth } from './stores/auth';
+import { useTheme } from './stores/theme';
 
 const auth = useAuth();
 const router = useRouter();
+const { isDark, brandLogoSrc, toggleTheme } = useTheme();
 
 async function handleLogout() {
   await auth.logout();
@@ -150,6 +170,12 @@ onMounted(() => {
   border-radius: 4px;
 }
 
+.nav-right {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+
 .nav-links {
   display: flex;
   align-items: center;
@@ -199,6 +225,33 @@ onMounted(() => {
   white-space: nowrap;
 }
 
+.btn-theme-toggle {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 34px;
+  height: 34px;
+  padding: 0;
+  background: transparent;
+  border: 1px solid var(--color-border);
+  color: var(--color-text-muted);
+  border-radius: 50%;
+  flex-shrink: 0;
+  transition: background-color 0.2s ease, border-color 0.2s ease, color 0.2s ease;
+}
+
+.btn-theme-toggle:hover {
+  background: var(--color-bg-surface-hover);
+  border-color: var(--color-border-strong);
+  color: var(--color-text-white);
+}
+
+.theme-icon {
+  width: 16px;
+  height: 16px;
+  flex-shrink: 0;
+}
+
 .btn-signout {
   background: transparent;
   border: 1px solid var(--color-border);
@@ -212,7 +265,7 @@ onMounted(() => {
 
 .btn-signout:hover {
   color: var(--color-text-white);
-  border-color: rgba(244, 240, 232, 0.28);
+  border-color: var(--color-border-strong);
 }
 
 .nav-cta {
@@ -227,7 +280,7 @@ onMounted(() => {
 
 /* Footer */
 .app-footer {
-  background: #070a11;
+  background: var(--color-bg-footer);
   border-top: 1px solid var(--color-border);
   padding: 3rem 1.5rem 2rem;
   margin-top: auto;
@@ -306,6 +359,12 @@ onMounted(() => {
     padding: 0.85rem 0;
     flex-direction: column;
     gap: 0.85rem;
+  }
+
+  .nav-right {
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 0.75rem;
   }
 
   .nav-links {

@@ -601,7 +601,7 @@ onMounted(loadAll);
 
 .bar-track {
   height: 6px;
-  background: rgba(244, 240, 232, 0.07);
+  background: var(--color-bg-surface-hover);
   border-radius: 3px;
   overflow: hidden;
 }
@@ -665,7 +665,7 @@ onMounted(loadAll);
   font-size: 0.82rem;
   padding: 0.2rem 0.5rem;
   border-radius: 4px;
-  background: rgba(244, 240, 232, 0.07);
+  background: var(--color-bg-surface-hover);
   color: var(--color-text-white);
 }
 
@@ -747,7 +747,7 @@ onMounted(loadAll);
 }
 
 .expand-row td {
-  background: rgba(244, 240, 232, 0.02);
+  background: var(--color-bg-surface-soft);
 }
 
 .sub-sites {
