@@ -24,6 +24,24 @@ var mongoCollectionName = builder.Configuration["MONGODB_COLLECTION"]
     ?? builder.Configuration["Veridex:MongoDb:CollectionName"]
     ?? config.MongoDb.CollectionName;
 
+static string? FirstNonEmpty(params string?[] values) =>
+    values.FirstOrDefault(v => !string.IsNullOrWhiteSpace(v))?.Trim();
+
+config.CiCd.AdminSecret = FirstNonEmpty(
+    builder.Configuration["CI_ADMIN_SECRET"],
+    builder.Configuration["Veridex:CiCd:AdminSecret"],
+    config.CiCd.AdminSecret);
+
+config.CiCd.KeysCollectionName = FirstNonEmpty(
+    builder.Configuration["MONGODB_CI_KEYS_COLLECTION"],
+    builder.Configuration["Veridex:CiCd:KeysCollectionName"],
+    config.CiCd.KeysCollectionName) ?? "ci_keys";
+
+if (bool.TryParse(builder.Configuration["CICD_EXPOSE_OPENAPI"], out var exposeOpenApiEnv))
+{
+    config.CiCd.ExposeOpenApi = exposeOpenApiEnv;
+}
+
 var useMongoDb = !string.IsNullOrWhiteSpace(mongoUri);
 
 // Ensure local fallback/migration data directory exists
@@ -37,6 +55,7 @@ if (!Directory.Exists(dataDirectory))
 }
 
 // Add services to the container
+builder.Services.AddSingleton(config);
 builder.Services.AddControllers();
 builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddOpenApi();
@@ -73,14 +92,21 @@ if (useMongoDb)
         var logger = sp.GetRequiredService<ILogger<MongoScanRepository>>();
         return new MongoScanRepository(mongoUri!, mongoDbName, mongoCollectionName, logger);
     });
+    builder.Services.AddSingleton<ICiKeyRepository>(sp =>
+    {
+        var logger = sp.GetRequiredService<ILogger<MongoCiKeyRepository>>();
+        return new MongoCiKeyRepository(mongoUri!, mongoDbName, config.CiCd.KeysCollectionName, logger);
+    });
 }
 else
 {
     builder.Services.AddSingleton<IScanRepository>(sp => new FileScanRepository(dataDirectory));
+    builder.Services.AddSingleton<ICiKeyRepository>(sp => new FileCiKeyRepository(dataDirectory));
 }
 
 builder.Services.AddSingleton<AccessibilityScanner>();
 builder.Services.AddScoped<PdfReportGenerator>();
+builder.Services.AddScoped<CiKeyService>();
 builder.Services.AddScoped<ScanService>();
 
 var app = builder.Build();
@@ -93,6 +119,10 @@ if (app.Services.GetRequiredService<IScanRepository>() is MongoScanRepository mo
     {
         await mongoRepo.EnsureIndexesAsync();
         await mongoRepo.ImportLegacyJsonFilesAsync(dataDirectory);
+        if (app.Services.GetRequiredService<ICiKeyRepository>() is MongoCiKeyRepository mongoKeyRepo)
+        {
+            await mongoKeyRepo.EnsureIndexesAsync();
+        }
     }
     catch (Exception ex)
     {
@@ -116,9 +146,36 @@ catch (Exception ex)
 }
 
 // Configure the HTTP request pipeline
-if (app.Environment.IsDevelopment())
+if (app.Environment.IsDevelopment() || config.CiCd.ExposeOpenApi)
 {
     app.MapOpenApi();
+
+    app.MapGet("/swagger", () => Results.Redirect("/swagger/index.html", permanent: false));
+    app.MapGet("/swagger/index.html", (HttpContext ctx) =>
+    {
+        ctx.Response.ContentType = "text/html; charset=utf-8";
+        return ctx.Response.WriteAsync("""
+            <!DOCTYPE html>
+            <html lang="en">
+            <head>
+              <meta charset="UTF-8" />
+              <title>VeriDex ADA API — Swagger UI</title>
+              <link rel="stylesheet" href="https://unpkg.com/swagger-ui-dist@5/swagger-ui.css" />
+            </head>
+            <body>
+              <div id="swagger-ui"></div>
+              <script src="https://unpkg.com/swagger-ui-dist@5/swagger-ui-bundle.js"></script>
+              <script>
+                window.ui = SwaggerUIBundle({
+                  url: '/openapi/v1.json',
+                  dom_id: '#swagger-ui',
+                  persistAuthorization: true
+                });
+              </script>
+            </body>
+            </html>
+            """);
+    });
 }
 
 if (config.Cors.Enabled)

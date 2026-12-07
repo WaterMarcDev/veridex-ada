@@ -9,6 +9,8 @@ public record ScanResponse
     public DateTime? CompletedAt { get; init; }
     public ScanResult? Result { get; init; }
     public string? Error { get; init; }
+    public ViolationImpactSummary? Summary { get; init; }
+    public CiMetadata? CiMetadata { get; init; }
 }
 
 public record ScanResult

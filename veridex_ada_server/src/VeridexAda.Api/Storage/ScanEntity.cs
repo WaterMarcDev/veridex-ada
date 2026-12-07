@@ -13,4 +13,5 @@ public class ScanEntity
     public string? Standard { get; set; } = "all";
     public ScanResult? Result { get; set; }
     public string? Error { get; set; }
+    public CiMetadata? CiMetadata { get; set; }
 }

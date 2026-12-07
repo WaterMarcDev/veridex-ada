@@ -2,6 +2,7 @@ using Microsoft.AspNetCore.Mvc;
 using VeridexAda.Api.Contracts;
 using VeridexAda.Api.Reporting;
 using VeridexAda.Api.Services;
+using VeridexAda.Api.Storage;
 
 namespace VeridexAda.Api.Controllers;
 
@@ -11,16 +12,19 @@ public class ScansController : ControllerBase
 {
     private readonly ScanService _scanService;
     private readonly PdfReportGenerator _pdfReportGenerator;
+    private readonly CiKeyService? _ciKeyService;
     private readonly ILogger<ScansController> _logger;
 
     public ScansController(
         ScanService scanService,
         PdfReportGenerator pdfReportGenerator,
-        ILogger<ScansController> logger)
+        ILogger<ScansController> logger,
+        CiKeyService? ciKeyService = null)
     {
         _scanService = scanService;
         _pdfReportGenerator = pdfReportGenerator;
         _logger = logger;
+        _ciKeyService = ciKeyService;
     }
 
     /// <summary>
@@ -29,6 +33,7 @@ public class ScansController : ControllerBase
     [HttpPost]
     [ProducesResponseType(typeof(ScanResponse), StatusCodes.Status202Accepted)]
     [ProducesResponseType(typeof(ErrorResponse), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(ErrorResponse), StatusCodes.Status401Unauthorized)]
     public async Task<IActionResult> CreateScan([FromBody] ScanRequest request, CancellationToken cancellationToken)
     {
         if (string.IsNullOrWhiteSpace(request.Url))
@@ -36,9 +41,29 @@ public class ScansController : ControllerBase
             return BadRequest(new ErrorResponse { Error = "URL is required" });
         }
 
+        CiKeyEntity? authenticatedKey = null;
+        if (Request?.Headers.TryGetValue("X-Api-Key", out var rawApiKey) == true &&
+            !string.IsNullOrWhiteSpace(rawApiKey))
+        {
+            authenticatedKey = _ciKeyService != null
+                ? await _ciKeyService.ValidateKeyAsync(rawApiKey.ToString())
+                : null;
+
+            if (authenticatedKey == null)
+            {
+                return Unauthorized(new ErrorResponse { Error = "Invalid or revoked CI API key." });
+            }
+        }
+
         try
         {
-            var response = await _scanService.CreateScanAsync(request.Url, request.MaxPages, request.Standard, cancellationToken);
+            var ciMetadata = BuildCiMetadata(request, authenticatedKey);
+            var response = await _scanService.CreateScanAsync(
+                request.Url,
+                request.MaxPages,
+                request.Standard,
+                cancellationToken,
+                ciMetadata);
             return AcceptedAtAction(nameof(GetScan), new { id = response.Id }, response);
         }
         catch (Exception ex)
@@ -53,9 +78,22 @@ public class ScansController : ControllerBase
     /// </summary>
     [HttpGet("{id}")]
     [ProducesResponseType(typeof(ScanResponse), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ErrorResponse), StatusCodes.Status401Unauthorized)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
     public async Task<IActionResult> GetScan(string id)
     {
+        if (Request?.Headers.TryGetValue("X-Api-Key", out var rawApiKey) == true &&
+            !string.IsNullOrWhiteSpace(rawApiKey))
+        {
+            var validKey = _ciKeyService != null
+                ? await _ciKeyService.ValidateKeyAsync(rawApiKey.ToString())
+                : null;
+            if (validKey == null)
+            {
+                return Unauthorized(new ErrorResponse { Error = "Invalid or revoked CI API key." });
+            }
+        }
+
         var scan = await _scanService.GetScanAsync(id);
         
         if (scan == null)
@@ -64,6 +102,30 @@ public class ScansController : ControllerBase
         }
 
         return Ok(scan);
+    }
+
+    private static CiMetadata? BuildCiMetadata(ScanRequest request, CiKeyEntity? key)
+    {
+        if (key == null &&
+            string.IsNullOrWhiteSpace(request.Source) &&
+            string.IsNullOrWhiteSpace(request.Repository) &&
+            string.IsNullOrWhiteSpace(request.Branch) &&
+            !request.PrNumber.HasValue &&
+            string.IsNullOrWhiteSpace(request.CommitSha))
+        {
+            return null;
+        }
+
+        return new CiMetadata
+        {
+            Source = string.IsNullOrWhiteSpace(request.Source) ? (key != null ? "ci" : null) : request.Source,
+            Repository = request.Repository,
+            Branch = request.Branch,
+            PrNumber = request.PrNumber,
+            CommitSha = request.CommitSha,
+            CiKeyId = key?.Id,
+            CiKeyName = key?.Name
+        };
     }
 
     /// <summary>
