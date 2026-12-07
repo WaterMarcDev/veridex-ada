@@ -233,6 +233,10 @@ public class CiControllerTests : IDisposable
         schemes.TryGetProperty("AdminSecretAuth", out _).Should().BeTrue();
         schemes.TryGetProperty("BearerAuth", out _).Should().BeTrue();
 
+        var servers = doc.RootElement.GetProperty("servers");
+        servers.GetArrayLength().Should().BeGreaterThan(0);
+        servers[0].GetProperty("url").GetString().Should().Be("/");
+
         var swaggerRes = await client.GetAsync("/swagger/index.html");
         swaggerRes.StatusCode.Should().Be(HttpStatusCode.OK);
         var swaggerHtml = await swaggerRes.Content.ReadAsStringAsync();
