@@ -170,12 +170,12 @@ onMounted(async () => {
 }
 
 .title-white {
-  color: #ffffff;
+  color: var(--color-text-white);
 }
 
 .title-orange {
   color: var(--color-primary);
-  background: linear-gradient(135deg, #d4a359 0%, #c64e27 100%);
+  background: var(--color-hero-gradient);
   -webkit-background-clip: text;
   -webkit-text-fill-color: transparent;
 }
@@ -183,7 +183,7 @@ onMounted(async () => {
 .hero-subtitle {
   font-size: 1.125rem;
   line-height: 1.7;
-  color: #94a3b8;
+  color: var(--color-text-body);
   max-width: 720px;
   margin-bottom: 2.25rem;
 }
@@ -203,14 +203,14 @@ onMounted(async () => {
 
 .btn-outline {
   background: transparent;
-  color: #e2e8f0;
+  color: var(--color-text-title);
   border: 1px solid var(--color-border);
 }
 
 .btn-outline:hover {
-  background: rgba(255, 255, 255, 0.05);
-  border-color: rgba(255, 255, 255, 0.2);
-  color: #ffffff;
+  background: var(--color-bg-surface-hover);
+  border-color: var(--color-border-strong);
+  color: var(--color-text-white);
 }
 
 .stats-grid {
@@ -245,7 +245,7 @@ onMounted(async () => {
 
 .stat-label {
   font-size: 0.9375rem;
-  color: #94a3b8;
+  color: var(--color-text-body);
   font-weight: 500;
 }
 
@@ -267,7 +267,7 @@ onMounted(async () => {
 .features-title {
   font-size: 2.25rem;
   font-weight: 800;
-  color: #ffffff;
+  color: var(--color-text-white);
   letter-spacing: -0.02em;
   margin-bottom: 2.5rem;
 }
@@ -323,12 +323,12 @@ onMounted(async () => {
 .feature-title {
   font-size: 1.15rem;
   font-weight: 700;
-  color: #ffffff;
+  color: var(--color-text-white);
   margin-bottom: 0.5rem;
 }
 
 .feature-text {
-  color: #94a3b8;
+  color: var(--color-text-body);
   font-size: 0.875rem;
   line-height: 1.6;
 }
@@ -336,8 +336,8 @@ onMounted(async () => {
 /* Methodology Banner */
 .methodology-banner {
   margin-top: 4rem;
-  background: linear-gradient(135deg, rgba(255, 85, 0, 0.08) 0%, rgba(15, 23, 42, 0.95) 100%);
-  border: 1px solid rgba(255, 85, 0, 0.25);
+  background: var(--color-hero-bg);
+  border: 1px solid rgba(198, 78, 39, 0.25);
   border-radius: 12px;
   padding: 2.5rem;
 }

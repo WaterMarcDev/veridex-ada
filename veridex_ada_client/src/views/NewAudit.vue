@@ -419,7 +419,7 @@ async function submitScan() {
   font-weight: 700;
   padding: 0.2rem 0.5rem;
   border-radius: 9999px;
-  background: rgba(244, 240, 232, 0.04);
+  background: var(--color-bg-surface-soft);
   color: var(--color-text-muted);
   border: 1px solid var(--color-border);
 }
@@ -438,9 +438,9 @@ async function submitScan() {
 
 .error-message {
   padding: 0.875rem 1.125rem;
-  background: rgba(239, 68, 68, 0.15);
-  color: #f87171;
-  border: 1px solid rgba(239, 68, 68, 0.3);
+  background: var(--color-badge-error-bg);
+  color: var(--color-badge-error-text);
+  border: 1px solid var(--color-badge-error-border);
   border-radius: 0.375rem;
   margin-bottom: 1.25rem;
   font-size: 0.875rem;
@@ -489,7 +489,7 @@ async function submitScan() {
 .info-title {
   font-size: 1.125rem;
   font-weight: 700;
-  color: #ffffff;
+  color: var(--color-text-white);
   margin-bottom: 1rem;
   display: flex;
   align-items: center;
@@ -512,7 +512,7 @@ async function submitScan() {
   position: relative;
   padding-left: 1.25rem;
   margin-bottom: 0.625rem;
-  color: #94a3b8;
+  color: var(--color-text-body);
   font-size: 0.875rem;
   line-height: 1.5;
 }

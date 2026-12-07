@@ -4,11 +4,88 @@
   box-sizing: border-box;
 }
 
-:root {
+:root,
+:root[data-theme="light"] {
+  color-scheme: light;
+
   /* Typography — Old Money Clean Minimalistic Pairing */
   --font-serif: 'Cormorant Garamond', Georgia, 'Times New Roman', serif;
   --font-sans: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
   --font-mono: 'IBM Plex Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+
+  /* VeriDex Rebranded Editorial Palette (Light Ivory & Espresso) */
+  --color-primary: #c64e27;
+  --color-primary-hover: #a83b1a;
+  --color-primary-glow: rgba(198, 78, 39, 0.14);
+  --color-accent: #9e6b21;
+  --color-accent-orange: #c64e27;
+  --color-hero-gradient: linear-gradient(135deg, #9e6b21 0%, #c64e27 100%);
+  --color-hero-bg: linear-gradient(135deg, rgba(198, 78, 39, 0.06) 0%, #f3ece2 100%);
+
+  /* Warm Alabaster & Parchment Minimalist Surfaces */
+  --color-bg-dark: #faf7f2;
+  --color-bg-nav: rgba(250, 247, 242, 0.92);
+  --color-bg-footer: #f2ece2;
+  --color-bg-card: #ffffff;
+  --color-bg-card-hover: #f7f3ec;
+  --color-bg-input: #fffdf9;
+  --color-bg-input-focus: #ffffff;
+  --color-bg-elevated: #f3ede4;
+  --color-bg-surface-soft: rgba(41, 19, 15, 0.04);
+  --color-bg-surface-hover: rgba(41, 19, 15, 0.08);
+  --color-bg-code: #f4eee5;
+  --color-text-code: #29130f;
+
+  --color-border: rgba(41, 19, 15, 0.13);
+  --color-border-strong: rgba(41, 19, 15, 0.24);
+  --color-border-subtle: rgba(41, 19, 15, 0.07);
+  --color-border-focus: #c64e27;
+  --color-shadow-card: 0 1px 3px rgba(41, 19, 15, 0.06), 0 6px 20px rgba(41, 19, 15, 0.04);
+  --color-input-shadow: inset 0 1px 2px rgba(41, 19, 15, 0.06);
+  --color-focus-ring: rgba(198, 78, 39, 0.16);
+
+  /* Espresso Ink Typography */
+  --color-text-white: #1f1411;
+  --color-text-title: #29130f;
+  --color-text-body: #4b3f3a;
+  --color-text-muted: #726660;
+
+  /* Status Colors (WCAG AA compliant on light surfaces) */
+  --color-success: #15805d;
+  --color-warning: #9e6b21;
+  --color-error: #c23939;
+
+  --color-badge-success-bg: rgba(21, 128, 93, 0.1);
+  --color-badge-success-text: #0f684b;
+  --color-badge-success-border: rgba(21, 128, 93, 0.28);
+  --color-badge-warning-bg: rgba(158, 107, 33, 0.11);
+  --color-badge-warning-text: #7d5213;
+  --color-badge-warning-border: rgba(158, 107, 33, 0.3);
+  --color-badge-error-bg: rgba(194, 57, 57, 0.1);
+  --color-badge-error-text: #a52828;
+  --color-badge-error-border: rgba(194, 57, 57, 0.28);
+  --color-badge-info-bg: rgba(75, 63, 58, 0.08);
+  --color-badge-info-text: #3d332f;
+  --color-badge-info-border: rgba(75, 63, 58, 0.2);
+
+  --color-scrollbar-thumb: rgba(41, 19, 15, 0.18);
+  --color-scrollbar-thumb-hover: rgba(41, 19, 15, 0.32);
+
+  /* Adapted Surface Tokens */
+  --color-gray-50: #f6f1e9;
+  --color-gray-100: #efe9df;
+  --color-gray-200: rgba(41, 19, 15, 0.12);
+  --color-gray-300: rgba(41, 19, 15, 0.2);
+  --color-gray-400: #726660;
+  --color-gray-500: #4b3f3a;
+  --color-gray-600: #3a2f2b;
+  --color-gray-700: #291f1c;
+  --color-gray-800: #29130f;
+  --color-gray-900: #1f1411;
+}
+
+:root[data-theme="dark"] {
+  color-scheme: dark;
 
   /* VeriDex Rebranded Editorial Palette (Terracotta Copper & Espresso) */
   --color-primary: #c64e27;
@@ -16,16 +93,30 @@
   --color-primary-glow: rgba(198, 78, 39, 0.16);
   --color-accent: #d4a359;
   --color-accent-orange: #d97141;
+  --color-hero-gradient: linear-gradient(135deg, #d4a359 0%, #c64e27 100%);
+  --color-hero-bg: linear-gradient(135deg, rgba(198, 78, 39, 0.08) 0%, #15100f 100%);
 
   /* Espresso-Obsidian Minimalist Surfaces */
   --color-bg-dark: #0e0a09;
   --color-bg-nav: rgba(14, 10, 9, 0.92);
+  --color-bg-footer: #090706;
   --color-bg-card: #15100f;
   --color-bg-card-hover: #1d1614;
   --color-bg-input: #0a0706;
+  --color-bg-input-focus: #100c0b;
+  --color-bg-elevated: #120d0c;
+  --color-bg-surface-soft: rgba(244, 240, 232, 0.04);
+  --color-bg-surface-hover: rgba(244, 240, 232, 0.08);
+  --color-bg-code: #0a0706;
+  --color-text-code: #e8e3da;
+
   --color-border: rgba(244, 240, 232, 0.1);
+  --color-border-strong: rgba(244, 240, 232, 0.22);
   --color-border-subtle: rgba(244, 240, 232, 0.06);
   --color-border-focus: #d4a359;
+  --color-shadow-card: none;
+  --color-input-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.35);
+  --color-focus-ring: rgba(212, 163, 89, 0.14);
 
   /* Warm Alabaster Typography */
   --color-text-white: #f8f5ef;
@@ -37,6 +128,22 @@
   --color-success: #2ea87e;
   --color-warning: #d4a359;
   --color-error: #e05a5a;
+
+  --color-badge-success-bg: rgba(46, 168, 126, 0.12);
+  --color-badge-success-text: #5cd6aa;
+  --color-badge-success-border: rgba(46, 168, 126, 0.28);
+  --color-badge-warning-bg: rgba(212, 163, 89, 0.12);
+  --color-badge-warning-text: #e6be7a;
+  --color-badge-warning-border: rgba(212, 163, 89, 0.28);
+  --color-badge-error-bg: rgba(224, 90, 90, 0.12);
+  --color-badge-error-text: #f08a8a;
+  --color-badge-error-border: rgba(224, 90, 90, 0.28);
+  --color-badge-info-bg: rgba(148, 163, 184, 0.12);
+  --color-badge-info-text: #cbd5e1;
+  --color-badge-info-border: rgba(148, 163, 184, 0.25);
+
+  --color-scrollbar-thumb: rgba(244, 240, 232, 0.16);
+  --color-scrollbar-thumb-hover: rgba(244, 240, 232, 0.28);
 
   /* Adapted Surface Tokens */
   --color-gray-50: #100c0b;
@@ -117,14 +224,14 @@ button {
 }
 
 .btn-secondary {
-  background: rgba(244, 240, 232, 0.03);
+  background: var(--color-bg-surface-soft);
   color: var(--color-text-title);
   border: 1px solid var(--color-border);
 }
 
 .btn-secondary:hover {
-  background: rgba(244, 240, 232, 0.07);
-  border-color: rgba(244, 240, 232, 0.22);
+  background: var(--color-bg-surface-hover);
+  border-color: var(--color-border-strong);
 }
 
 .btn-danger {
@@ -155,7 +262,7 @@ button {
   font-family: var(--font-sans);
   font-size: 0.9375rem;
   line-height: 1.5;
-  box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.35);
+  box-shadow: var(--color-input-shadow);
   transition: border-color 0.2s ease, box-shadow 0.2s ease, background-color 0.2s ease;
 }
 
@@ -164,14 +271,14 @@ button {
 }
 
 .input:hover:not(:disabled) {
-  border-color: rgba(244, 240, 232, 0.22);
+  border-color: var(--color-border-strong);
 }
 
 .input:focus {
   outline: none;
   border-color: var(--color-border-focus);
-  background: #100c0b;
-  box-shadow: 0 0 0 3px rgba(212, 163, 89, 0.14), inset 0 1px 2px rgba(0, 0, 0, 0.35);
+  background: var(--color-bg-input-focus);
+  box-shadow: 0 0 0 3px var(--color-focus-ring), var(--color-input-shadow);
 }
 
 .input:disabled {
@@ -217,19 +324,23 @@ button {
 .select-input {
   appearance: none;
   -webkit-appearance: none;
-  color-scheme: dark;
+  color-scheme: inherit;
   cursor: pointer;
   padding-right: 2.75rem;
   background-color: var(--color-bg-input);
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%23d4a359' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'%3E%3C/polyline%3E%3C/svg%3E");
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%239e6b21' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'%3E%3C/polyline%3E%3C/svg%3E");
   background-repeat: no-repeat;
   background-position: right 0.95rem center;
   background-size: 16px 16px;
 }
 
+:root[data-theme="dark"] .select-input {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%23d4a359' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'%3E%3C/polyline%3E%3C/svg%3E");
+}
+
 .select-input option {
-  background-color: #15100f;
-  color: #f8f5ef;
+  background-color: var(--color-bg-card);
+  color: var(--color-text-title);
 }
 
 .card {
@@ -237,6 +348,7 @@ button {
   border: 1px solid var(--color-border);
   border-radius: 0.75rem;
   padding: 1.5rem;
+  box-shadow: var(--color-shadow-card);
 }
 
 .container {
@@ -256,27 +368,27 @@ button {
 }
 
 .badge-success {
-  background: rgba(46, 168, 126, 0.12);
-  color: #5cd6aa;
-  border: 1px solid rgba(46, 168, 126, 0.28);
+  background: var(--color-badge-success-bg);
+  color: var(--color-badge-success-text);
+  border: 1px solid var(--color-badge-success-border);
 }
 
 .badge-warning {
-  background: rgba(212, 163, 89, 0.12);
-  color: #e6be7a;
-  border: 1px solid rgba(212, 163, 89, 0.28);
+  background: var(--color-badge-warning-bg);
+  color: var(--color-badge-warning-text);
+  border: 1px solid var(--color-badge-warning-border);
 }
 
 .badge-error {
-  background: rgba(224, 90, 90, 0.12);
-  color: #f08a8a;
-  border: 1px solid rgba(224, 90, 90, 0.28);
+  background: var(--color-badge-error-bg);
+  color: var(--color-badge-error-text);
+  border: 1px solid var(--color-badge-error-border);
 }
 
 .badge-info {
-  background: rgba(148, 163, 184, 0.12);
-  color: #cbd5e1;
-  border: 1px solid rgba(148, 163, 184, 0.25);
+  background: var(--color-badge-info-bg);
+  color: var(--color-badge-info-text);
+  border: 1px solid var(--color-badge-info-border);
 }
 
 /* Scrollbar styling */
@@ -290,10 +402,10 @@ button {
 }
 
 ::-webkit-scrollbar-thumb {
-  background: rgba(244, 240, 232, 0.16);
+  background: var(--color-scrollbar-thumb);
   border-radius: 4px;
 }
 
 ::-webkit-scrollbar-thumb:hover {
-  background: rgba(244, 240, 232, 0.28);
+  background: var(--color-scrollbar-thumb-hover);
 }
