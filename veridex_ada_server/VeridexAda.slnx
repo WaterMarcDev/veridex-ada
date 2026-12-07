@@ -1,6 +1,7 @@
 <Solution>
   <Folder Name="/src/">
     <Project Path="src/VeridexAda.Api/VeridexAda.Api.csproj" />
+    <Project Path="src/VeridexAda.Cli/VeridexAda.Cli.csproj" />
   </Folder>
   <Folder Name="/tests/">
     <Project Path="tests/VeridexAda.Tests/VeridexAda.Tests.csproj" />

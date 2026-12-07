@@ -86,7 +86,8 @@ public class AccessibilityScanner : IAsyncDisposable
         int maxPages = 1,
         string? standard = "all",
         CancellationToken cancellationToken = default,
-        IProgress<ScanProgress>? progress = null)
+        IProgress<ScanProgress>? progress = null,
+        bool allowPrivateNetworks = false)
     {
         var targetMaxPages = Math.Clamp(maxPages, 1, 50);
 
@@ -137,7 +138,7 @@ public class AccessibilityScanner : IAsyncDisposable
             var overallStopwatch = Stopwatch.StartNew();
             
             // Validate URL
-            var validation = UrlValidator.ValidateUrl(url);
+            var validation = UrlValidator.ValidateUrl(url, allowPrivateNetworks);
             if (!validation.IsValid)
             {
                 throw new InvalidOperationException(validation.ErrorMessage);
@@ -188,7 +189,7 @@ public class AccessibilityScanner : IAsyncDisposable
 
                     try
                     {
-                        var sitemapUrls = await TryDiscoverSitemapUrlsAsync(validatedUri, targetMaxPages, cancellationToken);
+                        var sitemapUrls = await TryDiscoverSitemapUrlsAsync(validatedUri, targetMaxPages, cancellationToken, allowPrivateNetworks);
                         foreach (var sUrl in sitemapUrls)
                         {
                             var clean = sUrl.TrimEnd('/');
@@ -218,7 +219,7 @@ public class AccessibilityScanner : IAsyncDisposable
                     }
 
                     // Re-validate each URL against SSRF policy
-                    var pageValidation = UrlValidator.ValidateUrl(currentUrl);
+                    var pageValidation = UrlValidator.ValidateUrl(currentUrl, allowPrivateNetworks);
                     if (!pageValidation.IsValid)
                     {
                         continue;
@@ -251,7 +252,8 @@ public class AccessibilityScanner : IAsyncDisposable
                             currentUrl,
                             targetTags,
                             cancellationToken,
-                            targetMaxPages == 1 ? progress : null);
+                            targetMaxPages == 1 ? progress : null,
+                            allowPrivateNetworks);
                         pageAuditResults.Add(audit);
 
                         // If multi-page scan requested, enqueue newly discovered internal links
@@ -326,7 +328,8 @@ public class AccessibilityScanner : IAsyncDisposable
         string targetUrl,
         string[]? targetTags,
         CancellationToken cancellationToken,
-        IProgress<ScanProgress>? singlePageProgress = null)
+        IProgress<ScanProgress>? singlePageProgress = null,
+        bool allowPrivateNetworks = false)
     {
         var pageStopwatch = Stopwatch.StartNew();
 
@@ -382,7 +385,7 @@ public class AccessibilityScanner : IAsyncDisposable
         if (finalUrl != targetUrl)
         {
             var finalUri = new Uri(finalUrl);
-            var redirectValidation = UrlValidator.ValidateRedirectDestination(finalUri);
+            var redirectValidation = UrlValidator.ValidateRedirectDestination(finalUri, allowPrivateNetworks);
             if (!redirectValidation.IsValid)
             {
                 throw new InvalidOperationException($"Redirect validation failed: {redirectValidation.ErrorMessage}");
@@ -442,13 +445,13 @@ public class AccessibilityScanner : IAsyncDisposable
         return new PageAuditResult(metadata, axeResults, internalLinks?.ToList() ?? new List<string>(), pageStopwatch.Elapsed.TotalSeconds);
     }
 
-    private async Task<List<string>> TryDiscoverSitemapUrlsAsync(Uri baseUri, int maxPages, CancellationToken cancellationToken)
+    private async Task<List<string>> TryDiscoverSitemapUrlsAsync(Uri baseUri, int maxPages, CancellationToken cancellationToken, bool allowPrivateNetworks = false)
     {
         var discovered = new List<string>();
         try
         {
             var sitemapUri = new Uri(baseUri, "/sitemap.xml");
-            var validation = UrlValidator.ValidateUrl(sitemapUri.ToString());
+            var validation = UrlValidator.ValidateUrl(sitemapUri.ToString(), allowPrivateNetworks);
             if (!validation.IsValid) return discovered;
 
             using var httpClient = new HttpClient { Timeout = TimeSpan.FromSeconds(3) };

@@ -94,6 +94,12 @@ ADMIN_JWT=$(curl -sS -X POST "https://wmttest.co.in/api/Auth/login" \
   | jq -r '.accessToken')
 ```
 
+### Option C: Admin Dashboard UI (1-Click Key Management)
+1. Sign in as Admin on the VeriDex ADA website (`/`).
+2. Open **Admin -> CI/CD Keys**.
+3. Click **Generate Key**, copy the one-time `vk_ci_...` token, or use **Rotate** / **Revoke** directly in the UI *(no `curl` or Swagger required)*.
+4. Copy the pre-configured **GitHub Actions YAML** (Local PR Build or Staging URL) directly from the page.
+
 ---
 
 ## Step 3: Issue, Rotate, and Revoke CI API Keys
@@ -282,32 +288,26 @@ curl -fL -H "X-Api-Key: $VERIDEX_API_KEY" \
 
 ---
 
-## Step 7: Runner-Local (`http://localhost`) Builds via `/api/ci/ingest`
+## Step 7: Runner-Local (`http://localhost`) Builds via VeriDex GitHub Action & `/api/ci/ingest`
 
 The hosted VeriDex server enforces SSRF protection and blocks `localhost`, `127.0.0.1`, and private network ranges.
 
-If your repository serves an unreleased build on `http://localhost:3000` inside the GitHub Actions runner before deploying anywhere:
-1. Run headless `axe-core` inside the runner against `http://localhost:3000`.
-2. POST the completed `ScanResult` payload to `POST /api/ci/ingest` with `X-Api-Key`:
+For unreleased PR builds served on `http://localhost:3000` inside a GitHub Actions runner:
+1. Use the repository's composite GitHub Action (`uses: WaterMarc-Tech/veridex-ada@main` defined in `action.yml`) **or** run headless `VeridexAda.Cli` inside the runner:
+   ```bash
+   dotnet run --project veridex_ada_server/src/VeridexAda.Cli/VeridexAda.Cli.csproj -c Release -- \
+     --url http://localhost:3000 \
+     --mode local \
+     --standard wcag21aa \
+     --max-pages 5 \
+     --min-score 85 \
+     --max-critical 0 \
+     --api-url https://wmttest.co.in \
+     --api-key "$VERIDEX_API_KEY"
+   ```
+2. Locally inside the runner, `VeridexAda.Cli` executes Playwright + `axe-core` with your exact scoring weights, evaluates policy thresholds, writes `veridex-scan-result.json`, and uploads the completed result via `POST /api/ci/ingest` so PR metadata badges (`GitHub Actions`, repo, branch, `PR #`), History, Admin Dashboard, and PDF/CSV reports are persisted automatically.
 
-```bash
-curl -sS -X POST "https://wmttest.co.in/api/ci/ingest" \
-  -H "Content-Type: application/json" \
-  -H "X-Api-Key: $VERIDEX_API_KEY" \
-  -d '{
-    "url": "http://localhost:3000",
-    "standard": "wcag21aa",
-    "maxPages": 1,
-    "repository": "WaterMarc-Tech/sample-app",
-    "branch": "feature/nav",
-    "prNumber": 19,
-    "commitSha": "d4e5f6a",
-    "minScore": 85,
-    "maxCritical": 0,
-    "result": { "...": "Completed ScanResult object" }
-  }'
-```
-Returns `201 Created` with the exact same `CiScanGateResponse` (`scan`, `summary`, `policy`), and saves the record so PDF/CSV exports and portal history work identically.
+Look at `docs/cicd/ada-local-build-gate.yml` for a complete copy-paste workflow for runner-local PR builds.
 
 ---
 

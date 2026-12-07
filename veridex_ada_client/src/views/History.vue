@@ -53,6 +53,15 @@
                 <span :class="['badge', statusBadgeClass(scan.status)]">
                   {{ scan.status }}
                 </span>
+                <span v-if="scan.ciMetadata" class="badge badge-warning">
+                  {{ scan.ciMetadata.source || 'CI' }}
+                </span>
+                <span v-if="scan.ciMetadata?.repository" class="badge badge-info">
+                  {{ scan.ciMetadata.repository }}<template v-if="scan.ciMetadata?.prNumber"> · PR #{{ scan.ciMetadata.prNumber }}</template>
+                </span>
+                <span v-if="scan.ciMetadata?.branch" class="badge badge-info">
+                  {{ scan.ciMetadata.branch }}
+                </span>
               </div>
             </div>
             <div class="scan-actions">
@@ -441,7 +450,8 @@ onMounted(() => {
 .scan-meta {
   display: flex;
   align-items: center;
-  gap: 1rem;
+  flex-wrap: wrap;
+  gap: 0.5rem 0.75rem;
   font-size: 0.8125rem;
 }
 

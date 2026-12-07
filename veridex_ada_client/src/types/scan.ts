@@ -15,6 +15,26 @@ export interface ScanProgress {
   updatedAt: string;
 }
 
+export interface CiMetadata {
+  source?: string;
+  repository?: string;
+  branch?: string;
+  prNumber?: number;
+  commitSha?: string;
+  ciKeyId?: string;
+  ciKeyName?: string;
+}
+
+export interface ViolationImpactSummary {
+  critical: number;
+  serious: number;
+  moderate: number;
+  minor: number;
+  unknown: number;
+  totalViolations: number;
+  totalFailingNodes: number;
+}
+
 export interface ScanResponse {
   id: string;
   status: 'pending' | 'scanning' | 'completed' | 'failed';
@@ -24,6 +44,8 @@ export interface ScanResponse {
   result?: ScanResult;
   error?: string;
   progress?: ScanProgress | null;
+  summary?: ViolationImpactSummary | null;
+  ciMetadata?: CiMetadata | null;
 }
 
 export interface PageScanSummary {

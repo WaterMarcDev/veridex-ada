@@ -70,7 +70,8 @@ public class AdminController : ControllerBase
                     UserEmail = s.UserEmail,
                     Score = s.Result?.Score,
                     ViolationCount = s.Result?.ViolationCount,
-                    CreatedAt = s.CreatedAt
+                    CreatedAt = s.CreatedAt,
+                    CiMetadata = s.CiMetadata
                 })
                 .ToList()
         });

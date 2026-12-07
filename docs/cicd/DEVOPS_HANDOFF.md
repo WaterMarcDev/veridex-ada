@@ -103,14 +103,14 @@ curl -sS -X DELETE "https://wmttest.co.in/api/ci/keys/<KEY_ID>" \
    - `GET /api/scans/{id}/report.pdf`
    - `GET /api/scans/{id}/report.csv`
 
-A complete, copy-paste workflow implementing PR scorecard comments, `main`-branch GitHub Issue creation/auto-closure, and threshold gating is ready at [ada-compliance-gate.yml](./ada-compliance-gate.yml).
+A complete, copy-paste workflow implementing PR scorecard comments, `main`-branch GitHub Issue creation/auto-closure, and threshold gating is ready at [ada-compliance-gate.yml](./ada-compliance-gate.yml) *(and via the root `action.yml` composite runner for local builds at [ada-local-build-gate.yml](./ada-local-build-gate.yml))*.
 
 ---
 
-### Flow B — Runner-Local (`http://localhost`) Builds via `/api/ci/ingest`
+### Flow B — Runner-Local (`http://localhost`) Builds via `action.yml` / `VeridexAda.Cli` & `/api/ci/ingest`
 The hosted VeriDex API validates target URLs against SSRF rules and intentionally rejects private/loopback addresses (`localhost`, `127.0.0.1`, RFC1918 ranges).
 
-If a repository tests an **unreleased PR build on `http://localhost:<port>` inside the GitHub Actions runner**, run headless `axe-core` locally inside the runner and upload the result to VeriDex:
-- `POST /api/ci/ingest` with `X-Api-Key: <vk_ci_...>`
-- Accepts `{ url, standard, maxPages, result, source, repository, branch, prNumber, commitSha, minScore, maxCritical, maxSerious }`.
-- Persists the audit in VeriDex storage and returns `201 Created` with the exact same `CiScanGateResponse` (`scan`, `summary`, `policy`) so PDF/CSV reports and gate enforcement work identically.
+If a repository tests an **unreleased PR build on `http://localhost:<port>` inside the GitHub Actions runner** before deploying anywhere, use the root composite action (`uses: WaterMarc-Tech/veridex-ada@main`, defined in `action.yml`) or run `veridex_ada_server/src/VeridexAda.Cli` inside the runner:
+- Runs headless Playwright Chromium + embedded `axe-core` + VeriDex scoring directly against `http://localhost:<port>` inside the runner.
+- Uploads the completed result via `POST /api/ci/ingest` (`X-Api-Key: <vk_ci_...>`) so the scan, CI metadata badges, and PDF/CSV reports persist in VeriDex DB identically.
+- See [ada-local-build-gate.yml](./ada-local-build-gate.yml) for the ready-to-drop-in workflow.

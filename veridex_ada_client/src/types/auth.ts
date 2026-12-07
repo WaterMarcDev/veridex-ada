@@ -1,3 +1,5 @@
+import type { CiMetadata } from './scan';
+
 export interface UserDto {
   id: string;
   name: string;
@@ -53,6 +55,24 @@ export interface AdminRecentScanDto {
   score?: number;
   violationCount?: number;
   createdAt: string;
+  ciMetadata?: CiMetadata | null;
+}
+
+export interface CiKeySummaryDto {
+  id: string;
+  name: string;
+  keyPrefix: string;
+  createdBy?: string;
+  isActive: boolean;
+  createdAt: string;
+  lastUsedAt?: string;
+  revokedAt?: string;
+}
+
+export interface CreateCiKeyResponseDto {
+  key: CiKeySummaryDto;
+  apiKey: string;
+  notice: string;
 }
 
 export interface AdminOverviewResponse {

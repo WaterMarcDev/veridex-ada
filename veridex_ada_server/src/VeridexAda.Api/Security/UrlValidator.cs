@@ -30,7 +30,7 @@ public class UrlValidator
         return "https://" + trimmed;
     }
 
-    public static ValidationResult ValidateUrl(string url)
+    public static ValidationResult ValidateUrl(string url, bool allowPrivateNetworks = false)
     {
         if (string.IsNullOrWhiteSpace(url))
         {
@@ -47,6 +47,11 @@ public class UrlValidator
         if (!AllowedSchemes.Contains(uri.Scheme.ToLowerInvariant()))
         {
             return ValidationResult.Failure($"Scheme '{uri.Scheme}' is not allowed. Only HTTP and HTTPS are supported");
+        }
+
+        if (allowPrivateNetworks)
+        {
+            return ValidationResult.Success(uri);
         }
 
         var host = uri.Host;
@@ -84,11 +89,16 @@ public class UrlValidator
         return ValidationResult.Success(uri);
     }
 
-    public static ValidationResult ValidateRedirectDestination(Uri destination)
+    public static ValidationResult ValidateRedirectDestination(Uri destination, bool allowPrivateNetworks = false)
     {
         if (!AllowedSchemes.Contains(destination.Scheme.ToLowerInvariant()))
         {
             return ValidationResult.Failure($"Redirect to scheme '{destination.Scheme}' is not allowed");
+        }
+
+        if (allowPrivateNetworks)
+        {
+            return ValidationResult.Success(destination);
         }
 
         var host = destination.Host;

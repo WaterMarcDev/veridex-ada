@@ -45,6 +45,17 @@ public class UrlValidatorTests
     }
 
     [Theory]
+    [InlineData("http://localhost:3000")]
+    [InlineData("http://127.0.0.1:4173")]
+    public void ValidateUrl_WithAllowPrivateNetworksEnabled_ShouldPermitLocalRunnerUrls(string url)
+    {
+        var result = UrlValidator.ValidateUrl(url, allowPrivateNetworks: true);
+
+        result.IsValid.Should().BeTrue();
+        result.ValidatedUri.Should().NotBeNull();
+    }
+
+    [Theory]
     [InlineData("http://10.0.0.1")]
     [InlineData("http://172.16.0.1")]
     [InlineData("http://192.168.1.1")]

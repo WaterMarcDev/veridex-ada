@@ -34,6 +34,13 @@
         >
           Widget Moderation ({{ widgetSites.length }})
         </button>
+        <button
+          type="button"
+          :class="['tab-pill', { active: activeTab === 'cicd' }]"
+          @click="activeTab = 'cicd'"
+        >
+          CI/CD Keys ({{ ciKeys.length }})
+        </button>
       </div>
 
       <div v-if="error" class="alert-error">{{ error }}</div>
@@ -92,9 +99,14 @@
               <div v-for="scan in overview.recentScans" :key="scan.id" class="recent-item">
                 <div class="recent-main">
                   <span class="recent-url">{{ scan.url }}</span>
-                  <span class="recent-sub">{{ scan.userEmail || 'Anonymous' }} · {{ formatDate(scan.createdAt) }}</span>
+                  <span class="recent-sub">
+                    {{ scan.userEmail || scan.ciMetadata?.ciKeyName || 'Anonymous' }} · {{ formatDate(scan.createdAt) }}
+                    <template v-if="scan.ciMetadata?.repository"> · {{ scan.ciMetadata.repository }}</template>
+                    <template v-if="scan.ciMetadata?.prNumber"> · PR #{{ scan.ciMetadata.prNumber }}</template>
+                  </span>
                 </div>
                 <div class="recent-right">
+                  <span v-if="scan.ciMetadata" class="badge badge-warning">{{ scan.ciMetadata.source || 'CI' }}</span>
                   <span v-if="scan.score != null" class="score-pill">{{ scan.score }}</span>
                   <span :class="['badge', statusBadgeClass(scan.status)]">{{ scan.status }}</span>
                 </div>
@@ -292,6 +304,119 @@
           </table>
         </div>
       </div>
+
+      <!-- TAB 4: CI/CD KEYS & GITHUB ACTIONS -->
+      <div v-if="activeTab === 'cicd'" class="section-stack">
+        <div class="panel-card">
+          <h2 class="panel-title">Issue CI/CD Pipeline API Key</h2>
+          <p class="panel-desc">
+            Create long-lived <code class="mono">vk_ci_...</code> keys for GitHub Actions. Plaintext keys are shown once; rotating a key immediately expires the old secret.
+          </p>
+          <form @submit.prevent="handleCreateCiKey" class="block-form" style="margin-top: 1rem;">
+            <input
+              v-model="newCiKeyName"
+              type="text"
+              class="input"
+              placeholder="e.g. storefront-github-actions"
+              required
+            />
+            <input
+              v-model="newCiKeyOwner"
+              type="text"
+              class="input"
+              placeholder="Owner label (optional, e.g. devops@veridex.ai)"
+            />
+            <button type="submit" class="btn btn-primary" :disabled="ciBusy">
+              {{ ciBusy ? 'Generating...' : 'Generate Key' }}
+            </button>
+          </form>
+
+          <div v-if="revealedCiKey" class="revealed-key-box">
+            <div class="revealed-key-header">
+              <div>
+                <div class="cell-primary">New Key Created: {{ revealedCiKey.key.name }}</div>
+                <div class="cell-secondary">{{ revealedCiKey.notice }}</div>
+              </div>
+              <button type="button" class="btn btn-secondary btn-sm" @click="copyText(revealedCiKey.apiKey, 'ci-key')">
+                {{ copiedTarget === 'ci-key' ? 'Copied' : 'Copy API Key' }}
+              </button>
+            </div>
+            <pre class="ci-code-box">{{ revealedCiKey.apiKey }}</pre>
+          </div>
+        </div>
+
+        <div class="panel-card table-wrap">
+          <h2 class="panel-title" style="margin-bottom: 1rem;">Issued CI Keys ({{ ciKeys.length }})</h2>
+          <div v-if="ciKeys.length === 0" class="empty-note">No CI API keys have been issued yet.</div>
+          <table v-else class="data-table">
+            <thead>
+              <tr>
+                <th>Name</th>
+                <th>Prefix</th>
+                <th>Created By</th>
+                <th>Created</th>
+                <th>Last Used</th>
+                <th>Status</th>
+                <th>Actions</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr v-for="k in ciKeys" :key="k.id">
+                <td class="cell-primary">{{ k.name }}</td>
+                <td class="mono cell-secondary">{{ k.keyPrefix }}</td>
+                <td class="cell-secondary">{{ k.createdBy || '—' }}</td>
+                <td class="cell-secondary">{{ formatDate(k.createdAt) }}</td>
+                <td class="cell-secondary">{{ formatDate(k.lastUsedAt) }}</td>
+                <td>
+                  <span :class="['badge', k.isActive ? 'badge-success' : 'badge-error']">
+                    {{ k.isActive ? 'Active' : 'Revoked' }}
+                  </span>
+                </td>
+                <td>
+                  <div class="btn-group" v-if="k.isActive">
+                    <button type="button" class="btn btn-secondary btn-sm" :disabled="ciBusy" @click="handleRotateCiKey(k)">
+                      Rotate
+                    </button>
+                    <button type="button" class="btn btn-danger btn-sm" :disabled="ciBusy" @click="handleRevokeCiKey(k)">
+                      Revoke
+                    </button>
+                  </div>
+                  <span v-else class="cell-secondary">{{ formatDate(k.revokedAt) }}</span>
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div class="panel-card">
+          <div class="revealed-key-header" style="margin-bottom: 0.75rem;">
+            <div>
+              <h2 class="panel-title">Ready-to-Use GitHub Actions Workflow</h2>
+              <p class="panel-desc" style="margin-bottom: 0;">Add <code class="mono">VERIDEX_API_KEY</code> to repo Secrets and drop this into <code class="mono">.github/workflows/ada-compliance.yml</code>.</p>
+            </div>
+            <div class="btn-group">
+              <button
+                type="button"
+                :class="['btn btn-sm', ciSnippetMode === 'local' ? 'btn-primary' : 'btn-secondary']"
+                @click="ciSnippetMode = 'local'"
+              >
+                Local PR Build
+              </button>
+              <button
+                type="button"
+                :class="['btn btn-sm', ciSnippetMode === 'remote' ? 'btn-primary' : 'btn-secondary']"
+                @click="ciSnippetMode = 'remote'"
+              >
+                Staging URL
+              </button>
+              <button type="button" class="btn btn-secondary btn-sm" @click="copyText(ciWorkflowSnippet, 'ci-yaml')">
+                {{ copiedTarget === 'ci-yaml' ? 'Copied' : 'Copy YAML' }}
+              </button>
+            </div>
+          </div>
+          <pre class="ci-code-box">{{ ciWorkflowSnippet }}</pre>
+        </div>
+      </div>
     </div>
   </div>
 </template>
@@ -305,17 +430,23 @@ import {
   updateAdminUserStatus,
   blockWidgetSite,
   unblockWidgetSite,
+  getCiKeys,
+  createCiKey,
+  rotateCiKey,
+  revokeCiKey,
 } from '../services/api';
 import { useAuth } from '../stores/auth';
 import type {
   AdminOverviewResponse,
   AdminUserSummaryDto,
   BlockedDomainDto,
+  CiKeySummaryDto,
+  CreateCiKeyResponseDto,
   WidgetSiteDto,
 } from '../types/auth';
 
 const auth = useAuth();
-const activeTab = ref<'overview' | 'users' | 'widgets'>('overview');
+const activeTab = ref<'overview' | 'users' | 'widgets' | 'cicd'>('overview');
 const loading = ref(true);
 const error = ref('');
 const statusNotice = ref('');
@@ -324,6 +455,13 @@ const overview = ref<AdminOverviewResponse | null>(null);
 const users = ref<AdminUserSummaryDto[]>([]);
 const widgetSites = ref<WidgetSiteDto[]>([]);
 const blockedDomains = ref<BlockedDomainDto[]>([]);
+const ciKeys = ref<CiKeySummaryDto[]>([]);
+const newCiKeyName = ref('');
+const newCiKeyOwner = ref('');
+const revealedCiKey = ref<CreateCiKeyResponseDto | null>(null);
+const ciBusy = ref(false);
+const ciSnippetMode = ref<'local' | 'remote'>('local');
+const copiedTarget = ref<string | null>(null);
 
 const userSearch = ref('');
 const expandedUsers = ref<Record<string, boolean>>({});
@@ -351,19 +489,144 @@ async function loadAll() {
   loading.value = true;
   error.value = '';
   try {
-    const [ov, us, wi] = await Promise.all([
+    const [ov, us, wi, keys] = await Promise.all([
       getAdminOverview(),
       getAdminUsers(),
       getAdminWidgetSites(),
+      getCiKeys().catch(() => [] as CiKeySummaryDto[]),
     ]);
     overview.value = ov;
     users.value = us;
     widgetSites.value = wi.sites;
     blockedDomains.value = wi.blockedDomains;
+    ciKeys.value = keys;
   } catch (err: any) {
     error.value = err?.message || 'Failed to load admin analytics.';
   } finally {
     loading.value = false;
+  }
+}
+
+const apiOrigin = typeof window !== 'undefined' ? window.location.origin : 'https://wmttest.co.in';
+
+const ciWorkflowSnippet = computed(() => {
+  if (ciSnippetMode.value === 'remote') {
+    return `name: ADA Compliance Check
+on: [pull_request, push]
+permissions:
+  contents: read
+  pull-requests: write
+  issues: write
+jobs:
+  ada-audit:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Run VeriDex ADA Gate
+        uses: WaterMarc-Tech/veridex-ada@main
+        with:
+          url: \${{ vars.ADA_TARGET_URL }}
+          mode: remote
+          standard: wcag21aa
+          max-pages: 5
+          min-score: 85
+          max-critical: 0
+          veridex-api-url: ${apiOrigin}
+          veridex-api-key: \${{ secrets.VERIDEX_API_KEY }}
+          github-token: \${{ secrets.GITHUB_TOKEN }}
+          manage-issues: \${{ github.ref == 'refs/heads/main' }}`;
+  }
+
+  return `name: ADA Compliance (Local PR Build)
+on: [pull_request, push]
+permissions:
+  contents: read
+  pull-requests: write
+  issues: write
+jobs:
+  ada-audit:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 20 }
+      - name: Build and serve PR app locally
+        run: |
+          npm ci && npm run build
+          npx vite preview --port 3000 --strictPort &
+          npx wait-on http://localhost:3000 -t 30000
+      - name: Run VeriDex ADA Runner
+        uses: WaterMarc-Tech/veridex-ada@main
+        with:
+          url: http://localhost:3000
+          mode: local
+          standard: wcag21aa
+          max-pages: 5
+          min-score: 85
+          max-critical: 0
+          veridex-api-url: ${apiOrigin}
+          veridex-api-key: \${{ secrets.VERIDEX_API_KEY }}
+          github-token: \${{ secrets.GITHUB_TOKEN }}
+          manage-issues: \${{ github.ref == 'refs/heads/main' }}`;
+});
+
+async function handleCreateCiKey() {
+  if (!newCiKeyName.value.trim()) return;
+  ciBusy.value = true;
+  error.value = '';
+  try {
+    const res = await createCiKey(newCiKeyName.value.trim(), newCiKeyOwner.value.trim() || undefined);
+    revealedCiKey.value = res;
+    newCiKeyName.value = '';
+    newCiKeyOwner.value = '';
+    statusNotice.value = `Issued CI key "${res.key.name}". Copy it now — it will not be shown again.`;
+    await loadAll();
+  } catch (err: any) {
+    error.value = err?.message || 'Failed to generate CI API key.';
+  } finally {
+    ciBusy.value = false;
+  }
+}
+
+async function handleRotateCiKey(key: CiKeySummaryDto) {
+  if (!window.confirm(`Rotate "${key.name}"? The existing key (${key.keyPrefix}) will stop working immediately.`)) return;
+  ciBusy.value = true;
+  error.value = '';
+  try {
+    const res = await rotateCiKey(key.id);
+    revealedCiKey.value = res;
+    statusNotice.value = `Rotated "${key.name}". The old key is now expired; update your GitHub Secret with the new key.`;
+    await loadAll();
+  } catch (err: any) {
+    error.value = err?.message || 'Failed to rotate CI API key.';
+  } finally {
+    ciBusy.value = false;
+  }
+}
+
+async function handleRevokeCiKey(key: CiKeySummaryDto) {
+  if (!window.confirm(`Revoke "${key.name}" permanently? Any CI pipeline using ${key.keyPrefix} will fail with 401.`)) return;
+  ciBusy.value = true;
+  error.value = '';
+  try {
+    await revokeCiKey(key.id);
+    statusNotice.value = `Revoked CI key "${key.name}".`;
+    await loadAll();
+  } catch (err: any) {
+    error.value = err?.message || 'Failed to revoke CI API key.';
+  } finally {
+    ciBusy.value = false;
+  }
+}
+
+async function copyText(text: string, target: string) {
+  try {
+    await navigator.clipboard.writeText(text);
+    copiedTarget.value = target;
+    setTimeout(() => {
+      if (copiedTarget.value === target) copiedTarget.value = null;
+    }, 2000);
+  } catch {
+    error.value = 'Clipboard access unavailable — please copy manually.';
   }
 }
 
@@ -800,18 +1063,54 @@ onMounted(loadAll);
   padding: 0.85rem 1rem;
   margin-bottom: 1.25rem;
   border-radius: 6px;
-  background: rgba(224, 90, 90, 0.12);
-  border: 1px solid rgba(224, 90, 90, 0.3);
-  color: #f4a3a3;
+  background: var(--color-badge-error-bg);
+  border: 1px solid var(--color-badge-error-border);
+  color: var(--color-badge-error-text);
 }
 
 .alert-success {
   padding: 0.85rem 1rem;
   margin-bottom: 1.25rem;
   border-radius: 6px;
-  background: rgba(46, 168, 126, 0.12);
-  border: 1px solid rgba(46, 168, 126, 0.3);
-  color: #7ee3be;
+  background: var(--color-badge-success-bg);
+  border: 1px solid var(--color-badge-success-border);
+  color: var(--color-badge-success-text);
+}
+
+.revealed-key-box {
+  margin-top: 1.25rem;
+  padding: 1rem 1.15rem;
+  border-radius: 8px;
+  background: var(--color-badge-warning-bg);
+  border: 1px solid var(--color-badge-warning-border);
+}
+
+.revealed-key-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 1rem;
+  flex-wrap: wrap;
+}
+
+.ci-code-box {
+  margin-top: 0.75rem;
+  padding: 0.9rem 1rem;
+  border-radius: 6px;
+  background: var(--color-bg-code);
+  color: var(--color-text-code);
+  border: 1px solid var(--color-border);
+  font-family: var(--font-mono);
+  font-size: 0.82rem;
+  overflow-x: auto;
+  white-space: pre-wrap;
+  word-break: break-all;
+}
+
+.btn-group {
+  display: flex;
+  gap: 0.45rem;
+  flex-wrap: wrap;
 }
 
 .empty-note {
