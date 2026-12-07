@@ -9,39 +9,26 @@
           </div>
         </router-link>
 
-        <div class="nav-links" v-if="auth.isAuthenticated.value">
-          <router-link to="/" class="nav-link">Overview</router-link>
-          <router-link to="/audit" class="nav-link">New Audit</router-link>
-          <router-link to="/methodology" class="nav-link">Methodology</router-link>
-          <router-link to="/history" class="nav-link">History</router-link>
-          <router-link to="/install" class="nav-link">Install Widget</router-link>
-          <router-link v-if="auth.isAdmin.value" to="/admin" class="nav-link nav-admin">Admin</router-link>
+        <div class="nav-right">
+          <div class="nav-links" v-if="auth.isAuthenticated.value">
+            <router-link to="/" class="nav-link">Overview</router-link>
+            <router-link to="/audit" class="nav-link">New Audit</router-link>
+            <router-link to="/methodology" class="nav-link">Methodology</router-link>
+            <router-link to="/history" class="nav-link">History</router-link>
+            <router-link to="/install" class="nav-link">Install Widget</router-link>
+            <router-link v-if="auth.isAdmin.value" to="/admin" class="nav-link nav-admin">Admin</router-link>
 
-          <button
-            type="button"
-            class="btn-theme-toggle"
-            @click="toggleTheme"
-            :aria-label="isDark ? 'Switch to light theme' : 'Switch to dark theme'"
-            :title="isDark ? 'Switch to light theme' : 'Switch to dark theme'"
-          >
-            <svg v-if="isDark" class="theme-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-              <circle cx="12" cy="12" r="4"></circle>
-              <path d="M12 2v2m0 16v2M4.93 4.93l1.41 1.41m11.32 11.32l1.41 1.41M2 12h2m16 0h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"></path>
-            </svg>
-            <svg v-else class="theme-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-              <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>
-            </svg>
-            <span class="theme-label">{{ isDark ? 'Light' : 'Dark' }}</span>
-          </button>
-
-          <div class="user-menu">
-            <span class="user-name" :title="auth.user.value?.email">{{ auth.user.value?.name }}</span>
-            <button type="button" class="btn-signout" @click="handleLogout">Sign Out</button>
+            <div class="user-menu">
+              <span class="user-name" :title="auth.user.value?.email">{{ auth.user.value?.name }}</span>
+              <button type="button" class="btn-signout" @click="handleLogout">Sign Out</button>
+            </div>
           </div>
-        </div>
 
-        <div class="nav-links" v-else>
-          <router-link to="/methodology" class="nav-link">Methodology</router-link>
+          <div class="nav-links" v-else>
+            <router-link to="/methodology" class="nav-link">Methodology</router-link>
+            <router-link to="/login" class="btn btn-primary nav-cta">Sign In</router-link>
+          </div>
+
           <button
             type="button"
             class="btn-theme-toggle"
@@ -56,9 +43,7 @@
             <svg v-else class="theme-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
               <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>
             </svg>
-            <span class="theme-label">{{ isDark ? 'Light' : 'Dark' }}</span>
           </button>
-          <router-link to="/login" class="btn btn-primary nav-cta">Sign In</router-link>
         </div>
       </div>
     </nav>
@@ -185,6 +170,12 @@ onMounted(() => {
   border-radius: 4px;
 }
 
+.nav-right {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+
 .nav-links {
   display: flex;
   align-items: center;
@@ -237,14 +228,15 @@ onMounted(() => {
 .btn-theme-toggle {
   display: inline-flex;
   align-items: center;
-  gap: 0.4rem;
-  background: var(--color-bg-surface-soft);
+  justify-content: center;
+  width: 34px;
+  height: 34px;
+  padding: 0;
+  background: transparent;
   border: 1px solid var(--color-border);
-  color: var(--color-text-title);
-  font-size: 0.78rem;
-  font-weight: 600;
-  padding: 0.36rem 0.72rem;
-  border-radius: 9999px;
+  color: var(--color-text-muted);
+  border-radius: 50%;
+  flex-shrink: 0;
   transition: background-color 0.2s ease, border-color 0.2s ease, color 0.2s ease;
 }
 
@@ -255,14 +247,9 @@ onMounted(() => {
 }
 
 .theme-icon {
-  width: 15px;
-  height: 15px;
-  color: var(--color-accent);
+  width: 16px;
+  height: 16px;
   flex-shrink: 0;
-}
-
-.theme-label {
-  line-height: 1;
 }
 
 .btn-signout {
@@ -372,6 +359,12 @@ onMounted(() => {
     padding: 0.85rem 0;
     flex-direction: column;
     gap: 0.85rem;
+  }
+
+  .nav-right {
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 0.75rem;
   }
 
   .nav-links {
