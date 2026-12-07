@@ -91,6 +91,12 @@ builder.Services.AddOpenApi(options =>
             Description = "Automated WCAG 2.1/2.2 & Section 508 compliance scanning API for CI/CD pipelines. Authenticate scans via X-Api-Key (vk_ci_...) and manage keys via X-Admin-Secret or an Admin Bearer JWT."
         };
 
+        // Relative root keeps Swagger "Try it out" working across both localhost and Nginx reverse proxies.
+        document.Servers = new List<OpenApiServer>
+        {
+            new() { Url = "/" }
+        };
+
         document.Components ??= new OpenApiComponents();
         document.Components.SecuritySchemes ??= new Dictionary<string, IOpenApiSecurityScheme>();
         document.Components.SecuritySchemes["ApiKeyAuth"] = new OpenApiSecurityScheme
