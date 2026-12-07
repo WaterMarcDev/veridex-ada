@@ -322,14 +322,18 @@ catch (Exception ex)
 // Configure the HTTP request pipeline
 if (app.Environment.IsDevelopment() || config.CiCd.ExposeOpenApi)
 {
-    app.MapOpenApi();
+    app.MapOpenApi("/openapi/{documentName}.json").ExcludeFromDescription();
+    app.MapOpenApi("/api/openapi/{documentName}.json").ExcludeFromDescription();
 
     app.MapGet("/swagger", () => Results.Redirect("/swagger/index.html", permanent: false))
         .ExcludeFromDescription();
-    app.MapGet("/swagger/index.html", (HttpContext ctx) =>
+    app.MapGet("/api/swagger", () => Results.Redirect("/api/swagger/index.html", permanent: false))
+        .ExcludeFromDescription();
+
+    static Task WriteSwaggerUiAsync(HttpContext ctx, string specUrl)
     {
         ctx.Response.ContentType = "text/html; charset=utf-8";
-        return ctx.Response.WriteAsync("""
+        return ctx.Response.WriteAsync($$"""
             <!DOCTYPE html>
             <html lang="en">
             <head>
@@ -342,7 +346,7 @@ if (app.Environment.IsDevelopment() || config.CiCd.ExposeOpenApi)
               <script src="https://unpkg.com/swagger-ui-dist@5/swagger-ui-bundle.js"></script>
               <script>
                 window.ui = SwaggerUIBundle({
-                  url: '/openapi/v1.json',
+                  url: '{{specUrl}}',
                   dom_id: '#swagger-ui',
                   persistAuthorization: true
                 });
@@ -350,7 +354,12 @@ if (app.Environment.IsDevelopment() || config.CiCd.ExposeOpenApi)
             </body>
             </html>
             """);
-    }).ExcludeFromDescription();
+    }
+
+    app.MapGet("/swagger/index.html", (HttpContext ctx) => WriteSwaggerUiAsync(ctx, "/openapi/v1.json"))
+        .ExcludeFromDescription();
+    app.MapGet("/api/swagger/index.html", (HttpContext ctx) => WriteSwaggerUiAsync(ctx, "/api/openapi/v1.json"))
+        .ExcludeFromDescription();
 }
 
 if (config.Cors.Enabled)

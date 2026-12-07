@@ -67,8 +67,8 @@ curl -sS -X DELETE "https://wmttest.co.in/api/ci/keys/<KEY_ID>" \
 
 ## 4. OpenAPI & Swagger Spec
 
-- **Live OpenAPI JSON:** `GET /openapi/v1.json`
-- **Interactive Swagger UI:** `GET /swagger` (or `/swagger/index.html`)
+- **Live OpenAPI JSON:** `GET /api/openapi/v1.json` *(or direct `/openapi/v1.json`)*
+- **Interactive Swagger UI:** `GET /api/swagger` *(or direct `/swagger`)*
 - **Offline Snapshot in Git:** [openapi.json](./openapi.json)
 
 ---
