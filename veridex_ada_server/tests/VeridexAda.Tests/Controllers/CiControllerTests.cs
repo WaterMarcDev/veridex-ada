@@ -237,6 +237,14 @@ public class CiControllerTests : IDisposable
         swaggerRes.StatusCode.Should().Be(HttpStatusCode.OK);
         var swaggerHtml = await swaggerRes.Content.ReadAsStringAsync();
         swaggerHtml.Should().Contain("/openapi/v1.json");
+
+        // Proxied /api/swagger and /api/openapi/v1.json routes for Nginx SPA deployments
+        var apiOpenApiRes = await client.GetAsync("/api/openapi/v1.json");
+        apiOpenApiRes.StatusCode.Should().Be(HttpStatusCode.OK);
+        var apiSwaggerRes = await client.GetAsync("/api/swagger/index.html");
+        apiSwaggerRes.StatusCode.Should().Be(HttpStatusCode.OK);
+        var apiSwaggerHtml = await apiSwaggerRes.Content.ReadAsStringAsync();
+        apiSwaggerHtml.Should().Contain("/api/openapi/v1.json");
     }
 
     private static async Task<string> IssueTestKeyAsync(HttpClient client, string name)

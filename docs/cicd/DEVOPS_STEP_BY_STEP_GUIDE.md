@@ -1,8 +1,8 @@
 # VeriDex ADA — DevOps API & CI/CD Step-by-Step Guide
 
 **Version:** `v1`  
-**Swagger UI:** `https://<host>/swagger` *(local: `http://localhost:5000/swagger`)*  
-**OpenAPI 3.1 Spec:** `https://<host>/openapi/v1.json` *(offline copy: `docs/cicd/openapi.json`)*
+**Swagger UI:** `https://<host>/api/swagger` *(local direct: `http://localhost:5000/swagger`)*  
+**OpenAPI 3.1 Spec:** `https://<host>/api/openapi/v1.json` *(offline copy: `docs/cicd/openapi.json`)*
 
 ---
 
@@ -73,7 +73,7 @@ Expected response (`200 OK`):
 
 To create or rotate CI keys, authenticate using **either** the server `CI_ADMIN_SECRET` or an **Admin user login**:
 
-### Option A: Using Swagger UI (`https://<host>/swagger`)
+### Option A: Using Swagger UI (`https://<host>/api/swagger`)
 1. Call `POST /api/Auth/login` with your Admin credentials:
    ```json
    {
