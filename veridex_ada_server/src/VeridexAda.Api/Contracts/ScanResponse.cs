@@ -1,5 +1,17 @@
 namespace VeridexAda.Api.Contracts;
 
+public record ScanProgress
+{
+    public required string Stage { get; init; }
+    public required string Message { get; init; }
+    public required int Percent { get; init; }
+    public int PagesCompleted { get; init; }
+    public int PagesDiscovered { get; init; }
+    public int MaxPages { get; init; }
+    public string? CurrentUrl { get; init; }
+    public DateTime UpdatedAt { get; init; } = DateTime.UtcNow;
+}
+
 public record ScanResponse
 {
     public required string Id { get; init; }
@@ -9,6 +21,7 @@ public record ScanResponse
     public DateTime? CompletedAt { get; init; }
     public ScanResult? Result { get; init; }
     public string? Error { get; init; }
+    public ScanProgress? Progress { get; init; }
     public ViolationImpactSummary? Summary { get; init; }
     public CiMetadata? CiMetadata { get; init; }
 }

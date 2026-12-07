@@ -204,45 +204,39 @@ The backend serves both API endpoints and static files.
 
 ### Starting Your First Audit
 
-1. **Open the Dashboard**
-   - Navigate to `http://localhost:5000` (or your deployed URL)
-   - You'll see the Overview page with statistics and feature highlights
+1. **Sign In & Open Dashboard**
+   - Navigate to `http://localhost:5000` (or your deployed domain)
+   - Sign in or create an account (`/login`), or sign in as the seeded administrator (`ADMIN_EMAIL` / `ADMIN_PASSWORD`) to access **Admin Governance**
+   - You'll see the Overview page with summary metrics and quick actions
 
 2. **Configure and Launch an Audit**
-   - Click "New Audit" in navigation
+   - Click "New Audit" in navigation (`/audit`)
    - Enter your target URL (e.g., `https://veridexsolutions.ai` or `https://example.com`)
+   - Select your **Compliance Standard** (`WCAG 2.1 AA`, `WCAG 2.2 AA`, `Section 508`, or `Comprehensive`)
    - Select your **Audit Scope & Depth**:
-     - **Single Page** (~2-4s): Audits the exact target URL
-     - **Quick Crawl (3 Pages)**: Crawls the homepage + 2 key internal subpages
-     - **Standard Crawl (5 Pages)**: Crawls the homepage + 4 internal subpages
-     - **Deep Crawl (10 Pages)**: Comprehensive site-wide accessibility crawl
-   - Click "Start Audit"
+     - **Single Page** (~2–4s): Audits the exact target URL
+     - **Full Website** (up to 50 pages): Discovers `/sitemap.xml` and internal same-origin links automatically
+   - Click "Start Single Page Audit" / "Start Full Website Audit"
 
-3. **View Results & Multi-Page Breakdown**
-   - The scan runs asynchronously in the background with live progress indicators
-   - When complete, you'll see:
-     - **Accessibility Score** (0-100, aggregate or single page)
-     - **Scanned Pages Breakdown Table** (when multi-page crawl was selected) with individual page titles, routes, scores, violations, passes, and audit durations
-     - **Violation Count & Severity Breakdown** (Critical, Serious, Moderate, Minor)
-     - **Target Element Inspector**: Inspect target CSS selectors tagged with routes (e.g. `[/about] button.cta-btn`) and technical failure explanations
+3. **Monitor Live Scan Progress & View Results**
+   - While auditing, live progress displays stage milestones (single page) or `pagesCompleted / pagesDiscovered` counts (multi-page crawl) with elapsed time
+   - When complete, review the **Accessibility Score** (0–100), **Scanned Pages Breakdown Table**, **Violation Breakdown**, and **Target Element Inspector** (`[/about] button.cta-btn`)
 
-4. **Download Detailed ADA PDF Report**
-   - In the top-right header of the results page, click **"Download PDF Report"**
-   - Generates a vector A4 PDF containing an executive scorecard, multi-page breakdown table, detailed violation catalog with code snippets, and WCAG criteria tags
+4. **Download Detailed PDF or CSV Report**
+   - Click **"Download PDF Report"** or **"Download CSV"** in the results header or History view
+   - A 2-stage progress bar tracks server report generation and streaming byte download
 
-### Managing Scan History & PDF Archive
+### Managing Scan History & Admin Governance
 
-1. **View Past Scans**
-   - Click "History" in navigation
-   - See all previous audits with timestamps, target URLs, status badges, and score indicators
+1. **Private Audit Archive (`/history`)**
+   - Click "History" in navigation to see your account's saved audits with timestamps, scores, and direct PDF/CSV download buttons
+   - Delete individual records or clear your own history
 
-2. **Download PDF from History**
-   - For any completed scan, click the **"Download PDF"** button directly in the scan action bar
-   - Instantly downloads the comprehensive PDF report without needing to re-run the scan
+2. **Widget Deployment & Telemetry (`/install`)**
+   - Copy the pre-populated snippet (automatically includes your `data-site-key`) and view **My Deployed Websites** load counts
 
-3. **Delete Scans**
-   - Click the red "Delete" button next to any scan to remove its records and free disk space
-   - Or click "Delete All" to clear the entire scan archive
+3. **Admin Governance Panel (`/admin`, Admin role only)**
+   - Inspect platform-wide totals, user accounts (suspend/restore access), active widget websites, and **block/unblock** widget rendering on any hostname or global domain
 
 ---
 
@@ -290,6 +284,7 @@ ls -lh veridex_ada_server/src/VeridexAda.Api/wwwroot/widget/veridex-ada.js
 <script
   src="https://your-domain.com/widget/veridex-ada.js"
   data-api-base="https://your-domain.com"
+  data-site-key="vk_live_your_site_key"
   data-position="bottom-right"
   defer
 ></script>
@@ -357,10 +352,12 @@ gcloud run deploy veridex-ada --source .
 After deploying Veridex ADA, share this snippet with website owners:
 
 ```html
-<!-- Veridex ADA Accessibility Widget -->
+```html
+<!-- VeriDex ADA Accessibility Widget -->
 <script
   src="https://your-veridex-domain.com/widget/veridex-ada.js"
   data-api-base="https://your-veridex-domain.com"
+  data-site-key="vk_live_your_site_key"
   data-position="bottom-right"
   defer
 ></script>
@@ -600,15 +597,19 @@ Edit `veridex_ada_server/src/VeridexAda.Api/appsettings.json` (and configure `.e
 - `PublicUrl`: Your deployed domain (used in widget snippet generation)
 - `DataDirectory`: Local fallback / legacy JSON import directory when `MONGODB_URI` is unset
 - `Cors.AllowedOrigins`: CORS whitelist (use `["*"]` for development only)
-- `MongoDb` / `.env` (`MONGODB_URI`, `MONGODB_DB`, `MONGODB_COLLECTION`): Primary MongoDB connection settings (never commit `.env` with real credentials to Git)
+- `MongoDb` / `.env` (`MONGODB_URI`, `MONGODB_DB`, `MONGODB_COLLECTION`, `JWT_SECRET`, `ADMIN_EMAIL`, `ADMIN_PASSWORD`, `ADMIN_NAME`): Primary MongoDB and JWT authentication settings (never commit `.env` with real credentials to Git)
 
 ### Environment-Specific Settings
 
-Configure MongoDB and production overrides via `.env` (copy `.env.example` to `.env`) or export environment variables:
+Configure MongoDB, JWT signing secret, and admin seed credentials via `.env` (copy `.env.example` to `.env`) or export environment variables:
 
 ```bash
 export MONGODB_URI="mongodb://<username>:<password>@<host>:27017/?authSource=admin"
 export MONGODB_DB="ada_tool_veridex"
+export JWT_SECRET="replace-with-strong-32-char-random-secret"
+export ADMIN_EMAIL="admin@veridex.ai"
+export ADMIN_PASSWORD="ChangeMeToStrongPassword123!"
+export ADMIN_NAME="VeriDex Administrator"
 export Veridex__PublicUrl="https://veridex.example.com"
 export Veridex__DataDirectory="/var/veridex/data"
 export Veridex__Cors__AllowedOrigins__0="https://client1.com"
@@ -678,11 +679,11 @@ For production, specify exact origins:
 
 ### Data Privacy
 
-- Scan data is persisted in **MongoDB** (`ada_tool_veridex.scans`) when `MONGODB_URI` is set, or locally in `DataDirectory` as a fallback
-- Credentials are loaded from `.env` or host environment variables (`MONGODB_URI`) and excluded from Git via `.gitignore`
+- Scan, user, and widget telemetry records are persisted in **MongoDB** (`ada_tool_veridex`) when `MONGODB_URI` is set, or locally in fallback repositories when unset
+- Credentials are loaded from `.env` or host environment variables (`MONGODB_URI`, `JWT_SECRET`, `ADMIN_PASSWORD`) and excluded from Git via `.gitignore`
 - No scan data is sent to third-party analytics services
 - User widget preferences stored in browser `localStorage` only
-- Consider adding authentication if deploying publicly
+- All `/api/scans` and `/api/admin` endpoints enforce JWT Bearer authentication and user/role authorization
 
 ---
 
@@ -731,7 +732,7 @@ Test widget integration:
 ## Version Information
 
 - **Veridex ADA**: 1.0.0
-- **.NET**: 11.0 / 10.0
+- **.NET**: 10.0
 - **Vue**: 3.5
 - **TypeScript**: 5.7
 - **Playwright**: 1.49

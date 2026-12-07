@@ -1,8 +1,3 @@
-using MongoDB.Bson;
-using MongoDB.Bson.Serialization;
-using MongoDB.Bson.Serialization.Conventions;
-using MongoDB.Bson.Serialization.IdGenerators;
-using MongoDB.Bson.Serialization.Serializers;
 using MongoDB.Driver;
 
 namespace VeridexAda.Api.Storage;
@@ -15,25 +10,7 @@ public class MongoScanRepository : IScanRepository
 
     static MongoScanRepository()
     {
-        var pack = new ConventionPack
-        {
-            new CamelCaseElementNameConvention(),
-            new IgnoreIfNullConvention(true),
-            new IgnoreExtraElementsConvention(true)
-        };
-        ConventionRegistry.Register("VeridexAdaConventions", pack, t =>
-            t.Namespace != null && t.Namespace.StartsWith("VeridexAda.Api", StringComparison.Ordinal));
-
-        if (!BsonClassMap.IsClassMapRegistered(typeof(ScanEntity)))
-        {
-            BsonClassMap.RegisterClassMap<ScanEntity>(cm =>
-            {
-                cm.AutoMap();
-                cm.MapIdMember(c => c.Id)
-                    .SetIdGenerator(StringObjectIdGenerator.Instance)
-                    .SetSerializer(new StringSerializer(BsonType.String));
-            });
-        }
+        MongoSerialization.EnsureRegistered();
     }
 
     public MongoScanRepository(
@@ -72,9 +49,13 @@ public class MongoScanRepository : IScanRepository
                 Builders<ScanEntity>.IndexKeys.Descending(x => x.CreatedAt));
             var statusIndex = new CreateIndexModel<ScanEntity>(
                 Builders<ScanEntity>.IndexKeys.Ascending(x => x.Status));
+            var userCreatedIndex = new CreateIndexModel<ScanEntity>(
+                Builders<ScanEntity>.IndexKeys
+                    .Ascending(x => x.UserId)
+                    .Descending(x => x.CreatedAt));
 
             await _collection.Indexes.CreateManyAsync(
-                new[] { createdAtIndex, statusIndex },
+                new[] { createdAtIndex, statusIndex, userCreatedIndex },
                 cancellationToken);
         }
         catch (Exception ex)
@@ -161,6 +142,16 @@ public class MongoScanRepository : IScanRepository
             .ToListAsync();
     }
 
+    public async Task<List<ScanEntity>> GetByUserAsync(string userId, int limit = 100)
+    {
+        var filter = Builders<ScanEntity>.Filter.Eq(x => x.UserId, userId);
+        return await _collection
+            .Find(filter)
+            .SortByDescending(x => x.CreatedAt)
+            .Limit(limit)
+            .ToListAsync();
+    }
+
     public async Task UpdateAsync(ScanEntity scan)
     {
         var filter = Builders<ScanEntity>.Filter.Eq(x => x.Id, scan.Id);
@@ -176,5 +167,11 @@ public class MongoScanRepository : IScanRepository
     public async Task DeleteAllAsync()
     {
         await _collection.DeleteManyAsync(Builders<ScanEntity>.Filter.Empty);
+    }
+
+    public async Task DeleteAllByUserAsync(string userId)
+    {
+        var filter = Builders<ScanEntity>.Filter.Eq(x => x.UserId, userId);
+        await _collection.DeleteManyAsync(filter);
     }
 }

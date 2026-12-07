@@ -21,6 +21,7 @@
       <widget-panel
         @close="togglePanel"
         :preferences-manager="preferencesManager"
+        :on-telemetry="onTelemetry"
       />
     </div>
   </div>
@@ -34,10 +35,12 @@ import type { WidgetPreferencesManager } from '../services/WidgetPreferences';
 interface Props {
   position: 'bottom-right' | 'bottom-left' | 'top-right' | 'top-left';
   apiBase?: string;
+  siteKey?: string;
   preferencesManager: WidgetPreferencesManager;
+  onTelemetry?: (event: 'panel_open' | 'feature_toggle', feature?: string) => void;
 }
 
-defineProps<Props>();
+const props = defineProps<Props>();
 
 const isPanelOpen = ref(false);
 const buttonRef = ref<HTMLElement | null>(null);
@@ -47,6 +50,7 @@ function togglePanel() {
   isPanelOpen.value = !isPanelOpen.value;
   
   if (isPanelOpen.value) {
+    props.onTelemetry?.('panel_open');
     // Focus first interactive element in panel
     setTimeout(() => {
       const firstButton = panelRef.value?.querySelector('button');

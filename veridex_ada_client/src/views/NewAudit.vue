@@ -10,7 +10,12 @@
       <form @submit.prevent="submitScan" class="form-card">
         <div class="form-group">
           <label for="url" class="label">Target Website URL</label>
-          <div class="input-wrapper">
+          <div class="input-wrapper input-with-icon">
+            <svg class="input-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <circle cx="12" cy="12" r="10" />
+              <line x1="2" y1="12" x2="22" y2="12" />
+              <path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z" />
+            </svg>
             <input
               id="url"
               v-model="url"
@@ -18,7 +23,7 @@
               inputmode="url"
               autocomplete="url"
               spellcheck="false"
-              class="input input-lg"
+              class="input input-lg input-mono"
               placeholder="e.g. wikipedia.org, stripe.com, or yoursite.com"
               required
               :disabled="loading"
@@ -223,25 +228,22 @@ async function submitScan() {
 }
 
 .title {
-  font-size: 2.25rem;
-  font-weight: 800;
-  color: #ffffff;
-  letter-spacing: -0.02em;
+  font-size: 2.35rem;
+  color: var(--color-text-title);
   margin-bottom: 0.5rem;
 }
 
 .subtitle {
-  color: #94a3b8;
+  color: var(--color-text-body);
   font-size: 1rem;
 }
 
 .form-card {
   background: var(--color-bg-card);
   border-radius: 0.75rem;
-  border: 1px solid var(--color-border-subtle);
+  border: 1px solid var(--color-border);
   padding: 2.25rem;
   margin-bottom: 2rem;
-  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.3);
 }
 
 .form-group {
@@ -252,25 +254,26 @@ async function submitScan() {
   display: block;
   font-weight: 600;
   margin-bottom: 0.625rem;
-  color: #f1f5f9;
-  font-size: 0.9375rem;
+  color: var(--color-text-title);
+  font-size: 0.875rem;
+  letter-spacing: 0.01em;
 }
 
 .input-lg {
-  padding: 0.875rem 1.125rem;
-  font-size: 1rem;
+  padding: 0.925rem 1.15rem;
+  font-size: 0.98rem;
 }
 
 .help-text {
   margin-top: 0.75rem;
   font-size: 0.8125rem;
-  color: #64748b;
+  color: var(--color-text-muted);
   line-height: 1.5;
 }
 
 .help-text code {
   color: var(--color-accent);
-  background: rgba(255, 106, 0, 0.1);
+  background: rgba(212, 163, 89, 0.1);
   padding: 0.15rem 0.35rem;
   border-radius: 4px;
 }
@@ -280,30 +283,31 @@ async function submitScan() {
   align-items: center;
   flex-wrap: wrap;
   gap: 0.5rem;
-  margin-top: 0.75rem;
+  margin-top: 0.85rem;
 }
 
 .sample-label {
-  font-size: 0.8125rem;
-  color: #94a3b8;
-  font-weight: 500;
+  font-size: 0.78rem;
+  color: var(--color-text-muted);
+  font-weight: 600;
 }
 
 .sample-chip {
-  background: rgba(255, 255, 255, 0.05);
+  background: var(--color-bg-input);
   border: 1px solid var(--color-border);
-  color: #cbd5e1;
-  padding: 0.25rem 0.625rem;
+  color: var(--color-text-body);
+  font-family: var(--font-mono);
+  padding: 0.25rem 0.65rem;
   border-radius: 9999px;
-  font-size: 0.75rem;
+  font-size: 0.74rem;
   cursor: pointer;
   transition: all 0.2s ease;
 }
 
 .sample-chip:hover {
-  background: rgba(255, 106, 0, 0.15);
-  border-color: var(--color-primary);
-  color: #ffffff;
+  background: rgba(212, 163, 89, 0.12);
+  border-color: var(--color-accent);
+  color: var(--color-text-white);
 }
 
 .standard-options {
@@ -317,25 +321,25 @@ async function submitScan() {
   flex-direction: column;
   align-items: flex-start;
   text-align: left;
-  background: rgba(15, 23, 42, 0.6);
+  background: var(--color-bg-input);
   border: 1px solid var(--color-border);
   border-radius: 0.5rem;
-  padding: 0.75rem 1rem;
+  padding: 0.8rem 1rem;
   cursor: pointer;
   transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
   width: 100%;
 }
 
 .standard-card:hover:not(:disabled) {
-  border-color: rgba(255, 106, 0, 0.5);
-  background: rgba(255, 106, 0, 0.04);
+  border-color: rgba(212, 163, 89, 0.45);
+  background: var(--color-bg-card-hover);
   transform: translateY(-1px);
 }
 
 .standard-card.active {
   border-color: var(--color-primary);
-  background: linear-gradient(135deg, rgba(255, 85, 0, 0.12) 0%, rgba(255, 161, 20, 0.04) 100%);
-  box-shadow: 0 0 0 1px var(--color-primary), 0 4px 12px -2px rgba(255, 85, 0, 0.25);
+  background: rgba(217, 93, 36, 0.1);
+  box-shadow: 0 0 0 1px rgba(217, 93, 36, 0.5);
 }
 
 .standard-card:disabled {
@@ -346,13 +350,13 @@ async function submitScan() {
 .standard-title {
   font-size: 0.875rem;
   font-weight: 700;
-  color: #ffffff;
+  color: var(--color-text-white);
   margin-bottom: 0.25rem;
 }
 
 .standard-desc {
   font-size: 0.75rem;
-  color: #94a3b8;
+  color: var(--color-text-muted);
   line-height: 1.3;
 }
 
@@ -367,7 +371,7 @@ async function submitScan() {
   flex-direction: column;
   align-items: flex-start;
   text-align: left;
-  background: rgba(15, 23, 42, 0.6);
+  background: var(--color-bg-input);
   border: 1px solid var(--color-border);
   border-radius: 0.625rem;
   padding: 1rem 1.125rem;
@@ -377,15 +381,15 @@ async function submitScan() {
 }
 
 .depth-card:hover:not(:disabled) {
-  border-color: rgba(255, 106, 0, 0.5);
-  background: rgba(255, 106, 0, 0.04);
+  border-color: rgba(212, 163, 89, 0.45);
+  background: var(--color-bg-card-hover);
   transform: translateY(-1px);
 }
 
 .depth-card.active {
   border-color: var(--color-primary);
-  background: linear-gradient(135deg, rgba(255, 85, 0, 0.12) 0%, rgba(255, 161, 20, 0.04) 100%);
-  box-shadow: 0 0 0 1px var(--color-primary), 0 8px 20px -6px rgba(255, 85, 0, 0.25);
+  background: rgba(217, 93, 36, 0.1);
+  box-shadow: 0 0 0 1px rgba(217, 93, 36, 0.5);
 }
 
 .depth-card:disabled {
@@ -406,7 +410,7 @@ async function submitScan() {
 .depth-title {
   font-size: 0.9375rem;
   font-weight: 700;
-  color: #ffffff;
+  color: var(--color-text-white);
   letter-spacing: -0.01em;
 }
 
@@ -415,28 +419,28 @@ async function submitScan() {
   font-weight: 700;
   padding: 0.2rem 0.5rem;
   border-radius: 9999px;
-  background: rgba(255, 255, 255, 0.06);
-  color: #94a3b8;
-  border: 1px solid rgba(255, 255, 255, 0.08);
+  background: var(--color-bg-surface-soft);
+  color: var(--color-text-muted);
+  border: 1px solid var(--color-border);
 }
 
 .depth-card.active .depth-tag {
-  background: rgba(255, 85, 0, 0.18);
-  color: #ff914d;
-  border-color: rgba(255, 85, 0, 0.35);
+  background: rgba(212, 163, 89, 0.14);
+  color: var(--color-accent);
+  border-color: rgba(212, 163, 89, 0.35);
 }
 
 .depth-desc {
   font-size: 0.75rem;
-  color: #94a3b8;
+  color: var(--color-text-body);
   line-height: 1.4;
 }
 
 .error-message {
   padding: 0.875rem 1.125rem;
-  background: rgba(239, 68, 68, 0.15);
-  color: #f87171;
-  border: 1px solid rgba(239, 68, 68, 0.3);
+  background: var(--color-badge-error-bg);
+  color: var(--color-badge-error-text);
+  border: 1px solid var(--color-badge-error-border);
   border-radius: 0.375rem;
   margin-bottom: 1.25rem;
   font-size: 0.875rem;
@@ -485,7 +489,7 @@ async function submitScan() {
 .info-title {
   font-size: 1.125rem;
   font-weight: 700;
-  color: #ffffff;
+  color: var(--color-text-white);
   margin-bottom: 1rem;
   display: flex;
   align-items: center;
@@ -508,7 +512,7 @@ async function submitScan() {
   position: relative;
   padding-left: 1.25rem;
   margin-bottom: 0.625rem;
-  color: #94a3b8;
+  color: var(--color-text-body);
   font-size: 0.875rem;
   line-height: 1.5;
 }

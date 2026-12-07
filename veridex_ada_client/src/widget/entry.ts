@@ -3,9 +3,10 @@ if (typeof (window as any).process === 'undefined') {
   (window as any).process = { env: { NODE_ENV: 'production' } };
 }
 
-import { createApp } from 'vue';
+import { createApp, type App } from 'vue';
 import WidgetButton from './components/WidgetButton.vue';
 import { WidgetPreferencesManager } from './services/WidgetPreferences';
+import { checkWidgetAccess, resolveWidgetApiBase, trackWidgetEvent } from './services/WidgetTelemetry';
 import widgetStyles from './styles/widget.css?inline';
 
 // Prevent duplicate initialization
@@ -19,19 +20,33 @@ if ((window as any)[WIDGET_INITIALIZED_FLAG]) {
   const scriptTag = (document.currentScript as HTMLScriptElement | null) ||
     (document.querySelector('script[src*="veridex-ada"]') as HTMLScriptElement | null) ||
     (document.querySelector('script[data-veridex-ada]') as HTMLScriptElement | null);
-  const apiBase = scriptTag?.getAttribute('data-api-base') || '';
-  const position = (scriptTag?.getAttribute('data-position') || 'bottom-right') as 
+
+  const apiBase = resolveWidgetApiBase(
+    scriptTag?.getAttribute('data-api-base'),
+    scriptTag?.getAttribute('src')
+  );
+  const siteKey = (scriptTag?.getAttribute('data-site-key') || '').trim();
+  const position = (scriptTag?.getAttribute('data-position') || 'bottom-right') as
     'bottom-right' | 'bottom-left' | 'top-right' | 'top-left';
 
   // Wait for DOM to be ready
   if (document.readyState === 'loading') {
-    document.addEventListener('DOMContentLoaded', initWidget);
+    document.addEventListener('DOMContentLoaded', () => {
+      void initWidget();
+    });
   } else {
-    initWidget();
+    void initWidget();
   }
 
-  function initWidget() {
+  async function initWidget() {
     try {
+      const hostname = window.location?.hostname || '';
+      const access = await checkWidgetAccess(apiBase, siteKey, hostname);
+      if (!access.allowed) {
+        console.warn(`[VeriDex ADA] Widget disabled for '${hostname}': ${access.reason || 'Blocked by administrator'}`);
+        return;
+      }
+
       // Create widget container
       const container = document.createElement('div');
       container.id = 'veridex-ada-widget';
@@ -55,14 +70,38 @@ if ((window as any)[WIDGET_INITIALIZED_FLAG]) {
       const preferencesManager = new WidgetPreferencesManager();
       preferencesManager.applyPreferences();
 
+      let app: App | null = null;
+      const teardownIfBlocked = (reason?: string) => {
+        console.warn(`[VeriDex ADA] Widget disabled for '${hostname}': ${reason || 'Blocked by administrator'}`);
+        preferencesManager.reset();
+        app?.unmount();
+        container.remove();
+      };
+
+      const reportTelemetry = (event: 'panel_open' | 'feature_toggle', feature?: string) => {
+        trackWidgetEvent(apiBase, siteKey, event, {
+          feature,
+          position,
+          onBlocked: teardownIfBlocked,
+        });
+      };
+
       // Create Vue app
-      const app = createApp(WidgetButton, {
+      app = createApp(WidgetButton, {
         position,
         apiBase,
-        preferencesManager
+        siteKey,
+        preferencesManager,
+        onTelemetry: reportTelemetry,
       });
 
       app.mount(mountPoint);
+
+      // Send session load heartbeat
+      trackWidgetEvent(apiBase, siteKey, 'load', {
+        position,
+        onBlocked: teardownIfBlocked,
+      });
 
       console.log('Veridex ADA Widget initialized');
     } catch (error) {

@@ -170,6 +170,8 @@ public class CiController : ControllerBase
                 request.Url,
                 request.MaxPages,
                 request.Standard,
+                $"ci_key:{key.Id}",
+                null,
                 cancellationToken,
                 metadata);
 
@@ -278,6 +280,12 @@ public class CiController : ControllerBase
 
     private IActionResult? VerifyAdminSecret()
     {
+        // Signed-in Admin JWT users can also manage CI keys cleanly alongside X-Admin-Secret scripts.
+        if (User?.Identity?.IsAuthenticated == true && User.IsInRole("admin"))
+        {
+            return null;
+        }
+
         var candidates = new[]
         {
             _configuration["CI_ADMIN_SECRET"],

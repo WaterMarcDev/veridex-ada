@@ -10,21 +10,26 @@ public class ScanService
     private readonly IScanRepository _repository;
     private readonly AccessibilityScanner _scanner;
     private readonly ILogger<ScanService> _logger;
+    private readonly ScanProgressTracker? _progressTracker;
 
     public ScanService(
         IScanRepository repository,
         AccessibilityScanner scanner,
-        ILogger<ScanService> logger)
+        ILogger<ScanService> logger,
+        ScanProgressTracker? progressTracker = null)
     {
         _repository = repository;
         _scanner = scanner;
         _logger = logger;
+        _progressTracker = progressTracker;
     }
 
     public async Task<ScanResponse> CreateScanAsync(
         string url,
         int maxPages = 1,
         string? standard = "all",
+        string? userId = null,
+        string? userEmail = null,
         CancellationToken cancellationToken = default,
         CiMetadata? ciMetadata = null)
     {
@@ -36,6 +41,8 @@ public class ScanService
         var entity = new ScanEntity
         {
             Id = scanId,
+            UserId = userId,
+            UserEmail = userEmail,
             Url = normalizedUrl,
             Status = "pending",
             MaxPages = clampedPages,
@@ -46,8 +53,18 @@ public class ScanService
 
         await _repository.CreateAsync(entity);
 
-        // Start scan in background
-        _ = Task.Run(async () => await ExecuteScanAsync(scanId, normalizedUrl, clampedPages, targetStandard), cancellationToken);
+        _progressTracker?.Set(scanId, new ScanProgress
+        {
+            Stage = "queued",
+            Message = "Audit queued in scanning engine...",
+            Percent = 5,
+            PagesDiscovered = 1,
+            MaxPages = clampedPages,
+            CurrentUrl = normalizedUrl
+        });
+
+        // Detached from HttpContext.RequestAborted so client disconnect/navigation cannot cancel the scan.
+        _ = Task.Run(async () => await ExecuteScanAsync(entity));
 
         return MapToResponse(entity);
     }
@@ -64,6 +81,7 @@ public class ScanService
         var entity = new ScanEntity
         {
             Id = Guid.NewGuid().ToString(),
+            UserId = $"ci_key:{apiKey.Id}",
             Url = parsedUri.AbsoluteUri,
             Status = "completed",
             MaxPages = Math.Clamp(request.MaxPages, 1, 50),
@@ -88,23 +106,26 @@ public class ScanService
         return MapToResponse(entity);
     }
 
-    private async Task ExecuteScanAsync(string scanId, string url, int maxPages, string standard)
+    private async Task ExecuteScanAsync(ScanEntity entity)
     {
+        var scanId = entity.Id;
+        using var scanTimeoutCts = new CancellationTokenSource(TimeSpan.FromMinutes(10));
+
         try
         {
-            _logger.LogInformation("Starting scan {ScanId} for URL: {Url} (MaxPages: {MaxPages}, Standard: {Standard})", scanId, url, maxPages, standard);
-
-            var entity = await _repository.GetByIdAsync(scanId);
-            if (entity == null)
-            {
-                _logger.LogWarning("Scan {ScanId} not found", scanId);
-                return;
-            }
+            _logger.LogInformation("Starting scan {ScanId} for URL: {Url} (MaxPages: {MaxPages}, Standard: {Standard})", scanId, entity.Url, entity.MaxPages, entity.Standard);
 
             entity.Status = "scanning";
             await _repository.UpdateAsync(entity);
 
-            var result = await _scanner.ScanUrlAsync(url, maxPages, standard);
+            var progressReporter = new SynchronousScanProgress(p => _progressTracker?.Set(scanId, p));
+
+            var result = await _scanner.ScanUrlAsync(
+                entity.Url,
+                entity.MaxPages,
+                entity.Standard,
+                scanTimeoutCts.Token,
+                progressReporter);
 
             entity.Status = "completed";
             entity.CompletedAt = DateTime.UtcNow;
@@ -112,22 +133,36 @@ public class ScanService
             entity.Error = null;
 
             await _repository.UpdateAsync(entity);
+            _progressTracker?.Remove(scanId);
 
             _logger.LogInformation("Completed scan {ScanId} with score {Score}", scanId, result.Score);
         }
         catch (Exception ex)
         {
             _logger.LogError(ex, "Error scanning {ScanId}", scanId);
+            _progressTracker?.Remove(scanId);
 
-            var entity = await _repository.GetByIdAsync(scanId);
-            if (entity != null)
+            try
             {
                 entity.Status = "failed";
                 entity.CompletedAt = DateTime.UtcNow;
-                entity.Error = ex.Message;
+                entity.Error = ex is OperationCanceledException
+                    ? "The audit timed out after 10 minutes. Try scanning a single page or smaller subset."
+                    : ex.Message;
                 await _repository.UpdateAsync(entity);
             }
+            catch (Exception persistEx)
+            {
+                _logger.LogError(persistEx, "Failed to persist error state for scan {ScanId}", scanId);
+            }
         }
+    }
+
+    private sealed class SynchronousScanProgress : IProgress<ScanProgress>
+    {
+        private readonly Action<ScanProgress> _onReport;
+        public SynchronousScanProgress(Action<ScanProgress> onReport) => _onReport = onReport;
+        public void Report(ScanProgress value) => _onReport(value);
     }
 
     public async Task<ScanResponse?> GetScanAsync(string id)
@@ -147,6 +182,17 @@ public class ScanService
         return entities.Select(MapToResponse).ToList();
     }
 
+    public async Task<List<ScanResponse>> GetUserScansAsync(string userId, int limit = 100)
+    {
+        var entities = await _repository.GetByUserAsync(userId, limit);
+        return entities.Select(MapToResponse).ToList();
+    }
+
+    public async Task<List<ScanEntity>> GetAllScanEntitiesAsync(int limit = 1000)
+    {
+        return await _repository.GetAllAsync(limit);
+    }
+
     public async Task<bool> DeleteScanAsync(string id)
     {
         var entity = await _repository.GetByIdAsync(id);
@@ -164,8 +210,17 @@ public class ScanService
         await _repository.DeleteAllAsync();
     }
 
-    private ScanResponse MapToResponse(ScanEntity entity)
+    public async Task DeleteUserScansAsync(string userId)
     {
+        await _repository.DeleteAllByUserAsync(userId);
+    }
+
+    public ScanResponse MapToResponse(ScanEntity entity)
+    {
+        var liveProgress = (entity.Status is "pending" or "scanning")
+            ? _progressTracker?.Get(entity.Id)
+            : null;
+
         return new ScanResponse
         {
             Id = entity.Id,
@@ -175,6 +230,7 @@ public class ScanService
             CompletedAt = entity.CompletedAt,
             Result = entity.Result,
             Error = entity.Error,
+            Progress = liveProgress,
             Summary = entity.Result != null ? BuildViolationSummary(entity.Result) : null,
             CiMetadata = entity.CiMetadata
         };

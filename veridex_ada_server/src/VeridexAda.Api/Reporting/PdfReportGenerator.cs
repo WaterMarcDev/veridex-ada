@@ -95,15 +95,15 @@ public class PdfReportGenerator
 
     /* Header Bar */
     .header-banner {
-      background: #080d19;
-      color: #ffffff;
+      background: #15100f;
+      color: #f8f5ef;
       padding: 24px 28px;
       border-radius: 8px;
       margin-bottom: 24px;
       display: flex;
       justify-content: space-between;
       align-items: center;
-      border-left: 6px solid #ff5500;
+      border-left: 6px solid #c64e27;
     }
 
     .brand-title {
@@ -117,7 +117,7 @@ public class PdfReportGenerator
     }
 
     .brand-accent {
-      color: #ff5500;
+      color: #c64e27;
     }
 
     .brand-sub {
@@ -425,7 +425,7 @@ public class PdfReportGenerator
 
     .node-box {
       background: #f8fafc;
-      border-left: 3px solid #ff5500;
+      border-left: 3px solid #c64e27;
       border-radius: 0 4px 4px 0;
       padding: 8px 12px;
       margin-top: 6px;
@@ -434,7 +434,7 @@ public class PdfReportGenerator
 
     .node-selector {
       font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-      color: #c2410c;
+      color: #91311e;
       font-weight: 600;
       word-break: break-all;
       margin-bottom: 4px;
@@ -480,9 +480,9 @@ public class PdfReportGenerator
     }
 
     .widget-callout {
-      background: #fff7ed;
-      border: 1px solid #ffedd5;
-      border-left: 4px solid #ff5500;
+      background: #fdf6f2;
+      border: 1px solid #f5ddd1;
+      border-left: 4px solid #c64e27;
       border-radius: 6px;
       padding: 14px 18px;
       margin-top: 20px;
@@ -490,7 +490,7 @@ public class PdfReportGenerator
     }
 
     .widget-callout strong {
-      color: #9a3412;
+      color: #91311e;
       font-size: 12px;
       display: block;
       margin-bottom: 4px;

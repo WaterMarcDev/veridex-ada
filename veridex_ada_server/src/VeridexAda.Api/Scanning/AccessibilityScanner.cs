@@ -18,11 +18,16 @@ public class AccessibilityScanner : IAsyncDisposable
 
     public async Task EnsureInitializedAsync()
     {
-        if (_browser != null) return;
+        if (_browser != null && _browser.IsConnected) return;
         await _initLock.WaitAsync();
         try
         {
-            if (_browser != null) return;
+            if (_browser != null && _browser.IsConnected) return;
+            if (_browser != null)
+            {
+                try { await _browser.DisposeAsync(); } catch { }
+                _browser = null;
+            }
             await InitializeAsync();
         }
         finally
@@ -76,28 +81,59 @@ public class AccessibilityScanner : IAsyncDisposable
         }
     }
 
-    public async Task<ScanResult> ScanUrlAsync(string url, int maxPages = 1, string? standard = "all", CancellationToken cancellationToken = default)
+    public async Task<ScanResult> ScanUrlAsync(
+        string url,
+        int maxPages = 1,
+        string? standard = "all",
+        CancellationToken cancellationToken = default,
+        IProgress<ScanProgress>? progress = null)
     {
-        if (_browser == null)
-        {
-            await EnsureInitializedAsync();
-        }
-
         var targetMaxPages = Math.Clamp(maxPages, 1, 50);
-        var targetStandard = string.IsNullOrWhiteSpace(standard) ? "all" : standard.Trim().ToLowerInvariant();
-        string[]? targetTags = targetStandard switch
+
+        if (_semaphore.CurrentCount == 0)
         {
-            "wcag2aa" => new[] { "wcag2a", "wcag2aa" },
-            "wcag21aa" => new[] { "wcag2a", "wcag2aa", "wcag21a", "wcag21aa" },
-            "wcag22aa" => new[] { "wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa" },
-            "section508" => new[] { "section508" },
-            _ => null // default: run all default rules
-        };
+            progress?.Report(new ScanProgress
+            {
+                Stage = "queued",
+                Message = "Waiting for an available Chromium worker...",
+                Percent = 5,
+                MaxPages = targetMaxPages,
+                CurrentUrl = url
+            });
+        }
 
         await _semaphore.WaitAsync(cancellationToken);
         
         try
         {
+            if (_browser == null || !_browser.IsConnected)
+            {
+                progress?.Report(new ScanProgress
+                {
+                    Stage = "initializing",
+                    Message = "Starting headless Chromium engine...",
+                    Percent = 10,
+                    MaxPages = targetMaxPages,
+                    CurrentUrl = url
+                });
+                await EnsureInitializedAsync();
+            }
+
+            if (_browser == null)
+            {
+                throw new InvalidOperationException("Browser engine failed to initialize.");
+            }
+
+            var targetStandard = string.IsNullOrWhiteSpace(standard) ? "all" : standard.Trim().ToLowerInvariant();
+            string[]? targetTags = targetStandard switch
+            {
+                "wcag2aa" => new[] { "wcag2a", "wcag2aa" },
+                "wcag21aa" => new[] { "wcag2a", "wcag2aa", "wcag21a", "wcag21aa" },
+                "wcag22aa" => new[] { "wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa" },
+                "section508" => new[] { "section508" },
+                _ => null // default: run all default rules
+            };
+
             var overallStopwatch = Stopwatch.StartNew();
             
             // Validate URL
@@ -108,6 +144,16 @@ public class AccessibilityScanner : IAsyncDisposable
             }
 
             var validatedUri = validation.ValidatedUri!;
+
+            progress?.Report(new ScanProgress
+            {
+                Stage = "initializing",
+                Message = "Opening isolated browser context...",
+                Percent = 14,
+                PagesDiscovered = 1,
+                MaxPages = targetMaxPages,
+                CurrentUrl = validatedUri.ToString()
+            });
 
             // Create isolated browser context
             var context = await _browser.NewContextAsync(new BrowserNewContextOptions
@@ -130,6 +176,16 @@ public class AccessibilityScanner : IAsyncDisposable
                 // When multi-page crawl is requested, attempt sitemap.xml URL discovery
                 if (targetMaxPages > 1)
                 {
+                    progress?.Report(new ScanProgress
+                    {
+                        Stage = "sitemap",
+                        Message = "Discovering site structure via sitemap.xml...",
+                        Percent = 18,
+                        PagesDiscovered = 1,
+                        MaxPages = targetMaxPages,
+                        CurrentUrl = validatedUri.ToString()
+                    });
+
                     try
                     {
                         var sitemapUrls = await TryDiscoverSitemapUrlsAsync(validatedUri, targetMaxPages, cancellationToken);
@@ -150,6 +206,8 @@ public class AccessibilityScanner : IAsyncDisposable
 
                 while (queue.Count > 0 && pageAuditResults.Count < targetMaxPages)
                 {
+                    cancellationToken.ThrowIfCancellationRequested();
+
                     var currentUrl = queue.Dequeue();
                     var normalized = currentUrl.TrimEnd('/');
                     if (string.IsNullOrEmpty(normalized)) normalized = currentUrl;
@@ -166,13 +224,34 @@ public class AccessibilityScanner : IAsyncDisposable
                         continue;
                     }
 
+                    var discoveredCount = Math.Clamp(enqueued.Count, pageAuditResults.Count + 1, targetMaxPages);
+                    if (targetMaxPages > 1)
+                    {
+                        var pct = 20 + (int)Math.Round(72.0 * pageAuditResults.Count / discoveredCount);
+                        progress?.Report(new ScanProgress
+                        {
+                            Stage = "auditing",
+                            Message = $"Auditing page {pageAuditResults.Count + 1} of {discoveredCount} discovered...",
+                            Percent = pct,
+                            PagesCompleted = pageAuditResults.Count,
+                            PagesDiscovered = discoveredCount,
+                            MaxPages = targetMaxPages,
+                            CurrentUrl = currentUrl
+                        });
+                    }
+
                     var subPage = await context.NewPageAsync();
                     try
                     {
-                        subPage.SetDefaultTimeout(25000);
+                        subPage.SetDefaultTimeout(20000);
                         subPage.SetDefaultNavigationTimeout(25000);
 
-                        var audit = await AuditPageAsync(subPage, currentUrl, targetTags, cancellationToken);
+                        var audit = await AuditPageAsync(
+                            subPage,
+                            currentUrl,
+                            targetTags,
+                            cancellationToken,
+                            targetMaxPages == 1 ? progress : null);
                         pageAuditResults.Add(audit);
 
                         // If multi-page scan requested, enqueue newly discovered internal links
@@ -186,6 +265,19 @@ public class AccessibilityScanner : IAsyncDisposable
                                     queue.Enqueue(link);
                                 }
                             }
+
+                            var updatedDiscovered = Math.Clamp(enqueued.Count, pageAuditResults.Count, targetMaxPages);
+                            var donePct = 20 + (int)Math.Round(72.0 * pageAuditResults.Count / Math.Max(1, updatedDiscovered));
+                            progress?.Report(new ScanProgress
+                            {
+                                Stage = "auditing",
+                                Message = $"Completed {pageAuditResults.Count} of {updatedDiscovered} pages...",
+                                Percent = donePct,
+                                PagesCompleted = pageAuditResults.Count,
+                                PagesDiscovered = updatedDiscovered,
+                                MaxPages = targetMaxPages,
+                                CurrentUrl = currentUrl
+                            });
                         }
                     }
                     catch (Exception)
@@ -202,6 +294,19 @@ public class AccessibilityScanner : IAsyncDisposable
                     }
                 }
 
+                progress?.Report(new ScanProgress
+                {
+                    Stage = "aggregating",
+                    Message = targetMaxPages > 1
+                        ? $"Compiling report across {pageAuditResults.Count} pages..."
+                        : "Compiling compliance score & violations...",
+                    Percent = 95,
+                    PagesCompleted = pageAuditResults.Count,
+                    PagesDiscovered = Math.Clamp(enqueued.Count, pageAuditResults.Count, targetMaxPages),
+                    MaxPages = targetMaxPages,
+                    CurrentUrl = validatedUri.ToString()
+                });
+
                 overallStopwatch.Stop();
                 return AggregateResults(pageAuditResults, overallStopwatch.Elapsed.TotalSeconds, targetStandard);
             }
@@ -216,14 +321,30 @@ public class AccessibilityScanner : IAsyncDisposable
         }
     }
 
-    private async Task<PageAuditResult> AuditPageAsync(IPage page, string targetUrl, string[]? targetTags, CancellationToken cancellationToken)
+    private async Task<PageAuditResult> AuditPageAsync(
+        IPage page,
+        string targetUrl,
+        string[]? targetTags,
+        CancellationToken cancellationToken,
+        IProgress<ScanProgress>? singlePageProgress = null)
     {
         var pageStopwatch = Stopwatch.StartNew();
+
+        singlePageProgress?.Report(new ScanProgress
+        {
+            Stage = "auditing",
+            Message = "Navigating to target website...",
+            Percent = 28,
+            PagesCompleted = 0,
+            PagesDiscovered = 1,
+            MaxPages = 1,
+            CurrentUrl = targetUrl
+        });
 
         var response = await page.GotoAsync(targetUrl, new PageGotoOptions
         {
             WaitUntil = WaitUntilState.DOMContentLoaded,
-            Timeout = 30000
+            Timeout = 25000
         });
 
         if (response == null)
@@ -231,19 +352,30 @@ public class AccessibilityScanner : IAsyncDisposable
             throw new InvalidOperationException($"Failed to load page: {targetUrl}");
         }
 
+        singlePageProgress?.Report(new ScanProgress
+        {
+            Stage = "auditing",
+            Message = "Waiting for DOM and dynamic content...",
+            Percent = 48,
+            PagesCompleted = 0,
+            PagesDiscovered = 1,
+            MaxPages = 1,
+            CurrentUrl = page.Url
+        });
+
         try
         {
-            await page.WaitForLoadStateAsync(LoadState.Load, new PageWaitForLoadStateOptions { Timeout = 10000 });
+            await page.WaitForLoadStateAsync(LoadState.Load, new PageWaitForLoadStateOptions { Timeout = 5000 });
         }
         catch (TimeoutException) { }
 
         try
         {
-            await page.WaitForLoadStateAsync(LoadState.NetworkIdle, new PageWaitForLoadStateOptions { Timeout = 4000 });
+            await page.WaitForLoadStateAsync(LoadState.NetworkIdle, new PageWaitForLoadStateOptions { Timeout = 1500 });
         }
         catch (TimeoutException) { }
 
-        await Task.Delay(500, cancellationToken);
+        await Task.Delay(250, cancellationToken);
 
         // Validate redirect destinations
         var finalUrl = page.Url;
@@ -281,6 +413,17 @@ public class AccessibilityScanner : IAsyncDisposable
             }
         ");
 
+        singlePageProgress?.Report(new ScanProgress
+        {
+            Stage = "auditing",
+            Message = "Injecting and running axe-core accessibility rules...",
+            Percent = 72,
+            PagesCompleted = 0,
+            PagesDiscovered = 1,
+            MaxPages = 1,
+            CurrentUrl = page.Url
+        });
+
         // Inject axe-core
         await InjectAxeCoreAsync(page);
 
@@ -308,7 +451,7 @@ public class AccessibilityScanner : IAsyncDisposable
             var validation = UrlValidator.ValidateUrl(sitemapUri.ToString());
             if (!validation.IsValid) return discovered;
 
-            using var httpClient = new HttpClient { Timeout = TimeSpan.FromSeconds(5) };
+            using var httpClient = new HttpClient { Timeout = TimeSpan.FromSeconds(3) };
             httpClient.DefaultRequestHeaders.UserAgent.ParseAdd("VeridexADA-Scanner/1.0 (Accessibility Audit Bot)");
 
             var response = await httpClient.GetAsync(sitemapUri, cancellationToken);

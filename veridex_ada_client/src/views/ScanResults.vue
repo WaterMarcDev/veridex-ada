@@ -50,9 +50,40 @@
           </div>
         </div>
 
-        <div v-if="scan.status === 'pending' || scan.status === 'scanning'" class="status-card">
-          <div class="spinner"></div>
-          <p>{{ scan.status === 'pending' ? 'Scan queued...' : 'Scanning website...' }}</p>
+        <DownloadProgressBar
+          v-if="downloadProgress"
+          :label="downloadLabel"
+          :progress="downloadProgress"
+        />
+
+        <div v-if="scan.status === 'pending' || scan.status === 'scanning'" class="status-card scan-progress-card">
+          <div class="scan-progress-top">
+            <div class="scan-progress-heading">
+              <div class="spinner spinner-inline"></div>
+              <div>
+                <div class="scan-progress-stage">{{ scanStageLabel }}</div>
+                <p class="scan-progress-msg">{{ scanProgressMessage }}</p>
+              </div>
+            </div>
+            <div class="scan-progress-stats">
+              <span class="scan-progress-pct">{{ displayScanPercent }}%</span>
+              <span class="scan-elapsed">{{ elapsedSeconds }}s elapsed</span>
+            </div>
+          </div>
+
+          <div class="scan-progress-track" role="progressbar" :aria-valuenow="displayScanPercent" aria-valuemin="0" aria-valuemax="100">
+            <div class="scan-progress-fill" :style="{ width: `${displayScanPercent}%` }"></div>
+          </div>
+
+          <div class="scan-progress-meta">
+            <span v-if="scan.progress && scan.progress.maxPages > 1" class="scan-meta-pill">
+              Pages: {{ scan.progress.pagesCompleted }} / {{ Math.max(1, scan.progress.pagesDiscovered) }} (limit {{ scan.progress.maxPages }})
+            </span>
+            <span v-if="scan.progress?.currentUrl" class="scan-meta-url" :title="scan.progress.currentUrl">
+              {{ scan.progress.currentUrl }}
+            </span>
+            <span v-if="pollWarning" class="scan-poll-warn">{{ pollWarning }}</span>
+          </div>
         </div>
 
         <div v-else-if="scan.status === 'failed'" class="error-card">
@@ -148,7 +179,7 @@
             <div class="section-header">
               <h2 class="section-title">Violations ({{ filteredViolations.length }})</h2>
               <div class="filters">
-                <select v-model="impactFilter" class="filter-select">
+                <select v-model="impactFilter" class="input select-input filter-select">
                   <option value="">All Impacts</option>
                   <option value="critical">Critical</option>
                   <option value="serious">Serious</option>
@@ -219,9 +250,16 @@
 </template>
 
 <script setup lang="ts">
-import { ref, computed, onMounted, onUnmounted } from 'vue';
+import { ref, computed, watch, onMounted, onUnmounted } from 'vue';
 import { useRoute } from 'vue-router';
-import { getScan, getScanPdfUrl, getScanCsvUrl } from '../services/api';
+import DownloadProgressBar from '../components/DownloadProgressBar.vue';
+import {
+  getScan,
+  getScanPdfUrl,
+  getScanCsvUrl,
+  downloadReportWithProgress,
+  type DownloadProgress,
+} from '../services/api';
 import type { ScanResponse } from '../types/scan';
 
 const route = useRoute();
@@ -231,44 +269,36 @@ const error = ref('');
 const impactFilter = ref('');
 const downloadingPdf = ref(false);
 const downloadingCsv = ref(false);
-let pollInterval: number | null = null;
+const downloadProgress = ref<DownloadProgress | null>(null);
+const downloadLabel = ref('');
+const pollWarning = ref('');
+const elapsedSeconds = ref(0);
+let pollTimer: number | null = null;
+let elapsedTimer: number | null = null;
+let consecutivePollErrors = 0;
 
 async function downloadCsv() {
   if (!scan.value) return;
   downloadingCsv.value = true;
+  downloadLabel.value = 'Exporting CSV Report';
   try {
-    const url = getScanCsvUrl(scan.value.id);
-    const response = await fetch(url);
-    if (!response.ok) {
-      let msg = `HTTP ${response.status}: Failed to download CSV`;
-      try {
-        const json = await response.json();
-        if (json.error) msg = json.error;
-      } catch {}
-      throw new Error(msg);
-    }
-    const blob = await response.blob();
-    const blobUrl = window.URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = blobUrl;
-
-    let filename = `veridex-ada-report-${scan.value.id.slice(0, 8)}.csv`;
-    const disposition = response.headers.get('content-disposition');
-    if (disposition && disposition.includes('filename=')) {
-      const match = disposition.match(/filename[^;=\n]*=((['"]).*?\2|[^;\n]*)/);
-      if (match && match[1]) {
-        filename = match[1].replace(/['"]/g, '');
+    await downloadReportWithProgress(
+      getScanCsvUrl(scan.value.id),
+      `veridex-ada-report-${scan.value.id.slice(0, 8)}.csv`,
+      'csv',
+      (p) => {
+        downloadProgress.value = p;
       }
-    }
-    a.download = filename;
-    document.body.appendChild(a);
-    a.click();
-    document.body.removeChild(a);
-    window.URL.revokeObjectURL(blobUrl);
+    );
   } catch (err: any) {
     alert(`Could not download CSV report: ${err.message || err}`);
   } finally {
     downloadingCsv.value = false;
+    setTimeout(() => {
+      if (!downloadingPdf.value && !downloadingCsv.value) {
+        downloadProgress.value = null;
+      }
+    }, 1500);
   }
 }
 
@@ -285,47 +315,25 @@ const standardLabel = computed(() => {
 async function downloadPdf() {
   if (!scan.value) return;
   downloadingPdf.value = true;
+  downloadLabel.value = 'Generating PDF Audit Report';
   try {
-    const url = getScanPdfUrl(scan.value.id);
-    const response = await fetch(url);
-    if (!response.ok) {
-      let msg = `HTTP ${response.status}: Failed to download PDF`;
-      try {
-        const json = await response.json();
-        if (json.error) msg = json.error;
-      } catch {}
-      throw new Error(msg);
-    }
-    const blob = await response.blob();
-    if (blob.type && !blob.type.includes('pdf')) {
-      const text = await blob.text();
-      try {
-        const json = JSON.parse(text);
-        throw new Error(json.error || 'Server did not return a valid PDF');
-      } catch {}
-      throw new Error('Downloaded file is not a valid PDF');
-    }
-    const blobUrl = window.URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = blobUrl;
-
-    let filename = `veridex-ada-report-${scan.value.id.slice(0, 8)}.pdf`;
-    const disposition = response.headers.get('content-disposition');
-    if (disposition && disposition.includes('filename=')) {
-      const match = disposition.match(/filename[^;=\n]*=((['"]).*?\2|[^;\n]*)/);
-      if (match && match[1]) {
-        filename = match[1].replace(/['"]/g, '');
+    await downloadReportWithProgress(
+      getScanPdfUrl(scan.value.id),
+      `veridex-ada-report-${scan.value.id.slice(0, 8)}.pdf`,
+      'pdf',
+      (p) => {
+        downloadProgress.value = p;
       }
-    }
-    a.download = filename;
-    document.body.appendChild(a);
-    a.click();
-    document.body.removeChild(a);
-    window.URL.revokeObjectURL(blobUrl);
+    );
   } catch (err: any) {
     alert(`Could not download PDF report: ${err.message || err}`);
   } finally {
     downloadingPdf.value = false;
+    setTimeout(() => {
+      if (!downloadingPdf.value && !downloadingCsv.value) {
+        downloadProgress.value = null;
+      }
+    }, 1500);
   }
 }
 
@@ -374,13 +382,63 @@ const filteredViolations = computed(() => {
   return scan.value.result.violations.filter(v => v.impact === impactFilter.value);
 });
 
+const displayScanPercent = computed(() => {
+  if (scan.value?.progress) {
+    return Math.min(99, Math.max(2, scan.value.progress.percent));
+  }
+  return scan.value?.status === 'pending' ? 5 : 15;
+});
+
+const scanStageLabel = computed(() => {
+  const stage = scan.value?.progress?.stage;
+  switch (stage) {
+    case 'queued': return 'Queued';
+    case 'initializing': return 'Initializing Browser';
+    case 'sitemap': return 'Site Discovery';
+    case 'auditing': return 'Auditing Accessibility';
+    case 'aggregating': return 'Compiling Report';
+    default: return scan.value?.status === 'pending' ? 'Queued' : 'Scanning Website';
+  }
+});
+
+const scanProgressMessage = computed(() => {
+  if (scan.value?.progress?.message) return scan.value.progress.message;
+  return scan.value?.status === 'pending'
+    ? 'Audit queued in scanning engine...'
+    : 'Evaluating WCAG heuristics with headless Chromium & axe-core...';
+});
+
+function startElapsedTicker() {
+  stopElapsedTicker();
+  elapsedSeconds.value = scan.value?.createdAt
+    ? Math.max(0, Math.floor((Date.now() - new Date(scan.value.createdAt).getTime()) / 1000))
+    : 0;
+  elapsedTimer = window.setInterval(() => {
+    elapsedSeconds.value += 1;
+  }, 1000);
+}
+
+function stopElapsedTicker() {
+  if (elapsedTimer) {
+    clearInterval(elapsedTimer);
+    elapsedTimer = null;
+  }
+}
+
 async function loadScan() {
+  loading.value = true;
+  error.value = '';
+  pollWarning.value = '';
+  stopPolling();
   try {
     const id = route.params.id as string;
     scan.value = await getScan(id);
     
     if (scan.value.status === 'pending' || scan.value.status === 'scanning') {
+      startElapsedTicker();
       startPolling();
+    } else {
+      stopElapsedTicker();
     }
   } catch (err) {
     error.value = err instanceof Error ? err.message : 'Failed to load scan';
@@ -389,30 +447,57 @@ async function loadScan() {
   }
 }
 
-function startPolling() {
-  if (pollInterval) return;
-  pollInterval = window.setInterval(async () => {
+function scheduleNextPoll() {
+  pollTimer = window.setTimeout(async () => {
     try {
       const id = route.params.id as string;
       const updated = await getScan(id);
+      consecutivePollErrors = 0;
+      pollWarning.value = '';
       scan.value = updated;
       
       if (updated.status !== 'pending' && updated.status !== 'scanning') {
         stopPolling();
+        stopElapsedTicker();
+        return;
       }
+      scheduleNextPoll();
     } catch (err) {
+      consecutivePollErrors += 1;
       console.error('Polling error:', err);
-      stopPolling();
+      if (consecutivePollErrors >= 6) {
+        pollWarning.value = 'Connection interrupted. Retrying...';
+      }
+      if (consecutivePollErrors >= 15) {
+        stopPolling();
+        stopElapsedTicker();
+        error.value = err instanceof Error ? err.message : 'Lost connection while polling scan status';
+        return;
+      }
+      pollTimer = window.setTimeout(() => scheduleNextPoll(), 2000);
     }
-  }, 2000);
+  }, 1000);
+}
+
+function startPolling() {
+  if (pollTimer) return;
+  consecutivePollErrors = 0;
+  scheduleNextPoll();
 }
 
 function stopPolling() {
-  if (pollInterval) {
-    clearInterval(pollInterval);
-    pollInterval = null;
+  if (pollTimer) {
+    clearTimeout(pollTimer);
+    pollTimer = null;
   }
+  stopElapsedTicker();
 }
+
+watch(() => route.params.id, (newId, oldId) => {
+  if (newId && newId !== oldId) {
+    loadScan();
+  }
+});
 
 onMounted(loadScan);
 onUnmounted(stopPolling);
@@ -431,10 +516,10 @@ onUnmounted(stopPolling);
 .loading {
   text-align: center;
   padding: 4rem;
-  color: #94a3b8;
+  color: var(--color-text-body);
   background: var(--color-bg-card);
   border-radius: 0.75rem;
-  border: 1px solid var(--color-border-subtle);
+  border: 1px solid var(--color-border);
 }
 
 .header {
@@ -474,21 +559,22 @@ onUnmounted(stopPolling);
   font-weight: 600;
   text-decoration: none;
   border-radius: 6px;
-  background: rgba(255, 255, 255, 0.08);
+  background: var(--color-bg-surface-soft);
   border: 1px solid var(--color-border);
-  color: #f1f5f9;
+  color: var(--color-text-title);
   transition: all 0.2s ease;
 }
 
 .btn-download-csv:hover:not(:disabled) {
-  background: rgba(255, 255, 255, 0.15);
+  background: var(--color-bg-surface-hover);
+  border-color: var(--color-border-strong);
   transform: translateY(-1px);
 }
 
 .badge-standard {
-  background: rgba(59, 130, 246, 0.15);
-  border: 1px solid rgba(59, 130, 246, 0.4);
-  color: #60a5fa;
+  background: var(--color-badge-info-bg);
+  border: 1px solid var(--color-badge-info-border);
+  color: var(--color-badge-info-text);
   font-size: 0.75rem;
   font-weight: 700;
   letter-spacing: 0.05em;
@@ -511,7 +597,7 @@ onUnmounted(stopPolling);
 .title {
   font-size: 2.25rem;
   font-weight: 800;
-  color: #ffffff;
+  color: var(--color-text-white);
   letter-spacing: -0.02em;
   margin-bottom: 0.35rem;
 }
@@ -523,13 +609,117 @@ onUnmounted(stopPolling);
   font-weight: 500;
 }
 
-.status-card {
-  background: var(--color-bg-card);
-  border-radius: 0.75rem;
-  border: 1px solid var(--color-border-subtle);
-  padding: 3.5rem;
-  text-align: center;
-  color: #cbd5e1;
+.scan-progress-card {
+  padding: 2rem 2.25rem;
+  text-align: left;
+  border: 1px solid rgba(212, 163, 89, 0.25);
+}
+
+.scan-progress-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 1rem;
+  margin-bottom: 1.15rem;
+  flex-wrap: wrap;
+}
+
+.scan-progress-heading {
+  display: flex;
+  align-items: center;
+  gap: 0.9rem;
+}
+
+.spinner-inline {
+  width: 28px;
+  height: 28px;
+  margin: 0;
+  flex-shrink: 0;
+  border-width: 2.5px;
+  border-color: rgba(198, 78, 39, 0.22);
+  border-top-color: var(--color-primary);
+}
+
+.scan-progress-stage {
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--color-accent);
+  margin-bottom: 0.2rem;
+}
+
+.scan-progress-msg {
+  color: var(--color-text-white);
+  font-size: 0.95rem;
+  font-weight: 500;
+}
+
+.scan-progress-stats {
+  display: flex;
+  align-items: baseline;
+  gap: 0.75rem;
+}
+
+.scan-progress-pct {
+  font-family: var(--font-mono);
+  font-size: 1.35rem;
+  font-weight: 600;
+  color: var(--color-text-white);
+}
+
+.scan-elapsed {
+  font-family: var(--font-mono);
+  font-size: 0.78rem;
+  color: var(--color-text-muted);
+}
+
+.scan-progress-track {
+  height: 8px;
+  background: var(--color-bg-input);
+  border: 1px solid var(--color-border);
+  border-radius: 9999px;
+  overflow: hidden;
+}
+
+.scan-progress-fill {
+  height: 100%;
+  background: linear-gradient(90deg, var(--color-primary), var(--color-accent));
+  border-radius: 9999px;
+  transition: width 0.35s ease;
+}
+
+.scan-progress-meta {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.65rem 1rem;
+  margin-top: 0.95rem;
+  font-size: 0.8rem;
+}
+
+.scan-meta-pill {
+  font-family: var(--font-mono);
+  background: rgba(212, 163, 89, 0.1);
+  color: var(--color-accent);
+  border: 1px solid rgba(212, 163, 89, 0.28);
+  border-radius: 9999px;
+  padding: 0.2rem 0.65rem;
+  font-size: 0.75rem;
+}
+
+.scan-meta-url {
+  font-family: var(--font-mono);
+  color: var(--color-text-muted);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  max-width: 100%;
+}
+
+.scan-poll-warn {
+  color: var(--color-accent);
+  font-size: 0.78rem;
 }
 
 .spinner {
@@ -555,25 +745,25 @@ onUnmounted(stopPolling);
 }
 
 .error-card h2 {
-  color: #f87171;
+  color: var(--color-error);
   margin-bottom: 1rem;
 }
 
 .error-card p {
-  color: #94a3b8;
+  color: var(--color-text-body);
   margin-bottom: 1.5rem;
 }
 
 .score-card {
   background: var(--color-bg-card);
   border-radius: 0.75rem;
-  border: 1px solid var(--color-border-subtle);
+  border: 1px solid var(--color-border);
   padding: 2.25rem;
   display: flex;
   gap: 2.5rem;
   align-items: center;
   margin-bottom: 2rem;
-  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.25);
+  box-shadow: var(--color-shadow-card);
 }
 
 .score-circle {
@@ -586,31 +776,31 @@ onUnmounted(stopPolling);
   align-items: center;
   justify-content: center;
   border: 4px solid;
-  box-shadow: 0 0 20px rgba(0, 0, 0, 0.3);
+  box-shadow: var(--color-shadow-card);
 }
 
 .score-excellent {
-  border-color: #10b981;
-  background: rgba(16, 185, 129, 0.15);
-  color: #34d399;
+  border-color: var(--color-success);
+  background: var(--color-badge-success-bg);
+  color: var(--color-badge-success-text);
 }
 
 .score-good {
-  border-color: #10b981;
-  background: rgba(16, 185, 129, 0.15);
-  color: #34d399;
+  border-color: var(--color-success);
+  background: var(--color-badge-success-bg);
+  color: var(--color-badge-success-text);
 }
 
 .score-fair {
-  border-color: #f59e0b;
-  background: rgba(245, 158, 11, 0.15);
-  color: #fbbf24;
+  border-color: var(--color-warning);
+  background: var(--color-badge-warning-bg);
+  color: var(--color-badge-warning-text);
 }
 
 .score-poor {
-  border-color: #ef4444;
-  background: rgba(239, 68, 68, 0.15);
-  color: #f87171;
+  border-color: var(--color-error);
+  background: var(--color-badge-error-bg);
+  color: var(--color-badge-error-text);
 }
 
 .score-value {
@@ -633,13 +823,13 @@ onUnmounted(stopPolling);
 .score-description {
   font-size: 1.25rem;
   font-weight: 700;
-  color: #ffffff;
+  color: var(--color-text-white);
   margin-bottom: 0.5rem;
 }
 
 .score-disclaimer {
   font-size: 0.875rem;
-  color: #94a3b8;
+  color: var(--color-text-body);
   line-height: 1.6;
 }
 
@@ -655,38 +845,39 @@ onUnmounted(stopPolling);
   font-weight: 700;
   text-transform: uppercase;
   letter-spacing: 0.05em;
-  background: linear-gradient(135deg, rgba(255, 85, 0, 0.2) 0%, rgba(255, 161, 20, 0.15) 100%);
-  color: #ff914d;
-  border: 1px solid rgba(255, 85, 0, 0.35);
+  background: var(--color-primary-glow);
+  color: var(--color-primary);
+  border: 1px solid rgba(198, 78, 39, 0.35);
   padding: 0.2rem 0.55rem;
   border-radius: 9999px;
 }
 
 .scope-count {
   font-size: 0.75rem;
-  color: #cbd5e1;
+  color: var(--color-text-body);
   font-weight: 600;
 }
 
 .scanned-pages-section {
   background: var(--color-bg-card);
   border-radius: 0.75rem;
-  border: 1px solid var(--color-border-subtle);
+  border: 1px solid var(--color-border);
   padding: 2.25rem;
   margin-bottom: 2rem;
+  box-shadow: var(--color-shadow-card);
 }
 
 .section-subtitle {
   font-size: 0.875rem;
-  color: #94a3b8;
+  color: var(--color-text-body);
   margin-top: 0.25rem;
 }
 
 .pages-badge {
   font-size: 0.75rem;
   font-weight: 600;
-  color: #cbd5e1;
-  background: rgba(255, 255, 255, 0.06);
+  color: var(--color-text-title);
+  background: var(--color-bg-surface-soft);
   border: 1px solid var(--color-border);
   padding: 0.35rem 0.75rem;
   border-radius: 9999px;
@@ -695,7 +886,7 @@ onUnmounted(stopPolling);
 .pages-table-wrapper {
   overflow-x: auto;
   margin-top: 1.25rem;
-  border: 1px solid var(--color-border-subtle);
+  border: 1px solid var(--color-border);
   border-radius: 0.5rem;
   -webkit-overflow-scrolling: touch;
 }
@@ -709,16 +900,16 @@ onUnmounted(stopPolling);
 }
 
 .pages-table th {
-  background: rgba(15, 23, 42, 0.9);
-  color: #cbd5e1;
+  background: var(--color-bg-elevated);
+  color: var(--color-text-title);
   font-weight: 600;
   padding: 0.875rem 1.25rem;
-  border-bottom: 1px solid var(--color-border-subtle);
+  border-bottom: 1px solid var(--color-border);
 }
 
 .pages-table td {
   padding: 1rem 1.25rem;
-  border-bottom: 1px solid rgba(255, 255, 255, 0.04);
+  border-bottom: 1px solid var(--color-border-subtle);
   vertical-align: middle;
 }
 
@@ -727,12 +918,12 @@ onUnmounted(stopPolling);
 }
 
 .pages-table tr:hover td {
-  background: rgba(255, 255, 255, 0.02);
+  background: var(--color-bg-surface-soft);
 }
 
 .page-name {
   font-weight: 600;
-  color: #ffffff;
+  color: var(--color-text-white);
   margin-bottom: 0.2rem;
 }
 
@@ -749,7 +940,7 @@ onUnmounted(stopPolling);
 
 .text-center { text-align: center; }
 .text-right { text-align: right; }
-.text-muted { color: #64748b; font-size: 0.8125rem; }
+.text-muted { color: var(--color-text-muted); font-size: 0.8125rem; }
 
 .page-score-pill {
   display: inline-block;
@@ -769,15 +960,15 @@ onUnmounted(stopPolling);
 }
 
 .pill-error {
-  background: rgba(239, 68, 68, 0.15);
-  color: #f87171;
-  border: 1px solid rgba(239, 68, 68, 0.3);
+  background: var(--color-badge-error-bg);
+  color: var(--color-badge-error-text);
+  border: 1px solid var(--color-badge-error-border);
 }
 
 .pill-success {
-  background: rgba(16, 185, 129, 0.15);
-  color: #34d399;
-  border: 1px solid rgba(16, 185, 129, 0.3);
+  background: var(--color-badge-success-bg);
+  color: var(--color-badge-success-text);
+  border: 1px solid var(--color-badge-success-border);
 }
 
 .nodes-container {
@@ -785,7 +976,7 @@ onUnmounted(stopPolling);
 }
 
 .nodes-details {
-  background: rgba(15, 23, 42, 0.7);
+  background: var(--color-bg-elevated);
   border: 1px solid var(--color-border);
   border-radius: 0.375rem;
   overflow: hidden;
@@ -796,14 +987,14 @@ onUnmounted(stopPolling);
   cursor: pointer;
   font-size: 0.8125rem;
   font-weight: 600;
-  color: #cbd5e1;
+  color: var(--color-text-title);
   user-select: none;
   transition: background 0.15s;
 }
 
 .nodes-summary:hover {
-  background: rgba(255, 255, 255, 0.03);
-  color: #ffffff;
+  background: var(--color-bg-surface-hover);
+  color: var(--color-text-white);
 }
 
 .nodes-list {
@@ -826,13 +1017,13 @@ onUnmounted(stopPolling);
 }
 
 .node-target {
-  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-family: var(--font-mono);
   font-size: 0.75rem;
-  background: #050811;
-  color: #ff914d;
+  background: var(--color-bg-code);
+  color: var(--color-primary);
   padding: 0.35rem 0.6rem;
   border-radius: 0.25rem;
-  border: 1px solid rgba(255, 85, 0, 0.25);
+  border: 1px solid rgba(198, 78, 39, 0.25);
   word-break: break-all;
   overflow-wrap: anywhere;
   white-space: pre-wrap;
@@ -841,7 +1032,7 @@ onUnmounted(stopPolling);
 
 .node-failure {
   font-size: 0.75rem;
-  color: #94a3b8;
+  color: var(--color-text-body);
   margin: 0.125rem 0 0;
   line-height: 1.4;
 }
@@ -856,9 +1047,10 @@ onUnmounted(stopPolling);
 .stat-item {
   background: var(--color-bg-card);
   border-radius: 0.75rem;
-  border: 1px solid var(--color-border-subtle);
+  border: 1px solid var(--color-border);
   padding: 1.75rem;
   text-align: center;
+  box-shadow: var(--color-shadow-card);
 }
 
 .stat-value {
@@ -867,22 +1059,23 @@ onUnmounted(stopPolling);
   margin-bottom: 0.35rem;
 }
 
-.stat-value.error { color: #f87171; }
-.stat-value.success { color: #34d399; }
-.stat-value.warning { color: #fbbf24; }
+.stat-value.error { color: var(--color-error); }
+.stat-value.success { color: var(--color-success); }
+.stat-value.warning { color: var(--color-warning); }
 
 .stat-label {
   font-size: 0.875rem;
-  color: #94a3b8;
+  color: var(--color-text-body);
   font-weight: 500;
 }
 
 .violations-section, .metadata-section {
   background: var(--color-bg-card);
   border-radius: 0.75rem;
-  border: 1px solid var(--color-border-subtle);
+  border: 1px solid var(--color-border);
   padding: 2.25rem;
   margin-bottom: 2rem;
+  box-shadow: var(--color-shadow-card);
 }
 
 .section-header {
@@ -895,32 +1088,25 @@ onUnmounted(stopPolling);
 .section-title {
   font-size: 1.35rem;
   font-weight: 700;
-  color: #ffffff;
+  color: var(--color-text-white);
 }
 
 .filter-select {
-  padding: 0.625rem 1rem;
-  background: var(--color-bg-input);
-  color: #ffffff;
-  border: 1px solid var(--color-border);
-  border-radius: 0.375rem;
+  width: auto;
+  min-width: 170px;
+  padding: 0.55rem 2.5rem 0.55rem 0.9rem;
   font-size: 0.875rem;
-}
-
-.filter-select:focus {
-  outline: none;
-  border-color: var(--color-primary);
 }
 
 .empty-state {
   text-align: center;
   padding: 3rem;
-  color: #64748b;
+  color: var(--color-text-muted);
 }
 
 .violation-card {
-  background: #090e1a;
-  border: 1px solid var(--color-border-subtle);
+  background: var(--color-bg-input);
+  border: 1px solid var(--color-border);
   border-radius: 0.5rem;
   padding: 1.75rem;
   margin-bottom: 1.25rem;
@@ -928,7 +1114,7 @@ onUnmounted(stopPolling);
 }
 
 .violation-card:hover {
-  border-color: rgba(255, 106, 0, 0.3);
+  border-color: rgba(198, 78, 39, 0.35);
 }
 
 .violation-header {
@@ -948,19 +1134,19 @@ onUnmounted(stopPolling);
   text-transform: uppercase;
 }
 
-.impact-critical { background: rgba(239, 68, 68, 0.15); color: #f87171; border: 1px solid rgba(239, 68, 68, 0.3); }
-.impact-serious { background: rgba(255, 106, 0, 0.15); color: #ff8c38; border: 1px solid rgba(255, 106, 0, 0.3); }
-.impact-moderate { background: rgba(245, 158, 11, 0.15); color: #fbbf24; border: 1px solid rgba(245, 158, 11, 0.3); }
-.impact-minor { background: rgba(56, 189, 248, 0.15); color: #38bdf8; border: 1px solid rgba(56, 189, 248, 0.3); }
+.impact-critical { background: var(--color-badge-error-bg); color: var(--color-badge-error-text); border: 1px solid var(--color-badge-error-border); }
+.impact-serious { background: rgba(198, 78, 39, 0.12); color: var(--color-primary); border: 1px solid rgba(198, 78, 39, 0.3); }
+.impact-moderate { background: var(--color-badge-warning-bg); color: var(--color-badge-warning-text); border: 1px solid var(--color-badge-warning-border); }
+.impact-minor { background: var(--color-badge-info-bg); color: var(--color-badge-info-text); border: 1px solid var(--color-badge-info-border); }
 
 .violation-title {
   font-size: 1.125rem;
   font-weight: 700;
-  color: #ffffff;
+  color: var(--color-text-white);
 }
 
 .violation-description {
-  color: #94a3b8;
+  color: var(--color-text-body);
   font-size: 0.875rem;
   line-height: 1.6;
   margin-bottom: 1rem;
@@ -975,7 +1161,7 @@ onUnmounted(stopPolling);
 }
 
 .node-count {
-  color: #64748b;
+  color: var(--color-text-muted);
   font-weight: 500;
 }
 
@@ -997,9 +1183,9 @@ onUnmounted(stopPolling);
 
 .tag {
   padding: 0.25rem 0.625rem;
-  background: rgba(255, 106, 0, 0.1);
+  background: var(--color-primary-glow);
   color: var(--color-accent);
-  border: 1px solid rgba(255, 106, 0, 0.2);
+  border: 1px solid rgba(198, 78, 39, 0.22);
   border-radius: 0.25rem;
   font-size: 0.75rem;
   font-weight: 500;
@@ -1014,11 +1200,11 @@ onUnmounted(stopPolling);
 
 .metadata-list dt {
   font-weight: 600;
-  color: #e2e8f0;
+  color: var(--color-text-title);
 }
 
 .metadata-list dd {
-  color: #94a3b8;
+  color: var(--color-text-body);
   word-break: break-all;
 }
 

@@ -1,30 +1,54 @@
+using System.Security.Claims;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using VeridexAda.Api.Contracts;
 using VeridexAda.Api.Reporting;
+using VeridexAda.Api.Security;
 using VeridexAda.Api.Services;
 using VeridexAda.Api.Storage;
 
 namespace VeridexAda.Api.Controllers;
 
 [ApiController]
+[Authorize]
 [Route("api/[controller]")]
 public class ScansController : ControllerBase
 {
     private readonly ScanService _scanService;
     private readonly PdfReportGenerator _pdfReportGenerator;
-    private readonly CiKeyService? _ciKeyService;
     private readonly ILogger<ScansController> _logger;
 
     public ScansController(
         ScanService scanService,
         PdfReportGenerator pdfReportGenerator,
-        ILogger<ScansController> logger,
-        CiKeyService? ciKeyService = null)
+        ILogger<ScansController> logger)
     {
         _scanService = scanService;
         _pdfReportGenerator = pdfReportGenerator;
         _logger = logger;
-        _ciKeyService = ciKeyService;
+    }
+
+    private string? CurrentUserId => User?.FindFirstValue(ClaimTypes.NameIdentifier);
+    private string? CurrentUserEmail => User?.FindFirstValue(ClaimTypes.Email);
+    private string? CurrentCiKeyId => User?.FindFirstValue(CiApiKeyAuthenticationDefaults.CiKeyIdClaim);
+    private string? CurrentCiKeyName => User?.FindFirstValue(CiApiKeyAuthenticationDefaults.CiKeyNameClaim);
+    private bool IsAdmin => User?.IsInRole("admin") == true;
+
+    private bool CanAccessScan(ScanEntity scan)
+    {
+        if (User?.Identity?.IsAuthenticated != true)
+        {
+            return HttpContext == null;
+        }
+        if (IsAdmin)
+        {
+            return true;
+        }
+        if (!string.IsNullOrWhiteSpace(CurrentCiKeyId))
+        {
+            return scan.UserId == $"ci_key:{CurrentCiKeyId}" || scan.CiMetadata?.CiKeyId == CurrentCiKeyId;
+        }
+        return scan.UserId == CurrentUserId;
     }
 
     /// <summary>
@@ -41,27 +65,15 @@ public class ScansController : ControllerBase
             return BadRequest(new ErrorResponse { Error = "URL is required" });
         }
 
-        CiKeyEntity? authenticatedKey = null;
-        if (Request?.Headers.TryGetValue("X-Api-Key", out var rawApiKey) == true &&
-            !string.IsNullOrWhiteSpace(rawApiKey))
-        {
-            authenticatedKey = _ciKeyService != null
-                ? await _ciKeyService.ValidateKeyAsync(rawApiKey.ToString())
-                : null;
-
-            if (authenticatedKey == null)
-            {
-                return Unauthorized(new ErrorResponse { Error = "Invalid or revoked CI API key." });
-            }
-        }
-
         try
         {
-            var ciMetadata = BuildCiMetadata(request, authenticatedKey);
+            var ciMetadata = BuildCiMetadata(request, CurrentCiKeyId, CurrentCiKeyName);
             var response = await _scanService.CreateScanAsync(
                 request.Url,
                 request.MaxPages,
                 request.Standard,
+                CurrentUserId,
+                CurrentUserEmail,
                 cancellationToken,
                 ciMetadata);
             return AcceptedAtAction(nameof(GetScan), new { id = response.Id }, response);
@@ -82,31 +94,23 @@ public class ScansController : ControllerBase
     [ProducesResponseType(StatusCodes.Status404NotFound)]
     public async Task<IActionResult> GetScan(string id)
     {
-        if (Request?.Headers.TryGetValue("X-Api-Key", out var rawApiKey) == true &&
-            !string.IsNullOrWhiteSpace(rawApiKey))
-        {
-            var validKey = _ciKeyService != null
-                ? await _ciKeyService.ValidateKeyAsync(rawApiKey.ToString())
-                : null;
-            if (validKey == null)
-            {
-                return Unauthorized(new ErrorResponse { Error = "Invalid or revoked CI API key." });
-            }
-        }
-
-        var scan = await _scanService.GetScanAsync(id);
-        
-        if (scan == null)
+        var entity = await _scanService.GetScanEntityAsync(id);
+        if (entity == null)
         {
             return NotFound();
         }
 
-        return Ok(scan);
+        if (!CanAccessScan(entity))
+        {
+            return Forbid();
+        }
+
+        return Ok(_scanService.MapToResponse(entity));
     }
 
-    private static CiMetadata? BuildCiMetadata(ScanRequest request, CiKeyEntity? key)
+    private static CiMetadata? BuildCiMetadata(ScanRequest request, string? ciKeyId, string? ciKeyName)
     {
-        if (key == null &&
+        if (string.IsNullOrWhiteSpace(ciKeyId) &&
             string.IsNullOrWhiteSpace(request.Source) &&
             string.IsNullOrWhiteSpace(request.Repository) &&
             string.IsNullOrWhiteSpace(request.Branch) &&
@@ -118,13 +122,13 @@ public class ScansController : ControllerBase
 
         return new CiMetadata
         {
-            Source = string.IsNullOrWhiteSpace(request.Source) ? (key != null ? "ci" : null) : request.Source,
+            Source = string.IsNullOrWhiteSpace(request.Source) ? (!string.IsNullOrWhiteSpace(ciKeyId) ? "ci" : null) : request.Source,
             Repository = request.Repository,
             Branch = request.Branch,
             PrNumber = request.PrNumber,
             CommitSha = request.CommitSha,
-            CiKeyId = key?.Id,
-            CiKeyName = key?.Name
+            CiKeyId = ciKeyId,
+            CiKeyName = ciKeyName
         };
     }
 
@@ -143,6 +147,11 @@ public class ScansController : ControllerBase
             return NotFound(new ErrorResponse { Error = "Scan not found" });
         }
 
+        if (!CanAccessScan(scan))
+        {
+            return Forbid();
+        }
+
         if (scan.Status != "completed" || scan.Result == null)
         {
             return BadRequest(new ErrorResponse { Error = $"Report cannot be generated while scan is in '{scan.Status}' state" });
@@ -151,7 +160,7 @@ public class ScansController : ControllerBase
         try
         {
             var pdfBytes = await _pdfReportGenerator.GenerateReportPdfAsync(scan, cancellationToken);
-            
+
             string host = "site";
             if (Uri.TryCreate(scan.Url, UriKind.Absolute, out var uri))
             {
@@ -161,6 +170,7 @@ public class ScansController : ControllerBase
             var safeId = scan.Id.Length >= 8 ? scan.Id[..8] : scan.Id;
             var fileName = $"veridex-ada-report-{host}-{safeId}.pdf";
 
+            if (Response != null) Response.ContentLength = pdfBytes.Length;
             return File(pdfBytes, "application/pdf", fileName);
         }
         catch (Exception ex)
@@ -183,6 +193,11 @@ public class ScansController : ControllerBase
         if (scan == null)
         {
             return NotFound(new ErrorResponse { Error = "Scan not found" });
+        }
+
+        if (!CanAccessScan(scan))
+        {
+            return Forbid();
         }
 
         if (scan.Status != "completed" || scan.Result == null)
@@ -236,6 +251,7 @@ public class ScansController : ControllerBase
         var fileName = $"veridex-ada-report-{host}-{safeId}.csv";
         var bytes = System.Text.Encoding.UTF8.GetBytes(sb.ToString());
 
+        if (Response != null) Response.ContentLength = bytes.Length;
         return File(bytes, "text/csv; charset=utf-8", fileName);
     }
 
@@ -247,7 +263,7 @@ public class ScansController : ControllerBase
     }
 
     /// <summary>
-    /// Get all scans
+    /// Get scans owned by the authenticated user
     /// </summary>
     [HttpGet]
     [ProducesResponseType(typeof(List<ScanResponse>), StatusCodes.Status200OK)]
@@ -258,7 +274,9 @@ public class ScansController : ControllerBase
             return BadRequest(new ErrorResponse { Error = "Limit must be between 1 and 1000" });
         }
 
-        var scans = await _scanService.GetAllScansAsync(limit);
+        var scans = !string.IsNullOrWhiteSpace(CurrentUserId)
+            ? await _scanService.GetUserScansAsync(CurrentUserId, limit)
+            : await _scanService.GetAllScansAsync(limit);
         return Ok(scans);
     }
 
@@ -270,24 +288,36 @@ public class ScansController : ControllerBase
     [ProducesResponseType(StatusCodes.Status404NotFound)]
     public async Task<IActionResult> DeleteScan(string id)
     {
-        var deleted = await _scanService.DeleteScanAsync(id);
-        
-        if (!deleted)
+        var entity = await _scanService.GetScanEntityAsync(id);
+        if (entity == null)
         {
             return NotFound();
         }
 
-        return NoContent();
+        if (!CanAccessScan(entity))
+        {
+            return Forbid();
+        }
+
+        var deleted = await _scanService.DeleteScanAsync(id);
+        return deleted ? NoContent() : NotFound();
     }
 
     /// <summary>
-    /// Delete all scans
+    /// Delete all scans owned by the authenticated user
     /// </summary>
     [HttpDelete]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
     public async Task<IActionResult> DeleteAllScans()
     {
-        await _scanService.DeleteAllScansAsync();
+        if (!string.IsNullOrWhiteSpace(CurrentUserId))
+        {
+            await _scanService.DeleteUserScansAsync(CurrentUserId);
+        }
+        else
+        {
+            await _scanService.DeleteAllScansAsync();
+        }
         return NoContent();
     }
 }

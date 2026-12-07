@@ -555,7 +555,7 @@
 .quick-link {
   font-size: 0.8125rem;
   font-weight: 600;
-  color: #cbd5e1;
+  color: var(--color-text-body);
   background: var(--color-bg-card);
   border: 1px solid var(--color-border);
   padding: 0.4rem 0.85rem;
@@ -695,7 +695,7 @@
 
 .pillar-list li {
   font-size: 0.875rem;
-  color: #cbd5e1;
+  color: var(--color-text-body);
   line-height: 1.5;
   position: relative;
   padding-left: 1.25rem;
@@ -753,7 +753,7 @@
 }
 
 .methodology-table tbody tr:hover {
-  background: rgba(255, 255, 255, 0.02);
+  background: var(--color-bg-surface-soft);
 }
 
 .deduction-val {
@@ -804,9 +804,9 @@
 }
 
 .badge-incomplete {
-  background: rgba(148, 163, 184, 0.15);
-  color: #94a3b8;
-  border: 1px solid rgba(148, 163, 184, 0.35);
+  background: var(--color-badge-info-bg);
+  color: var(--color-badge-info-text);
+  border: 1px solid var(--color-badge-info-border);
 }
 
 /* Callout Card */
@@ -855,12 +855,12 @@
 }
 
 .formula-display {
-  background: rgba(0, 0, 0, 0.4);
+  background: var(--color-bg-code);
   padding: 0.85rem 1.25rem;
   border-radius: 6px;
   border: 1px solid var(--color-border);
   overflow-x: auto;
-  font-family: monospace;
+  font-family: var(--font-mono);
   font-size: 0.9375rem;
   color: var(--color-accent);
   margin-bottom: 0.75rem;
@@ -963,7 +963,7 @@
 }
 
 .tech-why strong, .tech-adv strong {
-  color: #e2e8f0;
+  color: var(--color-text-title);
 }
 
 /* Remediation Grid */
@@ -1002,18 +1002,18 @@
 }
 
 .persistence-box {
-  background: rgba(16, 185, 129, 0.08);
-  border: 1px solid rgba(16, 185, 129, 0.3);
+  background: var(--color-badge-success-bg);
+  border: 1px solid var(--color-badge-success-border);
   border-radius: 8px;
   padding: 1rem 1.25rem;
   font-size: 0.875rem;
-  color: #e2e8f0;
+  color: var(--color-text-title);
 }
 
 /* CTA Banner */
 .cta-banner {
-  background: linear-gradient(135deg, rgba(255, 85, 0, 0.15) 0%, rgba(15, 23, 42, 0.8) 100%);
-  border: 1px solid rgba(255, 85, 0, 0.35);
+  background: var(--color-hero-bg);
+  border: 1px solid rgba(198, 78, 39, 0.3);
   border-radius: 12px;
   padding: 3rem 2rem;
   text-align: center;

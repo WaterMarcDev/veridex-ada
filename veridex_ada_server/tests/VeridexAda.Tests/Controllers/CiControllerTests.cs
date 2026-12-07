@@ -164,13 +164,13 @@ public class CiControllerTests : IDisposable
     }
 
     [Fact]
-    public async Task ExistingScansEndpoint_ShouldPreserveAnonymousFlowAndRejectBadApiKey()
+    public async Task ExistingScansEndpoint_ShouldRequireAuthAndAcceptValidApiKey()
     {
         using var client = _factory.CreateClient();
 
-        // Anonymous caller still reaches validation logic (no breaking auth requirement)
-        var legacyRes = await client.PostAsJsonAsync("/api/scans", new { url = "" });
-        legacyRes.StatusCode.Should().Be(HttpStatusCode.BadRequest);
+        // Unauthenticated caller without JWT or X-Api-Key gets 401
+        var unauthRes = await client.PostAsJsonAsync("/api/scans", new { url = "https://example.com" });
+        unauthRes.StatusCode.Should().Be(HttpStatusCode.Unauthorized);
 
         // Caller sending bogus X-Api-Key header is rejected with 401
         var badKeyReq = new HttpRequestMessage(HttpMethod.Post, "/api/scans")
@@ -180,6 +180,26 @@ public class CiControllerTests : IDisposable
         badKeyReq.Headers.Add("X-Api-Key", "vk_ci_invalid_key_123");
         var badKeyRes = await client.SendAsync(badKeyReq);
         badKeyRes.StatusCode.Should().Be(HttpStatusCode.Unauthorized);
+
+        // Valid X-Api-Key authenticates on /api/scans and can export CSV/PDF for its own scans
+        var apiKey = await IssueTestKeyAsync(client, "scans-dual-auth");
+        var validReq = new HttpRequestMessage(HttpMethod.Post, "/api/scans")
+        {
+            Content = JsonContent.Create(new ScanRequest { Url = "" })
+        };
+        validReq.Headers.Add("X-Api-Key", apiKey);
+        var validRes = await client.SendAsync(validReq);
+        validRes.StatusCode.Should().Be(HttpStatusCode.BadRequest); // Passed auth, hit URL validation
+
+        var ingestReq = BuildIngestRequest("https://staging.example.com", apiKey, score: 94, criticalCount: 0, minScore: 85, maxCritical: 0);
+        var ingestRes = await client.SendAsync(ingestReq);
+        ingestRes.EnsureSuccessStatusCode();
+        var ingested = await ingestRes.Content.ReadFromJsonAsync<CiScanGateResponse>();
+
+        var csvReq = new HttpRequestMessage(HttpMethod.Get, $"/api/scans/{ingested!.Scan.Id}/report.csv");
+        csvReq.Headers.Add("X-Api-Key", apiKey);
+        var csvRes = await client.SendAsync(csvReq);
+        csvRes.StatusCode.Should().Be(HttpStatusCode.OK);
     }
 
     [Fact]

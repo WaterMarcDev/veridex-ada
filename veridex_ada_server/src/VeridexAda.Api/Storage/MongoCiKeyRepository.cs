@@ -1,8 +1,3 @@
-using MongoDB.Bson;
-using MongoDB.Bson.Serialization;
-using MongoDB.Bson.Serialization.Conventions;
-using MongoDB.Bson.Serialization.IdGenerators;
-using MongoDB.Bson.Serialization.Serializers;
 using MongoDB.Driver;
 
 namespace VeridexAda.Api.Storage;
@@ -18,25 +13,7 @@ public class MongoCiKeyRepository : ICiKeyRepository
 
     static MongoCiKeyRepository()
     {
-        var pack = new ConventionPack
-        {
-            new CamelCaseElementNameConvention(),
-            new IgnoreIfNullConvention(true),
-            new IgnoreExtraElementsConvention(true)
-        };
-        ConventionRegistry.Register("VeridexAdaCiConventions", pack, t =>
-            t.Namespace != null && t.Namespace.StartsWith("VeridexAda.Api", StringComparison.Ordinal));
-
-        if (!BsonClassMap.IsClassMapRegistered(typeof(CiKeyEntity)))
-        {
-            BsonClassMap.RegisterClassMap<CiKeyEntity>(cm =>
-            {
-                cm.AutoMap();
-                cm.MapIdMember(c => c.Id)
-                    .SetIdGenerator(StringObjectIdGenerator.Instance)
-                    .SetSerializer(new StringSerializer(BsonType.String));
-            });
-        }
+        MongoSerialization.EnsureRegistered();
     }
 
     public MongoCiKeyRepository(

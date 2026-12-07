@@ -5,6 +5,8 @@ namespace VeridexAda.Api.Storage;
 public class ScanEntity
 {
     public required string Id { get; init; }
+    public string? UserId { get; set; }
+    public string? UserEmail { get; set; }
     public required string Url { get; init; }
     public required string Status { get; set; }
     public required DateTime CreatedAt { get; init; }

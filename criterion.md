@@ -2,7 +2,7 @@
 
 **Document Purpose:** Executive & Technical Guide to Website Accessibility Evaluation  
 **Audience:** Business Owners, Product Managers, Legal/Compliance Officers, and Technical Leads  
-**Standard Covered:** WCAG 2.1 Level A & AA / ADA Title III / Section 508
+**Standard Covered:** WCAG 2.1 / 2.2 Level A & AA · ADA Title III · Section 508
 
 ---
 
@@ -101,7 +101,7 @@ $$\text{Total Deductions} = \sum_{v \in \text{Violations}} \Big(w_{\text{impact}
 $$\text{Final Score} = \text{round}\Big(\max\big(0, \, 100 - \text{Total Deductions}\big)\Big)$$
 
 ### Multi-Page Aggregate Scoring
-When running a **Site-Wide Crawl** (3, 5, or 10 pages), the platform audits each page independently and calculates the final domain score as the arithmetic mean across all audited routes:
+When running a **Site-Wide Crawl** (up to 50 pages), the platform audits each page independently and calculates the final domain score as the arithmetic mean across all audited routes:
 
 $$\text{Domain Score} = \text{round}\left(\frac{1}{P} \sum_{i=1}^{P} \text{Score}_{\text{page } i}\right)$$
 
@@ -114,8 +114,8 @@ $$\text{Domain Score} = \text{round}\left(\frac{1}{P} \sum_{i=1}^{P} \text{Score
 | Score Range | Conformance Rating | Color Indicator | Business & Legal Meaning |
 |:---:|---|---|---|
 | **90 – 100** | **Excellent (WCAG 2.1 AA Conforming)** | Emerald Green | **Low Legal & Commercial Risk.** The website demonstrates high accessibility hygiene. Minimal barriers present. Highly defensible against legal scrutiny. |
-| **70 – 89** | **Good (Minor Remediations Needed)** | Amber / Orange | **Moderate Risk.** Core functionality is generally accessible, but specific elements (often contrast or form tags) fail standards and need engineering attention. |
-| **50 – 69** | **Fair (Substantial Barriers)** | Orange / Red | **High Legal & Usability Risk.** Several major barriers prevent visitors with visual or motor impairments from using the site. Vulnerable to demand letters. |
+| **70 – 89** | **Good (Minor Remediations Needed)** | Antique Gold | **Moderate Risk.** Core functionality is generally accessible, but specific elements (often contrast or form tags) fail standards and need engineering attention. |
+| **50 – 69** | **Fair (Substantial Barriers)** | Terracotta Copper | **High Legal & Usability Risk.** Several major barriers prevent visitors with visual or motor impairments from using the site. Vulnerable to demand letters. |
 | **0 – 49** | **Critical ADA Litigation Risk** | Crimson Red | **Severe Exposure.** Systemic accessibility failures across navigation, forms, and visual structure. Immediate remediation required. |
 
 ---
@@ -132,7 +132,7 @@ Unlike simplistic online "checkers" that merely fetch HTML text with a basic scr
   ------------------     ---------------------     --------------------     ------------------
   User submits URL       Validates domain, IP,     Spawns isolated          Executes in-memory
   and selects scope      blocks private ranges,    browser context, runs    audit on fully
-  (1, 3, 5, 10 pages)    cloud metadata & loops    JS, renders styles & DOM rendered application
+  (1 or up to 50 pages)  cloud metadata & loops    JS, renders styles & DOM rendered application
                                                            |
                                                            v
   7. Instant Action      6. Executive PDF Export   5. BFS Multi-Page Crawl

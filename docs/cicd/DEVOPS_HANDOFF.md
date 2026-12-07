@@ -20,8 +20,9 @@ Set these environment variables on the VeriDex ADA API host (`.env` or container
 
 | Header | Who Uses It | Protected Routes |
 | :--- | :--- | :--- |
-| `X-Admin-Secret` | Platform / DevOps admins | `GET /api/ci/keys`, `POST /api/ci/keys`, `POST /api/ci/keys/{id}/rotate`, `DELETE /api/ci/keys/{id}` |
-| `X-Api-Key` (`vk_ci_...`) | GitHub Actions / CI runners | `POST /api/ci/scans`, `GET /api/ci/scans/{id}`, `POST /api/ci/ingest`, and optional tracking on `POST /api/scans` & `GET /api/scans/{id}` |
+| `X-Admin-Secret` *(or Admin JWT)* | Platform / DevOps admins | `GET /api/ci/keys`, `POST /api/ci/keys`, `POST /api/ci/keys/{id}/rotate`, `DELETE /api/ci/keys/{id}` |
+| `X-Api-Key` (`vk_ci_...`) | GitHub Actions / CI runners | `POST /api/ci/scans`, `GET /api/ci/scans/{id}`, `POST /api/ci/ingest`, plus `/api/scans`, `/api/scans/{id}/report.pdf`, `/api/scans/{id}/report.csv` |
+| `Authorization: Bearer <jwt>` | Web & Flutter clients | `/api/scans/*`, `/api/auth/*`, `/api/admin/*`, and `/api/ci/keys*` (admin role) |
 
 ### Key Lifecycle (Long-Lived + Instant Rotation)
 - Issued keys start with `vk_ci_` and **do not expire automatically**, preventing silent CI pipeline failures.
