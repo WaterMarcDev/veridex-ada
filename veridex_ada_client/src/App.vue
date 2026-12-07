@@ -12,10 +12,7 @@
         <div class="nav-right">
           <div class="nav-links" v-if="auth.isAuthenticated.value">
             <router-link to="/" class="nav-link">Overview</router-link>
-            <router-link to="/audit" class="nav-link">New Audit</router-link>
-            <router-link to="/methodology" class="nav-link">Methodology</router-link>
             <router-link to="/history" class="nav-link">History</router-link>
-            <router-link to="/install" class="nav-link">Install Widget</router-link>
             <router-link v-if="auth.isAdmin.value" to="/admin" class="nav-link nav-admin">Admin</router-link>
 
             <div class="user-menu">
