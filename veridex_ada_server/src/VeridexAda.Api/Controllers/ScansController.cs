@@ -266,6 +266,7 @@ public class ScansController : ControllerBase
     /// Get scans owned by the authenticated user
     /// </summary>
     [HttpGet]
+    [ApiExplorerSettings(IgnoreApi = true)]
     [ProducesResponseType(typeof(List<ScanResponse>), StatusCodes.Status200OK)]
     public async Task<IActionResult> GetAllScans([FromQuery] int limit = 100)
     {
@@ -284,6 +285,7 @@ public class ScansController : ControllerBase
     /// Delete a scan by ID
     /// </summary>
     [HttpDelete("{id}")]
+    [ApiExplorerSettings(IgnoreApi = true)]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
     public async Task<IActionResult> DeleteScan(string id)
@@ -307,6 +309,7 @@ public class ScansController : ControllerBase
     /// Delete all scans owned by the authenticated user
     /// </summary>
     [HttpDelete]
+    [ApiExplorerSettings(IgnoreApi = true)]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
     public async Task<IActionResult> DeleteAllScans()
     {

@@ -217,6 +217,21 @@ public class CiControllerTests : IDisposable
         paths.TryGetProperty("/api/ci/scans/{id}", out _).Should().BeTrue();
         paths.TryGetProperty("/api/ci/ingest", out _).Should().BeTrue();
         paths.TryGetProperty("/api/ci/keys", out _).Should().BeTrue();
+        paths.TryGetProperty("/api/Auth/login", out _).Should().BeTrue();
+        paths.TryGetProperty("/api/Scans", out _).Should().BeTrue();
+        paths.TryGetProperty("/api/Scans/{id}/report.pdf", out _).Should().BeTrue();
+
+        // Internal portal/widget/swagger endpoints should stay hidden from Swagger
+        paths.TryGetProperty("/api/Admin/overview", out _).Should().BeFalse();
+        paths.TryGetProperty("/api/Widget/config", out _).Should().BeFalse();
+        paths.TryGetProperty("/api/Auth/register", out _).Should().BeFalse();
+        paths.TryGetProperty("/swagger", out _).Should().BeFalse();
+        paths.TryGetProperty("/widget/veridex-ada.js", out _).Should().BeFalse();
+
+        var schemes = doc.RootElement.GetProperty("components").GetProperty("securitySchemes");
+        schemes.TryGetProperty("ApiKeyAuth", out _).Should().BeTrue();
+        schemes.TryGetProperty("AdminSecretAuth", out _).Should().BeTrue();
+        schemes.TryGetProperty("BearerAuth", out _).Should().BeTrue();
 
         var swaggerRes = await client.GetAsync("/swagger/index.html");
         swaggerRes.StatusCode.Should().Be(HttpStatusCode.OK);

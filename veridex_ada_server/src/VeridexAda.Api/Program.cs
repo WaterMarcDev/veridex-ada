@@ -1,6 +1,7 @@
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.IdentityModel.Tokens;
+using Microsoft.OpenApi;
 using VeridexAda.Api.Configuration;
 using VeridexAda.Api.Reporting;
 using VeridexAda.Api.Scanning;
@@ -79,7 +80,44 @@ builder.Services.AddSingleton(config);
 builder.Services.AddMemoryCache();
 builder.Services.AddControllers();
 builder.Services.AddEndpointsApiExplorer();
-builder.Services.AddOpenApi();
+builder.Services.AddOpenApi(options =>
+{
+    options.AddDocumentTransformer((document, _, _) =>
+    {
+        document.Info = new OpenApiInfo
+        {
+            Title = "VeriDex ADA — CI/CD & Accessibility Audit API",
+            Version = "v1",
+            Description = "Automated WCAG 2.1/2.2 & Section 508 compliance scanning API for CI/CD pipelines. Authenticate scans via X-Api-Key (vk_ci_...) and manage keys via X-Admin-Secret or an Admin Bearer JWT."
+        };
+
+        document.Components ??= new OpenApiComponents();
+        document.Components.SecuritySchemes ??= new Dictionary<string, IOpenApiSecurityScheme>();
+        document.Components.SecuritySchemes["ApiKeyAuth"] = new OpenApiSecurityScheme
+        {
+            Type = SecuritySchemeType.ApiKey,
+            Name = "X-Api-Key",
+            In = ParameterLocation.Header,
+            Description = "CI/CD pipeline API key (vk_ci_...) used on /api/ci/scans, /api/ci/ingest, and /api/Scans/*"
+        };
+        document.Components.SecuritySchemes["AdminSecretAuth"] = new OpenApiSecurityScheme
+        {
+            Type = SecuritySchemeType.ApiKey,
+            Name = "X-Admin-Secret",
+            In = ParameterLocation.Header,
+            Description = "Platform admin secret for issuing, rotating, and revoking CI API keys (/api/ci/keys*)"
+        };
+        document.Components.SecuritySchemes["BearerAuth"] = new OpenApiSecurityScheme
+        {
+            Type = SecuritySchemeType.Http,
+            Scheme = "bearer",
+            BearerFormat = "JWT",
+            Description = "Admin JWT returned by POST /api/Auth/login (alternative to X-Admin-Secret for managing CI keys)"
+        };
+
+        return Task.CompletedTask;
+    });
+});
 
 // Authentication & Authorization (JWT Bearer + CI X-Api-Key)
 const string dualAuthScheme = "VeridexAuth";
@@ -230,7 +268,8 @@ if (app.Environment.IsDevelopment() || config.CiCd.ExposeOpenApi)
 {
     app.MapOpenApi();
 
-    app.MapGet("/swagger", () => Results.Redirect("/swagger/index.html", permanent: false));
+    app.MapGet("/swagger", () => Results.Redirect("/swagger/index.html", permanent: false))
+        .ExcludeFromDescription();
     app.MapGet("/swagger/index.html", (HttpContext ctx) =>
     {
         ctx.Response.ContentType = "text/html; charset=utf-8";
@@ -255,7 +294,7 @@ if (app.Environment.IsDevelopment() || config.CiCd.ExposeOpenApi)
             </body>
             </html>
             """);
-    });
+    }).ExcludeFromDescription();
 }
 
 if (config.Cors.Enabled)
@@ -301,7 +340,7 @@ foreach (var endpoint in widgetEndpoints)
         {
             context.Response.StatusCode = 404;
         }
-    });
+    }).ExcludeFromDescription();
 }
 
 app.MapControllers();

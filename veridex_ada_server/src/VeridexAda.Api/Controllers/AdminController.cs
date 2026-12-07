@@ -9,6 +9,7 @@ namespace VeridexAda.Api.Controllers;
 
 [ApiController]
 [Authorize(Roles = "admin")]
+[ApiExplorerSettings(IgnoreApi = true)]
 [Route("api/[controller]")]
 public class AdminController : ControllerBase
 {
