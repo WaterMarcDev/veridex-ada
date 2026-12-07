@@ -32,6 +32,7 @@ internal static class MongoSerialization
         RegisterStringId<WidgetSiteEntity>();
         RegisterStringId<BlockedDomainEntity>();
         RegisterStringId<WidgetDailyMetricEntity>();
+        RegisterStringId<CiKeyEntity>();
     }
 
     private static void RegisterStringId<T>()

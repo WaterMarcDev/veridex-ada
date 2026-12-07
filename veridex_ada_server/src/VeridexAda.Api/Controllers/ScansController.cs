@@ -3,6 +3,7 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using VeridexAda.Api.Contracts;
 using VeridexAda.Api.Reporting;
+using VeridexAda.Api.Security;
 using VeridexAda.Api.Services;
 using VeridexAda.Api.Storage;
 
@@ -29,6 +30,8 @@ public class ScansController : ControllerBase
 
     private string? CurrentUserId => User?.FindFirstValue(ClaimTypes.NameIdentifier);
     private string? CurrentUserEmail => User?.FindFirstValue(ClaimTypes.Email);
+    private string? CurrentCiKeyId => User?.FindFirstValue(CiApiKeyAuthenticationDefaults.CiKeyIdClaim);
+    private string? CurrentCiKeyName => User?.FindFirstValue(CiApiKeyAuthenticationDefaults.CiKeyNameClaim);
     private bool IsAdmin => User?.IsInRole("admin") == true;
 
     private bool CanAccessScan(ScanEntity scan)
@@ -37,7 +40,15 @@ public class ScansController : ControllerBase
         {
             return HttpContext == null;
         }
-        return IsAdmin || scan.UserId == CurrentUserId;
+        if (IsAdmin)
+        {
+            return true;
+        }
+        if (!string.IsNullOrWhiteSpace(CurrentCiKeyId))
+        {
+            return scan.UserId == $"ci_key:{CurrentCiKeyId}" || scan.CiMetadata?.CiKeyId == CurrentCiKeyId;
+        }
+        return scan.UserId == CurrentUserId;
     }
 
     /// <summary>
@@ -46,6 +57,7 @@ public class ScansController : ControllerBase
     [HttpPost]
     [ProducesResponseType(typeof(ScanResponse), StatusCodes.Status202Accepted)]
     [ProducesResponseType(typeof(ErrorResponse), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(ErrorResponse), StatusCodes.Status401Unauthorized)]
     public async Task<IActionResult> CreateScan([FromBody] ScanRequest request, CancellationToken cancellationToken)
     {
         if (string.IsNullOrWhiteSpace(request.Url))
@@ -55,13 +67,15 @@ public class ScansController : ControllerBase
 
         try
         {
+            var ciMetadata = BuildCiMetadata(request, CurrentCiKeyId, CurrentCiKeyName);
             var response = await _scanService.CreateScanAsync(
                 request.Url,
                 request.MaxPages,
                 request.Standard,
                 CurrentUserId,
                 CurrentUserEmail,
-                cancellationToken);
+                cancellationToken,
+                ciMetadata);
             return AcceptedAtAction(nameof(GetScan), new { id = response.Id }, response);
         }
         catch (Exception ex)
@@ -76,6 +90,7 @@ public class ScansController : ControllerBase
     /// </summary>
     [HttpGet("{id}")]
     [ProducesResponseType(typeof(ScanResponse), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ErrorResponse), StatusCodes.Status401Unauthorized)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
     public async Task<IActionResult> GetScan(string id)
     {
@@ -91,6 +106,30 @@ public class ScansController : ControllerBase
         }
 
         return Ok(_scanService.MapToResponse(entity));
+    }
+
+    private static CiMetadata? BuildCiMetadata(ScanRequest request, string? ciKeyId, string? ciKeyName)
+    {
+        if (string.IsNullOrWhiteSpace(ciKeyId) &&
+            string.IsNullOrWhiteSpace(request.Source) &&
+            string.IsNullOrWhiteSpace(request.Repository) &&
+            string.IsNullOrWhiteSpace(request.Branch) &&
+            !request.PrNumber.HasValue &&
+            string.IsNullOrWhiteSpace(request.CommitSha))
+        {
+            return null;
+        }
+
+        return new CiMetadata
+        {
+            Source = string.IsNullOrWhiteSpace(request.Source) ? (!string.IsNullOrWhiteSpace(ciKeyId) ? "ci" : null) : request.Source,
+            Repository = request.Repository,
+            Branch = request.Branch,
+            PrNumber = request.PrNumber,
+            CommitSha = request.CommitSha,
+            CiKeyId = ciKeyId,
+            CiKeyName = ciKeyName
+        };
     }
 
     /// <summary>
@@ -227,6 +266,7 @@ public class ScansController : ControllerBase
     /// Get scans owned by the authenticated user
     /// </summary>
     [HttpGet]
+    [ApiExplorerSettings(IgnoreApi = true)]
     [ProducesResponseType(typeof(List<ScanResponse>), StatusCodes.Status200OK)]
     public async Task<IActionResult> GetAllScans([FromQuery] int limit = 100)
     {
@@ -245,6 +285,7 @@ public class ScansController : ControllerBase
     /// Delete a scan by ID
     /// </summary>
     [HttpDelete("{id}")]
+    [ApiExplorerSettings(IgnoreApi = true)]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
     public async Task<IActionResult> DeleteScan(string id)
@@ -268,6 +309,7 @@ public class ScansController : ControllerBase
     /// Delete all scans owned by the authenticated user
     /// </summary>
     [HttpDelete]
+    [ApiExplorerSettings(IgnoreApi = true)]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
     public async Task<IActionResult> DeleteAllScans()
     {

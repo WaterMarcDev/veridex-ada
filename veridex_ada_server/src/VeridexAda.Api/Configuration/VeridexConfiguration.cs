@@ -8,6 +8,7 @@ public class VeridexConfiguration
     public MongoDbConfiguration MongoDb { get; set; } = new();
     public JwtConfiguration Jwt { get; set; } = new();
     public AdminSeedConfiguration Admin { get; set; } = new();
+    public CiCdConfiguration CiCd { get; set; } = new();
 }
 
 public class CorsConfiguration
@@ -37,4 +38,11 @@ public class AdminSeedConfiguration
     public string Email { get; set; } = "admin@veridexsolutions.ai";
     public string Password { get; set; } = "VeriDexAdmin@2026!";
     public string Name { get; set; } = "VeriDex Administrator";
+}
+
+public class CiCdConfiguration
+{
+    public string? AdminSecret { get; set; }
+    public string KeysCollectionName { get; set; } = "ci_keys";
+    public bool ExposeOpenApi { get; set; } = true;
 }

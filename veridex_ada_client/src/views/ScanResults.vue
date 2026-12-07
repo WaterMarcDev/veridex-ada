@@ -16,6 +16,9 @@
             <p class="url">{{ scan.url }}</p>
           </div>
           <div class="header-right">
+            <span v-if="scan.ciMetadata" class="badge badge-warning">
+              {{ scan.ciMetadata.source || 'CI' }}<template v-if="scan.ciMetadata.prNumber"> · PR #{{ scan.ciMetadata.prNumber }}</template>
+            </span>
             <span v-if="standardLabel" class="badge badge-standard">{{ standardLabel }}</span>
             <button 
               v-if="scan.status === 'completed' && scan.result" 
@@ -241,6 +244,18 @@
               <dd>{{ scan.result.scanDurationSeconds }}s</dd>
               <dt>Scoring Version:</dt>
               <dd>{{ scan.result.scoringVersion }}</dd>
+              <template v-if="scan.ciMetadata">
+                <dt>CI Source:</dt>
+                <dd>{{ scan.ciMetadata.source || 'ci' }}<template v-if="scan.ciMetadata.ciKeyName"> (Key: {{ scan.ciMetadata.ciKeyName }})</template></dd>
+                <dt v-if="scan.ciMetadata.repository">Repository:</dt>
+                <dd v-if="scan.ciMetadata.repository">{{ scan.ciMetadata.repository }}</dd>
+                <dt v-if="scan.ciMetadata.branch">Branch / PR:</dt>
+                <dd v-if="scan.ciMetadata.branch">
+                  {{ scan.ciMetadata.branch }}<template v-if="scan.ciMetadata.prNumber"> · PR #{{ scan.ciMetadata.prNumber }}</template>
+                </dd>
+                <dt v-if="scan.ciMetadata.commitSha">Commit SHA:</dt>
+                <dd v-if="scan.ciMetadata.commitSha" style="font-family: var(--font-mono);">{{ scan.ciMetadata.commitSha }}</dd>
+              </template>
             </dl>
           </div>
         </div>

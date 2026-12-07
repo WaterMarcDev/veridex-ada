@@ -25,6 +25,7 @@ public record AdminRecentScanDto
     public int? Score { get; init; }
     public int? ViolationCount { get; init; }
     public required DateTime CreatedAt { get; init; }
+    public CiMetadata? CiMetadata { get; init; }
 }
 
 public record AdminUserSummaryDto

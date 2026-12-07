@@ -30,7 +30,8 @@ public class ScanService
         string? standard = "all",
         string? userId = null,
         string? userEmail = null,
-        CancellationToken cancellationToken = default)
+        CancellationToken cancellationToken = default,
+        CiMetadata? ciMetadata = null)
     {
         var scanId = Guid.NewGuid().ToString();
         var clampedPages = Math.Clamp(maxPages, 1, 50);
@@ -46,7 +47,8 @@ public class ScanService
             Status = "pending",
             MaxPages = clampedPages,
             Standard = targetStandard,
-            CreatedAt = DateTime.UtcNow
+            CreatedAt = DateTime.UtcNow,
+            CiMetadata = NormalizeCiMetadata(ciMetadata)
         };
 
         await _repository.CreateAsync(entity);
@@ -64,6 +66,43 @@ public class ScanService
         // Detached from HttpContext.RequestAborted so client disconnect/navigation cannot cancel the scan.
         _ = Task.Run(async () => await ExecuteScanAsync(entity));
 
+        return MapToResponse(entity);
+    }
+
+    public async Task<ScanResponse> IngestCiScanAsync(CiIngestRequest request, CiKeyEntity apiKey)
+    {
+        if (!Uri.TryCreate(request.Url.Trim(), UriKind.Absolute, out var parsedUri) ||
+            (parsedUri.Scheme != Uri.UriSchemeHttp && parsedUri.Scheme != Uri.UriSchemeHttps))
+        {
+            throw new ArgumentException("Valid HTTP or HTTPS URL is required.", nameof(request));
+        }
+
+        var now = DateTime.UtcNow;
+        var entity = new ScanEntity
+        {
+            Id = Guid.NewGuid().ToString(),
+            UserId = $"ci_key:{apiKey.Id}",
+            Url = parsedUri.AbsoluteUri,
+            Status = "completed",
+            MaxPages = Math.Clamp(request.MaxPages, 1, 50),
+            Standard = string.IsNullOrWhiteSpace(request.Standard) ? "all" : request.Standard.Trim().ToLowerInvariant(),
+            CreatedAt = now,
+            CompletedAt = now,
+            Result = request.Result,
+            Error = null,
+            CiMetadata = NormalizeCiMetadata(new CiMetadata
+            {
+                Source = string.IsNullOrWhiteSpace(request.Source) ? "ci" : request.Source,
+                Repository = request.Repository,
+                Branch = request.Branch,
+                PrNumber = request.PrNumber,
+                CommitSha = request.CommitSha,
+                CiKeyId = apiKey.Id,
+                CiKeyName = apiKey.Name
+            })
+        };
+
+        await _repository.CreateAsync(entity);
         return MapToResponse(entity);
     }
 
@@ -191,7 +230,122 @@ public class ScanService
             CompletedAt = entity.CompletedAt,
             Result = entity.Result,
             Error = entity.Error,
-            Progress = liveProgress
+            Progress = liveProgress,
+            Summary = entity.Result != null ? BuildViolationSummary(entity.Result) : null,
+            CiMetadata = entity.CiMetadata
+        };
+    }
+
+    public static ViolationImpactSummary BuildViolationSummary(ScanResult result)
+    {
+        int critical = 0, serious = 0, moderate = 0, minor = 0, unknown = 0, nodes = 0;
+
+        foreach (var violation in result.Violations)
+        {
+            nodes += violation.Nodes.Count;
+            switch (violation.Impact.Trim().ToLowerInvariant())
+            {
+                case "critical":
+                    critical++;
+                    break;
+                case "serious":
+                    serious++;
+                    break;
+                case "moderate":
+                    moderate++;
+                    break;
+                case "minor":
+                    minor++;
+                    break;
+                default:
+                    unknown++;
+                    break;
+            }
+        }
+
+        return new ViolationImpactSummary
+        {
+            Critical = critical,
+            Serious = serious,
+            Moderate = moderate,
+            Minor = minor,
+            Unknown = unknown,
+            TotalViolations = result.ViolationCount,
+            TotalFailingNodes = nodes
+        };
+    }
+
+    public static CiPolicyResult? EvaluatePolicy(
+        ScanResponse scan,
+        int? minScore = null,
+        int? maxCritical = null,
+        int? maxSerious = null)
+    {
+        if (scan.Status != "completed" || scan.Result == null)
+        {
+            return null;
+        }
+
+        var summary = scan.Summary ?? BuildViolationSummary(scan.Result);
+        var reasons = new List<string>();
+
+        if (minScore.HasValue && scan.Result.Score < minScore.Value)
+        {
+            reasons.Add($"Score {scan.Result.Score} is below required minimum {minScore.Value}.");
+        }
+
+        if (maxCritical.HasValue && summary.Critical > maxCritical.Value)
+        {
+            reasons.Add($"Critical violation rules ({summary.Critical}) exceed maximum allowed ({maxCritical.Value}).");
+        }
+
+        if (maxSerious.HasValue && summary.Serious > maxSerious.Value)
+        {
+            reasons.Add($"Serious violation rules ({summary.Serious}) exceed maximum allowed ({maxSerious.Value}).");
+        }
+
+        return new CiPolicyResult
+        {
+            Passed = reasons.Count == 0,
+            MinScore = minScore,
+            MaxCritical = maxCritical,
+            MaxSerious = maxSerious,
+            Score = scan.Result.Score,
+            CriticalCount = summary.Critical,
+            SeriousCount = summary.Serious,
+            FailureReasons = reasons
+        };
+    }
+
+    private static CiMetadata? NormalizeCiMetadata(CiMetadata? metadata)
+    {
+        if (metadata == null)
+        {
+            return null;
+        }
+
+        var hasAnyField = !string.IsNullOrWhiteSpace(metadata.Source)
+            || !string.IsNullOrWhiteSpace(metadata.Repository)
+            || !string.IsNullOrWhiteSpace(metadata.Branch)
+            || metadata.PrNumber.HasValue
+            || !string.IsNullOrWhiteSpace(metadata.CommitSha)
+            || !string.IsNullOrWhiteSpace(metadata.CiKeyId)
+            || !string.IsNullOrWhiteSpace(metadata.CiKeyName);
+
+        if (!hasAnyField)
+        {
+            return null;
+        }
+
+        return new CiMetadata
+        {
+            Source = metadata.Source?.Trim(),
+            Repository = metadata.Repository?.Trim(),
+            Branch = metadata.Branch?.Trim(),
+            PrNumber = metadata.PrNumber,
+            CommitSha = metadata.CommitSha?.Trim(),
+            CiKeyId = metadata.CiKeyId,
+            CiKeyName = metadata.CiKeyName
         };
     }
 }

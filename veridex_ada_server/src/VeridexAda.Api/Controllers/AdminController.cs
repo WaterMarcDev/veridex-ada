@@ -9,6 +9,7 @@ namespace VeridexAda.Api.Controllers;
 
 [ApiController]
 [Authorize(Roles = "admin")]
+[ApiExplorerSettings(IgnoreApi = true)]
 [Route("api/[controller]")]
 public class AdminController : ControllerBase
 {
@@ -69,7 +70,8 @@ public class AdminController : ControllerBase
                     UserEmail = s.UserEmail,
                     Score = s.Result?.Score,
                     ViolationCount = s.Result?.ViolationCount,
-                    CreatedAt = s.CreatedAt
+                    CreatedAt = s.CreatedAt,
+                    CiMetadata = s.CiMetadata
                 })
                 .ToList()
         });

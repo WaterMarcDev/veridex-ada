@@ -22,6 +22,7 @@
 
   <ItemGroup>
     <ProjectReference Include="..\..\src\VeridexAda.Api\VeridexAda.Api.csproj" />
+    <ProjectReference Include="..\..\src\VeridexAda.Cli\VeridexAda.Cli.csproj" />
   </ItemGroup>
 
 </Project>

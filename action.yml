@@ -1,0 +1,249 @@
+name: "VeriDex ADA Compliance Runner"
+description: "Run automated WCAG 2.1/2.2 & Section 508 audits (localhost builds inside GitHub runners or deployed preview URLs), enforce compliance gates, post PR scorecards, and sync GitHub issues."
+
+inputs:
+  url:
+    description: "Target URL to audit (e.g. http://localhost:3000 or https://staging.example.com)"
+    required: true
+  mode:
+    description: "Execution mode: auto, local (inside runner), or remote (hosted VeriDex API)"
+    required: false
+    default: "auto"
+  standard:
+    description: "WCAG / Section 508 rule profile (wcag21aa, wcag22aa, section508, all)"
+    required: false
+    default: "wcag21aa"
+  max-pages:
+    description: "Maximum pages to crawl (1-50)"
+    required: false
+    default: "5"
+  min-score:
+    description: "Minimum required compliance score (0-100)"
+    required: false
+    default: "85"
+  max-critical:
+    description: "Maximum allowed critical violation rules"
+    required: false
+    default: "0"
+  max-serious:
+    description: "Optional maximum allowed serious violation rules"
+    required: false
+    default: ""
+  veridex-api-url:
+    description: "Hosted VeriDex ADA API URL (e.g. https://wmttest.co.in). Optional in local mode; uploads audit history & PDF reports when set."
+    required: false
+    default: ""
+  veridex-api-key:
+    description: "VeriDex CI API key (vk_ci_...)"
+    required: false
+    default: ""
+  github-token:
+    description: "GitHub token (${{ secrets.GITHUB_TOKEN }}) for posting PR scorecard comments and syncing issues"
+    required: false
+    default: ""
+  post-pr-comment:
+    description: "Post or update accessibility scorecard comment on Pull Requests"
+    required: false
+    default: "true"
+  manage-issues:
+    description: "Auto-open or close labeled ada-compliance GitHub Issues on threshold pass/fail"
+    required: false
+    default: "false"
+  result-file:
+    description: "Output JSON result path"
+    required: false
+    default: "veridex-scan-result.json"
+
+outputs:
+  passed:
+    description: "Whether the scan passed configured policy thresholds ('true' or 'false')"
+    value: ${{ steps.run_cli.outputs.passed }}
+  score:
+    description: "Computed VeriDex ADA score (0-100)"
+    value: ${{ steps.run_cli.outputs.score }}
+  critical:
+    description: "Critical violation rule count"
+    value: ${{ steps.run_cli.outputs.critical }}
+  serious:
+    description: "Serious violation rule count"
+    value: ${{ steps.run_cli.outputs.serious }}
+  scan-id:
+    description: "VeriDex Scan ID"
+    value: ${{ steps.run_cli.outputs.scan_id }}
+  result-file:
+    description: "Path to generated JSON scorecard"
+    value: ${{ steps.run_cli.outputs.result_file }}
+
+runs:
+  using: "composite"
+  steps:
+    - name: Setup .NET 10 SDK
+      uses: actions/setup-dotnet@v4
+      with:
+        dotnet-version: "10.0.x"
+
+    - name: Build VeriDex CLI & Install Playwright Chromium (when needed)
+      shell: bash
+      run: |
+        dotnet build "${{ github.action_path }}/veridex_ada_server/src/VeridexAda.Cli/VeridexAda.Cli.csproj" -c Release --nologo
+        PW_SCRIPT="${{ github.action_path }}/veridex_ada_server/src/VeridexAda.Cli/bin/Release/net10.0/playwright.ps1"
+        if [ "${{ inputs.mode }}" != "remote" ] && [ -f "$PW_SCRIPT" ]; then
+          pwsh "$PW_SCRIPT" install chromium
+        fi
+
+    - name: Execute VeriDex ADA Audit
+      id: run_cli
+      shell: bash
+      continue-on-error: true
+      env:
+        INPUT_URL: ${{ inputs.url }}
+        INPUT_MODE: ${{ inputs.mode }}
+        INPUT_STANDARD: ${{ inputs.standard }}
+        INPUT_MAX_PAGES: ${{ inputs.max-pages }}
+        INPUT_MIN_SCORE: ${{ inputs.min-score }}
+        INPUT_MAX_CRITICAL: ${{ inputs.max-critical }}
+        INPUT_MAX_SERIOUS: ${{ inputs.max-serious }}
+        INPUT_VERIDEX_API_URL: ${{ inputs.veridex-api-url }}
+        INPUT_VERIDEX_API_KEY: ${{ inputs.veridex-api-key }}
+        INPUT_RESULT_FILE: ${{ inputs.result-file }}
+        VERIDEX_PR_NUMBER: ${{ github.event.pull_request.number }}
+      run: |
+        dotnet "${{ github.action_path }}/veridex_ada_server/src/VeridexAda.Cli/bin/Release/net10.0/VeridexAda.Cli.dll"
+
+    - name: Post or update PR scorecard comment
+      if: inputs.github-token != '' && inputs.post-pr-comment == 'true' && github.event_name == 'pull_request' && hashFiles(inputs.result-file) != ''
+      uses: actions/github-script@v7
+      env:
+        GITHUB_TOKEN: ${{ inputs.github-token }}
+        VERIDEX_BASE_URL: ${{ inputs.veridex-api-url }}
+        RESULT_FILE: ${{ inputs.result-file }}
+      with:
+        script: |
+          const fs = require('fs');
+          const data = JSON.parse(fs.readFileSync(process.env.RESULT_FILE, 'utf8'));
+          const scan = data.scan;
+          const summary = data.summary || {};
+          const policy = data.policy || {};
+          const marker = '<!-- veridex-ada-scorecard -->';
+          const statusLabel = policy.passed ? 'PASS' : 'FAIL';
+          const apiBase = (process.env.VERIDEX_BASE_URL || '').replace(/\/$/, '');
+
+          const reasons = (policy.failureReasons || []).map(r => `- ${r}`).join('\n');
+          const topIssues = (scan.result?.violations || [])
+            .slice(0, 8)
+            .map(v => `| \`${v.impact}\` | ${v.id} | ${v.nodes.length} | [Guide](${v.helpUrl}) |`)
+            .join('\n');
+
+          const reportLinks = apiBase
+            ? `\n- **Reports:** [PDF Report](${apiBase}/api/Scans/${scan.id}/report.pdf) | [CSV Export](${apiBase}/api/Scans/${scan.id}/report.csv)`
+            : '';
+
+          const body = [
+            marker,
+            `## VeriDex ADA Compliance Report — **${statusLabel}**`,
+            '',
+            `- **Target:** ${scan.url}`,
+            `- **Standard:** \`${scan.result?.standard || 'all'}\``,
+            `- **Score:** **${scan.result?.score ?? 'N/A'}/100** (Min required: \`${policy.minScore ?? '-'}\`)`,
+            `- **Severity Breakdown:** Critical: \`${summary.critical ?? 0}\` | Serious: \`${summary.serious ?? 0}\` | Moderate: \`${summary.moderate ?? 0}\` | Minor: \`${summary.minor ?? 0}\`${reportLinks}`,
+            reasons ? `\n### Policy Gate Failures\n${reasons}` : '',
+            topIssues ? `\n### Top Violations\n| Impact | Rule | Nodes | Remediation |\n|---|---|---|---|\n${topIssues}` : '\n_No automated violations detected._'
+          ].join('\n');
+
+          const { data: comments } = await github.rest.issues.listComments({
+            owner: context.repo.owner,
+            repo: context.repo.repo,
+            issue_number: context.issue.number
+          });
+          const existing = comments.find(c => c.body && c.body.includes(marker));
+
+          if (existing) {
+            await github.rest.issues.updateComment({
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              comment_id: existing.id,
+              body
+            });
+          } else {
+            await github.rest.issues.createComment({
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              issue_number: context.issue.number,
+              body
+            });
+          }
+
+    - name: Sync GitHub Issue on compliance status
+      if: inputs.github-token != '' && inputs.manage-issues == 'true' && hashFiles(inputs.result-file) != ''
+      uses: actions/github-script@v7
+      env:
+        GITHUB_TOKEN: ${{ inputs.github-token }}
+        VERIDEX_BASE_URL: ${{ inputs.veridex-api-url }}
+        RESULT_FILE: ${{ inputs.result-file }}
+      with:
+        script: |
+          const fs = require('fs');
+          const data = JSON.parse(fs.readFileSync(process.env.RESULT_FILE, 'utf8'));
+          const scan = data.scan;
+          const summary = data.summary || {};
+          const policy = data.policy || {};
+          const apiBase = (process.env.VERIDEX_BASE_URL || '').replace(/\/$/, '');
+          const issueTitle = `[ADA Compliance] ${scan.url} below threshold`;
+
+          const { data: openIssues } = await github.rest.issues.listForRepo({
+            owner: context.repo.owner,
+            repo: context.repo.repo,
+            state: 'open',
+            labels: 'ada-compliance'
+          });
+          const tracked = openIssues.find(i => i.title === issueTitle);
+
+          if (!policy.passed) {
+            const pdfLine = apiBase ? `\n- **PDF Report:** ${apiBase}/api/Scans/${scan.id}/report.pdf` : '';
+            const body = [
+              `Automated ADA check failed on commit \`${process.env.GITHUB_SHA}\`.`,
+              '',
+              `- **Score:** ${scan.result?.score}/100`,
+              `- **Critical:** ${summary.critical ?? 0} | **Serious:** ${summary.serious ?? 0}${pdfLine}`,
+              '',
+              'Policy failures:',
+              ...(policy.failureReasons || []).map(r => `- ${r}`)
+            ].join('\n');
+
+            if (tracked) {
+              await github.rest.issues.createComment({
+                owner: context.repo.owner,
+                repo: context.repo.repo,
+                issue_number: tracked.number,
+                body
+              });
+            } else {
+              await github.rest.issues.create({
+                owner: context.repo.owner,
+                repo: context.repo.repo,
+                title: issueTitle,
+                body,
+                labels: ['ada-compliance']
+              });
+            }
+          } else if (tracked) {
+            await github.rest.issues.createComment({
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              issue_number: tracked.number,
+              body: `Compliance restored on commit \`${process.env.GITHUB_SHA}\` (Score: ${scan.result?.score}/100). Closing issue automatically.`
+            });
+            await github.rest.issues.update({
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              issue_number: tracked.number,
+              state: 'closed'
+            });
+          }
+
+    - name: Enforce ADA compliance threshold
+      if: steps.run_cli.outputs.passed != 'true'
+      shell: bash
+      run: |
+        echo "::error::VeriDex ADA policy gate failed (score=${{ steps.run_cli.outputs.score }}, critical=${{ steps.run_cli.outputs.critical }})."
+        exit 1

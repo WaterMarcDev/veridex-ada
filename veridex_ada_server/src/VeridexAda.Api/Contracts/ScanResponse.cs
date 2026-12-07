@@ -22,6 +22,8 @@ public record ScanResponse
     public ScanResult? Result { get; init; }
     public string? Error { get; init; }
     public ScanProgress? Progress { get; init; }
+    public ViolationImpactSummary? Summary { get; init; }
+    public CiMetadata? CiMetadata { get; init; }
 }
 
 public record ScanResult

@@ -1,0 +1,50 @@
+# VeriDex ADA Compliance Gate — Runner-Local Build Example
+#
+# Use this workflow when a repository builds an unreleased PR app on http://localhost
+# inside the GitHub Actions runner before deploying anywhere.
+# It scans locally with VeriDex's Playwright + axe-core + scoring engine, posts a PR scorecard,
+# blocks merges on violation thresholds, and uploads results to the VeriDex portal (/api/ci/ingest).
+
+name: ADA Compliance (Local PR Build)
+
+on:
+  pull_request:
+    branches: [main, develop]
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+  pull-requests: write
+  issues: write
+
+jobs:
+  ada-local-audit:
+    name: VeriDex ADA Compliance Audit
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: Build and serve PR app locally
+        run: |
+          npm ci && npm run build
+          npx vite preview --port 3000 --strictPort &
+          npx wait-on http://localhost:3000 -t 30000
+
+      - name: Run VeriDex ADA Runner Action
+        uses: WaterMarc-Tech/veridex-ada@main
+        with:
+          url: http://localhost:3000
+          mode: local
+          standard: wcag21aa
+          max-pages: 5
+          min-score: 85
+          max-critical: 0
+          veridex-api-url: ${{ vars.VERIDEX_API_BASE_URL || 'https://wmttest.co.in' }}
+          veridex-api-key: ${{ secrets.VERIDEX_API_KEY }}
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          manage-issues: ${{ github.ref == 'refs/heads/main' }}

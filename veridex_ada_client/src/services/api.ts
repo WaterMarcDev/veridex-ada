@@ -3,6 +3,8 @@ import type {
   AdminOverviewResponse,
   AdminUserSummaryDto,
   AdminWidgetInventoryResponse,
+  CiKeySummaryDto,
+  CreateCiKeyResponseDto,
   UserDto,
   UserWidgetSummaryResponse,
 } from '../types/auth';
@@ -265,5 +267,29 @@ export async function unblockWidgetSite(
       siteKey: options?.siteKey,
       globalUnblock: options?.globalUnblock ?? true,
     }),
+  });
+}
+
+// CI/CD API Key Management (Admin JWT)
+export async function getCiKeys(): Promise<CiKeySummaryDto[]> {
+  return fetchJson<CiKeySummaryDto[]>(`${API_BASE}/ci/keys`);
+}
+
+export async function createCiKey(name: string, createdBy?: string): Promise<CreateCiKeyResponseDto> {
+  return fetchJson<CreateCiKeyResponseDto>(`${API_BASE}/ci/keys`, {
+    method: 'POST',
+    body: JSON.stringify({ name, createdBy }),
+  });
+}
+
+export async function rotateCiKey(id: string): Promise<CreateCiKeyResponseDto> {
+  return fetchJson<CreateCiKeyResponseDto>(`${API_BASE}/ci/keys/${id}/rotate`, {
+    method: 'POST',
+  });
+}
+
+export async function revokeCiKey(id: string): Promise<void> {
+  await fetchJson<void>(`${API_BASE}/ci/keys/${id}`, {
+    method: 'DELETE',
   });
 }
