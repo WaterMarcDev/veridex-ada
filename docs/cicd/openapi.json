@@ -157,7 +157,15 @@
               }
             }
           }
-        }
+        },
+        "security": [
+          {
+            "BearerAuth": [ ]
+          },
+          {
+            "AdminSecretAuth": [ ]
+          }
+        ]
       },
       "post": {
         "tags": [
@@ -265,7 +273,15 @@
               }
             }
           }
-        }
+        },
+        "security": [
+          {
+            "BearerAuth": [ ]
+          },
+          {
+            "AdminSecretAuth": [ ]
+          }
+        ]
       }
     },
     "/api/ci/keys/{id}/rotate": {
@@ -372,7 +388,15 @@
               }
             }
           }
-        }
+        },
+        "security": [
+          {
+            "BearerAuth": [ ]
+          },
+          {
+            "AdminSecretAuth": [ ]
+          }
+        ]
       }
     },
     "/api/ci/keys/{id}": {
@@ -455,7 +479,15 @@
               }
             }
           }
-        }
+        },
+        "security": [
+          {
+            "BearerAuth": [ ]
+          },
+          {
+            "AdminSecretAuth": [ ]
+          }
+        ]
       }
     },
     "/api/ci/scans": {
@@ -545,7 +577,12 @@
               }
             }
           }
-        }
+        },
+        "security": [
+          {
+            "ApiKeyAuth": [ ]
+          }
+        ]
       }
     },
     "/api/ci/scans/{id}": {
@@ -661,7 +698,12 @@
               }
             }
           }
-        }
+        },
+        "security": [
+          {
+            "ApiKeyAuth": [ ]
+          }
+        ]
       }
     },
     "/api/ci/ingest": {
@@ -751,7 +793,12 @@
               }
             }
           }
-        }
+        },
+        "security": [
+          {
+            "ApiKeyAuth": [ ]
+          }
+        ]
       }
     },
     "/api/Health": {
@@ -854,7 +901,15 @@
               }
             }
           }
-        }
+        },
+        "security": [
+          {
+            "ApiKeyAuth": [ ]
+          },
+          {
+            "BearerAuth": [ ]
+          }
+        ]
       }
     },
     "/api/Scans/{id}": {
@@ -934,7 +989,15 @@
               }
             }
           }
-        }
+        },
+        "security": [
+          {
+            "ApiKeyAuth": [ ]
+          },
+          {
+            "BearerAuth": [ ]
+          }
+        ]
       }
     },
     "/api/Scans/{id}/report.pdf": {
@@ -1014,7 +1077,15 @@
               }
             }
           }
-        }
+        },
+        "security": [
+          {
+            "ApiKeyAuth": [ ]
+          },
+          {
+            "BearerAuth": [ ]
+          }
+        ]
       }
     },
     "/api/Scans/{id}/report.csv": {
@@ -1094,7 +1165,15 @@
               }
             }
           }
-        }
+        },
+        "security": [
+          {
+            "ApiKeyAuth": [ ]
+          },
+          {
+            "BearerAuth": [ ]
+          }
+        ]
       }
     }
   },

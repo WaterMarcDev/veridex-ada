@@ -115,6 +115,62 @@ builder.Services.AddOpenApi(options =>
             Description = "Admin JWT returned by POST /api/Auth/login (alternative to X-Admin-Secret for managing CI keys)"
         };
 
+        // Attach explicit security requirements per endpoint so Swagger UI shows lock icons
+        // and automatically sends the authorized headers on Execute.
+        if (document.Paths != null)
+        {
+            foreach (var (pathKey, pathItem) in document.Paths)
+            {
+                if (pathItem.Operations == null)
+                {
+                    continue;
+                }
+
+                var isKeyAdmin = pathKey.StartsWith("/api/ci/keys", StringComparison.OrdinalIgnoreCase);
+                var isCiScan = pathKey.StartsWith("/api/ci/", StringComparison.OrdinalIgnoreCase) && !isKeyAdmin;
+                var isScans = pathKey.StartsWith("/api/Scans", StringComparison.OrdinalIgnoreCase);
+
+                if (!isKeyAdmin && !isCiScan && !isScans)
+                {
+                    continue;
+                }
+
+                foreach (var operation in pathItem.Operations.Values)
+                {
+                    operation.Security ??= new List<OpenApiSecurityRequirement>();
+                    if (isKeyAdmin)
+                    {
+                        operation.Security.Add(new OpenApiSecurityRequirement
+                        {
+                            [new OpenApiSecuritySchemeReference("BearerAuth", document)] = new List<string>()
+                        });
+                        operation.Security.Add(new OpenApiSecurityRequirement
+                        {
+                            [new OpenApiSecuritySchemeReference("AdminSecretAuth", document)] = new List<string>()
+                        });
+                    }
+                    else if (isCiScan)
+                    {
+                        operation.Security.Add(new OpenApiSecurityRequirement
+                        {
+                            [new OpenApiSecuritySchemeReference("ApiKeyAuth", document)] = new List<string>()
+                        });
+                    }
+                    else if (isScans)
+                    {
+                        operation.Security.Add(new OpenApiSecurityRequirement
+                        {
+                            [new OpenApiSecuritySchemeReference("ApiKeyAuth", document)] = new List<string>()
+                        });
+                        operation.Security.Add(new OpenApiSecurityRequirement
+                        {
+                            [new OpenApiSecuritySchemeReference("BearerAuth", document)] = new List<string>()
+                        });
+                    }
+                }
+            }
+        }
+
         return Task.CompletedTask;
     });
 });
