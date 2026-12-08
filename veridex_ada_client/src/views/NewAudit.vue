@@ -110,6 +110,146 @@
           </div>
         </div>
 
+        <div class="form-group auth-panel">
+          <button
+            type="button"
+            class="auth-toggle"
+            @click="showAuthPanel = !showAuthPanel"
+            :disabled="loading"
+            :aria-expanded="showAuthPanel"
+          >
+            <div class="auth-toggle-left">
+              <span class="auth-toggle-title">Authentication (Optional — For Login-Protected Sites)</span>
+              <span class="auth-toggle-sub">
+                {{ authMode === 'none' ? 'Public pages only — expand if protected routes redirect to login' : `Enabled: ${authModeLabel}` }}
+              </span>
+            </div>
+            <span class="auth-toggle-caret">{{ showAuthPanel ? '▲ Hide' : '▼ Configure' }}</span>
+          </button>
+
+          <div v-if="showAuthPanel" class="auth-body">
+            <p class="auth-security-note">
+              Ephemeral session only: credentials and tokens are used strictly in memory for this Chromium scan and are never saved to scan history, logs, or reports.
+            </p>
+
+            <div class="auth-mode-tabs">
+              <button
+                type="button"
+                v-for="opt in authModeOptions"
+                :key="opt.value"
+                :class="['auth-mode-btn', { active: authMode === opt.value }]"
+                @click="authMode = opt.value"
+                :disabled="loading"
+              >
+                {{ opt.label }}
+              </button>
+            </div>
+
+            <div v-if="authMode === 'form'" class="auth-fields">
+              <div class="auth-field-row">
+                <div class="auth-field">
+                  <label for="auth-login-url" class="sub-label">Login Page URL (optional)</label>
+                  <input
+                    id="auth-login-url"
+                    v-model="loginUrl"
+                    type="text"
+                    class="input input-mono"
+                    placeholder="Defaults to target URL if it redirects to login"
+                    :disabled="loading"
+                  />
+                </div>
+              </div>
+              <div class="auth-field-grid">
+                <div class="auth-field">
+                  <label for="auth-username" class="sub-label">Test Account Email / Username</label>
+                  <input
+                    id="auth-username"
+                    v-model="authUsername"
+                    type="text"
+                    autocomplete="off"
+                    class="input"
+                    placeholder="qa-audit@company.com"
+                    required
+                    :disabled="loading"
+                  />
+                </div>
+                <div class="auth-field">
+                  <label for="auth-password" class="sub-label">Test Account Password</label>
+                  <input
+                    id="auth-password"
+                    v-model="authPassword"
+                    type="password"
+                    autocomplete="off"
+                    class="input"
+                    placeholder="••••••••"
+                    required
+                    :disabled="loading"
+                  />
+                </div>
+              </div>
+
+              <details class="auth-advanced">
+                <summary>Optional custom CSS selectors (only if auto-detection misses fields)</summary>
+                <div class="auth-field-grid auth-advanced-grid">
+                  <div class="auth-field">
+                    <label for="auth-user-sel" class="sub-label">Username Selector</label>
+                    <input id="auth-user-sel" v-model="usernameSelector" type="text" class="input input-mono" placeholder="e.g. #email" :disabled="loading" />
+                  </div>
+                  <div class="auth-field">
+                    <label for="auth-pass-sel" class="sub-label">Password Selector</label>
+                    <input id="auth-pass-sel" v-model="passwordSelector" type="text" class="input input-mono" placeholder="e.g. #password" :disabled="loading" />
+                  </div>
+                  <div class="auth-field">
+                    <label for="auth-submit-sel" class="sub-label">Submit Selector</label>
+                    <input id="auth-submit-sel" v-model="submitSelector" type="text" class="input input-mono" placeholder="e.g. button[type=submit]" :disabled="loading" />
+                  </div>
+                </div>
+              </details>
+            </div>
+
+            <div v-else-if="authMode === 'bearer'" class="auth-fields">
+              <label for="auth-bearer" class="sub-label">Bearer Token (sent only to target origin)</label>
+              <input
+                id="auth-bearer"
+                v-model="bearerToken"
+                type="password"
+                autocomplete="off"
+                class="input input-mono"
+                placeholder="eyJhbGciOi... (with or without 'Bearer ' prefix)"
+                required
+                :disabled="loading"
+              />
+            </div>
+
+            <div v-else-if="authMode === 'cookie'" class="auth-fields">
+              <label for="auth-cookie" class="sub-label">Session Cookie Header (scoped to target host)</label>
+              <input
+                id="auth-cookie"
+                v-model="cookieHeader"
+                type="password"
+                autocomplete="off"
+                class="input input-mono"
+                placeholder="session_id=abc123; csrf_token=xyz"
+                required
+                :disabled="loading"
+              />
+            </div>
+
+            <div v-else-if="authMode === 'storageState'" class="auth-fields">
+              <label for="auth-storage" class="sub-label">Playwright storageState JSON</label>
+              <textarea
+                id="auth-storage"
+                v-model="storageStateJson"
+                rows="4"
+                class="input input-mono auth-textarea"
+                placeholder='{"cookies": [...], "origins": [...]}'
+                required
+                :disabled="loading"
+              ></textarea>
+            </div>
+          </div>
+        </div>
+
         <div v-if="error" class="error-message">
           <span class="error-icon">⚠️</span> {{ error }}
         </div>
@@ -159,14 +299,48 @@
 </template>
 
 <script setup lang="ts">
-import { ref } from 'vue';
-import { useRouter } from 'vue-router';
+import { computed, ref } from 'vue';
+import { useRoute, useRouter } from 'vue-router';
 import { createScan } from '../services/api';
+import type { ScanAuthConfig } from '../types/scan';
 
+type AuthMode = 'none' | 'form' | 'bearer' | 'cookie' | 'storageState';
+
+const route = useRoute();
 const router = useRouter();
-const url = ref('');
-const maxPages = ref(1);
-const standard = ref('wcag21aa');
+const url = ref(typeof route.query.url === 'string' ? route.query.url : '');
+const initialMaxPages = Number(route.query.maxPages);
+const maxPages = ref(initialMaxPages === 50 ? 50 : 1);
+const queryStandard = typeof route.query.standard === 'string' ? route.query.standard : '';
+const standard = ref(
+  ['wcag21aa', 'wcag22aa', 'section508', 'all'].includes(queryStandard)
+    ? queryStandard
+    : 'wcag21aa'
+);
+const showAuthPanel = ref(route.query.openAuth === '1');
+const authMode = ref<AuthMode>(route.query.openAuth === '1' ? 'form' : 'none');
+const loginUrl = ref('');
+const authUsername = ref('');
+const authPassword = ref('');
+const usernameSelector = ref('');
+const passwordSelector = ref('');
+const submitSelector = ref('');
+const bearerToken = ref('');
+const cookieHeader = ref('');
+const storageStateJson = ref('');
+
+const authModeOptions: Array<{ value: AuthMode; label: string }> = [
+  { value: 'none', label: 'Public (None)' },
+  { value: 'form', label: 'Form Login' },
+  { value: 'bearer', label: 'Bearer Token' },
+  { value: 'cookie', label: 'Session Cookie' },
+  { value: 'storageState', label: 'StorageState JSON' },
+];
+
+const authModeLabel = computed(() => {
+  return authModeOptions.find((o) => o.value === authMode.value)?.label ?? 'None';
+});
+
 const loading = ref(false);
 const error = ref('');
 
@@ -189,10 +363,50 @@ async function submitScan() {
   error.value = '';
   
   try {
-    const scan = await createScan({ 
-      url: targetUrl, 
+    let auth: ScanAuthConfig | undefined;
+    if (authMode.value === 'form') {
+      if (!authUsername.value.trim() || !authPassword.value) {
+        error.value = 'Please enter both username/email and password for Form Login.';
+        loading.value = false;
+        return;
+      }
+      auth = {
+        type: 'form',
+        loginUrl: loginUrl.value.trim() || undefined,
+        username: authUsername.value.trim(),
+        password: authPassword.value,
+        usernameSelector: usernameSelector.value.trim() || undefined,
+        passwordSelector: passwordSelector.value.trim() || undefined,
+        submitSelector: submitSelector.value.trim() || undefined,
+      };
+    } else if (authMode.value === 'bearer') {
+      if (!bearerToken.value.trim()) {
+        error.value = 'Please provide a Bearer token.';
+        loading.value = false;
+        return;
+      }
+      auth = { type: 'bearer', bearerToken: bearerToken.value.trim() };
+    } else if (authMode.value === 'cookie') {
+      if (!cookieHeader.value.trim()) {
+        error.value = 'Please provide a Cookie header string.';
+        loading.value = false;
+        return;
+      }
+      auth = { type: 'cookie', cookieHeader: cookieHeader.value.trim() };
+    } else if (authMode.value === 'storageState') {
+      if (!storageStateJson.value.trim()) {
+        error.value = 'Please paste valid Playwright storageState JSON.';
+        loading.value = false;
+        return;
+      }
+      auth = { type: 'storageState', storageStateJson: storageStateJson.value.trim() };
+    }
+
+    const scan = await createScan({
+      url: targetUrl,
       maxPages: maxPages.value,
-      standard: standard.value
+      standard: standard.value,
+      auth
     });
     router.push(`/scan/${scan.id}`);
   } catch (err) {
@@ -561,5 +775,147 @@ async function submitScan() {
   .info-grid {
     grid-template-columns: 1fr;
   }
+}
+
+.auth-panel {
+  border: 1px solid var(--color-border);
+  border-radius: 0.625rem;
+  background: var(--color-bg-input);
+  overflow: hidden;
+}
+
+.auth-toggle {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 0.9rem 1.1rem;
+  background: transparent;
+  border: none;
+  cursor: pointer;
+  text-align: left;
+  color: var(--color-text-white);
+}
+
+.auth-toggle:hover:not(:disabled) {
+  background: var(--color-bg-card-hover);
+}
+
+.auth-toggle-left {
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+}
+
+.auth-toggle-title {
+  font-size: 0.9rem;
+  font-weight: 700;
+  color: var(--color-text-white);
+}
+
+.auth-toggle-sub {
+  font-size: 0.78rem;
+  color: var(--color-text-muted);
+}
+
+.auth-toggle-caret {
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: var(--color-accent);
+  white-space: nowrap;
+}
+
+.auth-body {
+  padding: 1rem 1.1rem 1.15rem;
+  border-top: 1px solid var(--color-border);
+  background: var(--color-bg-card);
+  display: flex;
+  flex-direction: column;
+  gap: 0.9rem;
+}
+
+.auth-security-note {
+  margin: 0;
+  font-size: 0.78rem;
+  line-height: 1.45;
+  color: var(--color-text-body);
+  padding: 0.6rem 0.8rem;
+  border-radius: 0.45rem;
+  background: rgba(212, 163, 89, 0.09);
+  border: 1px solid rgba(212, 163, 89, 0.28);
+}
+
+.auth-mode-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.auth-mode-btn {
+  padding: 0.42rem 0.8rem;
+  font-size: 0.8rem;
+  font-weight: 600;
+  border-radius: 0.45rem;
+  border: 1px solid var(--color-border);
+  background: var(--color-bg-input);
+  color: var(--color-text-body);
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.auth-mode-btn:hover:not(:disabled) {
+  border-color: rgba(212, 163, 89, 0.45);
+  color: var(--color-text-white);
+}
+
+.auth-mode-btn.active {
+  border-color: var(--color-primary);
+  background: rgba(217, 93, 36, 0.14);
+  color: var(--color-text-white);
+}
+
+.auth-fields {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.auth-field-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+  gap: 0.75rem;
+}
+
+.auth-field {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+}
+
+.sub-label {
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: var(--color-text-muted);
+}
+
+.auth-textarea {
+  resize: vertical;
+  min-height: 88px;
+  font-size: 0.8rem;
+}
+
+.auth-advanced {
+  font-size: 0.78rem;
+  color: var(--color-text-muted);
+}
+
+.auth-advanced summary {
+  cursor: pointer;
+  user-select: none;
+}
+
+.auth-advanced-grid {
+  margin-top: 0.65rem;
 }
 </style>

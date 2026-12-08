@@ -173,7 +173,8 @@ public class CiController : ControllerBase
                 $"ci_key:{key.Id}",
                 null,
                 cancellationToken,
-                metadata);
+                metadata,
+                request.Auth);
 
             var response = new CiScanAcceptedResponse
             {

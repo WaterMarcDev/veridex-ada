@@ -87,7 +87,8 @@ public class AccessibilityScanner : IAsyncDisposable
         string? standard = "all",
         CancellationToken cancellationToken = default,
         IProgress<ScanProgress>? progress = null,
-        bool allowPrivateNetworks = false)
+        bool allowPrivateNetworks = false,
+        ScanAuthConfig? auth = null)
     {
         var targetMaxPages = Math.Clamp(maxPages, 1, 50);
 
@@ -156,23 +157,43 @@ public class AccessibilityScanner : IAsyncDisposable
                 CurrentUrl = validatedUri.ToString()
             });
 
-            // Create isolated browser context
-            var context = await _browser.NewContextAsync(new BrowserNewContextOptions
+            var authMode = AuthWallHelper.NormalizeAuthMode(auth?.Type);
+
+            // Create isolated browser context (with optional StorageState for SPA/session auth)
+            var contextOptions = new BrowserNewContextOptions
             {
                 JavaScriptEnabled = true,
                 IgnoreHTTPSErrors = false,
                 UserAgent = "VeridexADA-Scanner/1.0 (Accessibility Audit Bot)"
-            });
+            };
+            if (authMode == "storageState")
+            {
+                if (string.IsNullOrWhiteSpace(auth?.StorageStateJson))
+                {
+                    throw new ArgumentException("StorageStateJson is required when auth type is 'storageState'.");
+                }
+                contextOptions.StorageState = auth.StorageStateJson;
+            }
+
+            var context = await _browser.NewContextAsync(contextOptions);
 
             try
             {
+                await ConfigureContextAuthAsync(context, validatedUri, auth, authMode, allowPrivateNetworks, progress, targetMaxPages, cancellationToken);
+
                 var queue = new Queue<string>();
                 var initialClean = validatedUri.ToString().TrimEnd('/');
                 queue.Enqueue(validatedUri.ToString());
 
                 var enqueued = new HashSet<string>(StringComparer.OrdinalIgnoreCase) { initialClean };
                 var visited = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+                var visitedLanded = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
                 var pageAuditResults = new List<PageAuditResult>();
+                var requestedInitialWasAuth = AuthWallHelper.IsLikelyAuthUrl(validatedUri);
+                var redirectedToLoginCount = 0;
+                var blockedStatusCount = 0;
+                var skippedDuplicatePagesCount = 0;
+                Uri? sampleRedirectLoginUri = null;
 
                 // When multi-page crawl is requested, attempt sitemap.xml URL discovery
                 if (targetMaxPages > 1)
@@ -253,7 +274,31 @@ public class AccessibilityScanner : IAsyncDisposable
                             targetTags,
                             cancellationToken,
                             targetMaxPages == 1 ? progress : null,
-                            allowPrivateNetworks);
+                            allowPrivateNetworks,
+                            visitedLanded);
+
+                        if (audit.IsHttpBlocked)
+                        {
+                            blockedStatusCount++;
+                        }
+                        if (audit.RedirectedToAuth)
+                        {
+                            redirectedToLoginCount++;
+                            sampleRedirectLoginUri ??= audit.LandedUri;
+                        }
+                        else if (audit.IsAuthPage && pageAuditResults.Count == 0 && !requestedInitialWasAuth)
+                        {
+                            // Initial target rendered a password login gate inline without URL path change
+                            redirectedToLoginCount++;
+                            sampleRedirectLoginUri ??= audit.LandedUri;
+                        }
+
+                        if (audit.DuplicateSkipped)
+                        {
+                            skippedDuplicatePagesCount++;
+                            continue;
+                        }
+
                         pageAuditResults.Add(audit);
 
                         // If multi-page scan requested, enqueue newly discovered internal links
@@ -310,7 +355,36 @@ public class AccessibilityScanner : IAsyncDisposable
                 });
 
                 overallStopwatch.Stop();
-                return AggregateResults(pageAuditResults, overallStopwatch.Elapsed.TotalSeconds, targetStandard);
+
+                var authWallDetected = redirectedToLoginCount > 0 || blockedStatusCount > 0;
+                string? authWallReason = null;
+                if (authWallDetected)
+                {
+                    var loginPathHint = sampleRedirectLoginUri != null
+                        ? sampleRedirectLoginUri.AbsolutePath
+                        : "/login";
+                    if (blockedStatusCount > 0 && redirectedToLoginCount == 0)
+                    {
+                        authWallReason = $"{blockedStatusCount} page(s) returned HTTP 401/403 authorization errors. Provide scan credentials or a session token to audit protected views.";
+                    }
+                    else
+                    {
+                        var dedupNote = skippedDuplicatePagesCount > 0
+                            ? $" Skipped {skippedDuplicatePagesCount} duplicate login redirect(s) to avoid skewing the score."
+                            : "";
+                        authWallReason = $"{redirectedToLoginCount} requested URL(s) redirected to the login gate ({loginPathHint}). Only public/login UI could be audited without credentials.{dedupNote}";
+                    }
+                }
+
+                return AggregateResults(
+                    pageAuditResults,
+                    overallStopwatch.Elapsed.TotalSeconds,
+                    targetStandard,
+                    authWallDetected,
+                    authWallReason,
+                    redirectedToLoginCount,
+                    skippedDuplicatePagesCount,
+                    authMode);
             }
             finally
             {
@@ -323,13 +397,275 @@ public class AccessibilityScanner : IAsyncDisposable
         }
     }
 
+    private async Task ConfigureContextAuthAsync(
+        IBrowserContext context,
+        Uri targetUri,
+        ScanAuthConfig? auth,
+        string? authMode,
+        bool allowPrivateNetworks,
+        IProgress<ScanProgress>? progress,
+        int targetMaxPages,
+        CancellationToken cancellationToken)
+    {
+        if (auth == null || string.IsNullOrEmpty(authMode))
+        {
+            return;
+        }
+
+        if (authMode == "cookie")
+        {
+            if (string.IsNullOrWhiteSpace(auth.CookieHeader))
+            {
+                throw new ArgumentException("CookieHeader is required when auth type is 'cookie'.");
+            }
+            var cookies = AuthWallHelper.ParseCookieHeader(auth.CookieHeader, targetUri);
+            if (cookies.Count == 0)
+            {
+                throw new ArgumentException("Could not parse any valid cookies from CookieHeader.");
+            }
+            await context.AddCookiesAsync(cookies);
+            return;
+        }
+
+        if (authMode == "bearer")
+        {
+            if (string.IsNullOrWhiteSpace(auth.BearerToken))
+            {
+                throw new ArgumentException("BearerToken is required when auth type is 'bearer'.");
+            }
+            var token = auth.BearerToken.Trim();
+            if (token.StartsWith("Bearer ", StringComparison.OrdinalIgnoreCase))
+            {
+                token = token[7..].Trim();
+            }
+
+            // Inject Authorization header ONLY on same-origin requests so third-party CDNs never receive it.
+            var targetAuthority = targetUri.GetLeftPart(UriPartial.Authority);
+            await context.RouteAsync("**/*", async route =>
+            {
+                if (Uri.TryCreate(route.Request.Url, UriKind.Absolute, out var reqUri) &&
+                    string.Equals(reqUri.GetLeftPart(UriPartial.Authority), targetAuthority, StringComparison.OrdinalIgnoreCase))
+                {
+                    var headers = new Dictionary<string, string>(route.Request.Headers, StringComparer.OrdinalIgnoreCase)
+                    {
+                        ["Authorization"] = $"Bearer {token}"
+                    };
+                    await route.ContinueAsync(new RouteContinueOptions { Headers = headers });
+                }
+                else
+                {
+                    await route.ContinueAsync();
+                }
+            });
+            return;
+        }
+
+        if (authMode == "form")
+        {
+            if (string.IsNullOrWhiteSpace(auth.Username) || string.IsNullOrWhiteSpace(auth.Password))
+            {
+                throw new ArgumentException("Username and Password are required when auth type is 'form'.");
+            }
+
+            var loginUri = targetUri;
+            if (!string.IsNullOrWhiteSpace(auth.LoginUrl))
+            {
+                var loginValidation = UrlValidator.ValidateUrl(auth.LoginUrl, allowPrivateNetworks);
+                if (!loginValidation.IsValid)
+                {
+                    throw new InvalidOperationException($"Invalid login URL: {loginValidation.ErrorMessage}");
+                }
+                loginUri = loginValidation.ValidatedUri!;
+            }
+
+            progress?.Report(new ScanProgress
+            {
+                Stage = "authenticating",
+                Message = "Signing in with provided test credentials...",
+                Percent = 16,
+                PagesDiscovered = 1,
+                MaxPages = targetMaxPages,
+                CurrentUrl = loginUri.ToString()
+            });
+
+            await PerformFormLoginAsync(context, loginUri, auth, allowPrivateNetworks, cancellationToken);
+        }
+    }
+
+    private static async Task PerformFormLoginAsync(
+        IBrowserContext context,
+        Uri loginUri,
+        ScanAuthConfig auth,
+        bool allowPrivateNetworks,
+        CancellationToken cancellationToken)
+    {
+        var page = await context.NewPageAsync();
+        page.SetDefaultTimeout(15000);
+        page.SetDefaultNavigationTimeout(25000);
+
+        try
+        {
+            await page.GotoAsync(loginUri.ToString(), new PageGotoOptions
+            {
+                WaitUntil = WaitUntilState.DOMContentLoaded,
+                Timeout = 25000
+            });
+
+            try { await page.WaitForLoadStateAsync(LoadState.Load, new PageWaitForLoadStateOptions { Timeout = 5000 }); } catch (TimeoutException) { }
+            try { await page.WaitForLoadStateAsync(LoadState.NetworkIdle, new PageWaitForLoadStateOptions { Timeout = 1500 }); } catch (TimeoutException) { }
+
+            if (Uri.TryCreate(page.Url, UriKind.Absolute, out var landedLoginUri))
+            {
+                var redirectCheck = UrlValidator.ValidateRedirectDestination(landedLoginUri, allowPrivateNetworks);
+                if (!redirectCheck.IsValid)
+                {
+                    throw new InvalidOperationException($"Login redirect blocked: {redirectCheck.ErrorMessage}");
+                }
+            }
+
+            var passSelector = !string.IsNullOrWhiteSpace(auth.PasswordSelector)
+                ? auth.PasswordSelector.Trim()
+                : "input[type='password']:visible";
+            var passLocator = page.Locator(passSelector).First;
+
+            try
+            {
+                await passLocator.WaitForAsync(new LocatorWaitForOptions { State = WaitForSelectorState.Visible, Timeout = 5000 });
+            }
+            catch (TimeoutException)
+            {
+                if (!AuthWallHelper.IsLikelyAuthUrl(new Uri(page.Url)))
+                {
+                    return; // Already authenticated (session did not show a login prompt)
+                }
+                throw new InvalidOperationException($"Could not locate a visible password input on {page.Url}. Specify a custom PasswordSelector if needed.");
+            }
+
+            var userLocator = await ResolveUsernameLocatorAsync(page, auth.UsernameSelector);
+            if (userLocator == null)
+            {
+                throw new InvalidOperationException($"Could not locate a visible username or email input on {page.Url}. Specify a custom UsernameSelector if needed.");
+            }
+
+            var preLoginUrl = new Uri(page.Url);
+            await userLocator.FillAsync(auth.Username!);
+            await passLocator.FillAsync(auth.Password!);
+
+            await SubmitLoginFormAsync(page, passLocator, auth.SubmitSelector);
+
+            // Wait for either URL departure from login path or disappearance of password field (SPA login)
+            var deadline = DateTime.UtcNow.AddSeconds(10);
+            while (DateTime.UtcNow < deadline)
+            {
+                cancellationToken.ThrowIfCancellationRequested();
+                await Task.Delay(350, cancellationToken);
+
+                try { await page.WaitForLoadStateAsync(LoadState.NetworkIdle, new PageWaitForLoadStateOptions { Timeout = 800 }); } catch (TimeoutException) { }
+
+                var currentUri = new Uri(page.Url);
+                var stillVisiblePassword = await page.Locator("input[type='password']:visible").CountAsync() > 0;
+                var leftLoginPath = AuthWallHelper.PathsDifferIgnoringTrailingSlash(preLoginUrl, currentUri) &&
+                                    !AuthWallHelper.IsLikelyAuthUrl(currentUri);
+
+                if (leftLoginPath || !stillVisiblePassword)
+                {
+                    return;
+                }
+            }
+
+            string? pageAlert = null;
+            try
+            {
+                var alertLoc = page.Locator("[role='alert']:visible, .auth-error:visible, .error-message:visible").First;
+                if (await alertLoc.CountAsync() > 0)
+                {
+                    pageAlert = (await alertLoc.InnerTextAsync()).Trim();
+                }
+            }
+            catch { }
+
+            var details = string.IsNullOrWhiteSpace(pageAlert)
+                ? "still on login form after submitting."
+                : $"site reported: \"{pageAlert}\".";
+            throw new InvalidOperationException($"Automated login failed ({details}) Verify your test credentials and Login URL.");
+        }
+        finally
+        {
+            await page.CloseAsync();
+        }
+    }
+
+    private static async Task<ILocator?> ResolveUsernameLocatorAsync(IPage page, string? customSelector)
+    {
+        if (!string.IsNullOrWhiteSpace(customSelector))
+        {
+            var custom = page.Locator(customSelector.Trim()).First;
+            return await custom.CountAsync() > 0 ? custom : null;
+        }
+
+        var candidates = new[]
+        {
+            "input[type='email']:visible",
+            "input[autocomplete*='email' i]:visible",
+            "input[autocomplete*='username' i]:visible",
+            "input[name*='email' i]:visible",
+            "input[name*='user' i]:visible",
+            "input[id*='email' i]:visible",
+            "input[id*='user' i]:visible",
+            "input[type='text']:visible"
+        };
+
+        foreach (var selector in candidates)
+        {
+            var locator = page.Locator(selector).First;
+            if (await locator.CountAsync() > 0)
+            {
+                return locator;
+            }
+        }
+
+        return null;
+    }
+
+    private static async Task SubmitLoginFormAsync(IPage page, ILocator passLocator, string? customSubmitSelector)
+    {
+        if (!string.IsNullOrWhiteSpace(customSubmitSelector))
+        {
+            await page.Locator(customSubmitSelector.Trim()).First.ClickAsync();
+            return;
+        }
+
+        var candidates = new[]
+        {
+            "button[type='submit']:visible",
+            "input[type='submit']:visible",
+            "button:has-text('Sign In'):visible",
+            "button:has-text('Log In'):visible",
+            "button:has-text('Login'):visible",
+            "button:has-text('Continue'):visible"
+        };
+
+        foreach (var selector in candidates)
+        {
+            var btn = page.Locator(selector).First;
+            if (await btn.CountAsync() > 0)
+            {
+                await btn.ClickAsync();
+                return;
+            }
+        }
+
+        await passLocator.PressAsync("Enter");
+    }
+
     private async Task<PageAuditResult> AuditPageAsync(
         IPage page,
         string targetUrl,
         string[]? targetTags,
         CancellationToken cancellationToken,
         IProgress<ScanProgress>? singlePageProgress = null,
-        bool allowPrivateNetworks = false)
+        bool allowPrivateNetworks = false,
+        HashSet<string>? visitedLandedUrls = null)
     {
         var pageStopwatch = Stopwatch.StartNew();
 
@@ -382,14 +718,42 @@ public class AccessibilityScanner : IAsyncDisposable
 
         // Validate redirect destinations
         var finalUrl = page.Url;
+        var requestedUri = new Uri(targetUrl);
+        var finalUri = new Uri(finalUrl);
         if (finalUrl != targetUrl)
         {
-            var finalUri = new Uri(finalUrl);
             var redirectValidation = UrlValidator.ValidateRedirectDestination(finalUri, allowPrivateNetworks);
             if (!redirectValidation.IsValid)
             {
                 throw new InvalidOperationException($"Redirect validation failed: {redirectValidation.ErrorMessage}");
             }
+        }
+
+        var passwordInputs = 0;
+        try
+        {
+            passwordInputs = await page.Locator("input[type='password']:visible").CountAsync();
+        }
+        catch { }
+
+        var isHttpBlocked = AuthWallHelper.IsHttpBlockedStatus(response.Status);
+        var isAuthPage = AuthWallHelper.IsLikelyAuthUrl(finalUri) || passwordInputs > 0 || isHttpBlocked;
+        var redirectedToAuth = AuthWallHelper.PathsDifferIgnoringTrailingSlash(requestedUri, finalUri) && isAuthPage;
+        var canonicalLandedKey = AuthWallHelper.NormalizeLandedKey(finalUri, isAuthPage);
+
+        if (visitedLandedUrls != null && !visitedLandedUrls.Add(canonicalLandedKey))
+        {
+            pageStopwatch.Stop();
+            return new PageAuditResult(
+                new PageMetadata { Title = targetUrl, Url = finalUrl, ScannedAt = DateTime.UtcNow },
+                new AxeResults(),
+                new List<string>(),
+                pageStopwatch.Elapsed.TotalSeconds,
+                LandedUri: finalUri,
+                IsAuthPage: isAuthPage,
+                RedirectedToAuth: redirectedToAuth,
+                IsHttpBlocked: isHttpBlocked,
+                DuplicateSkipped: true);
         }
 
         // Discover same-origin internal links
@@ -442,7 +806,16 @@ public class AccessibilityScanner : IAsyncDisposable
             ScannedAt = DateTime.UtcNow
         };
 
-        return new PageAuditResult(metadata, axeResults, internalLinks?.ToList() ?? new List<string>(), pageStopwatch.Elapsed.TotalSeconds);
+        return new PageAuditResult(
+            metadata,
+            axeResults,
+            internalLinks?.ToList() ?? new List<string>(),
+            pageStopwatch.Elapsed.TotalSeconds,
+            LandedUri: finalUri,
+            IsAuthPage: isAuthPage,
+            RedirectedToAuth: redirectedToAuth,
+            IsHttpBlocked: isHttpBlocked,
+            DuplicateSkipped: false);
     }
 
     private async Task<List<string>> TryDiscoverSitemapUrlsAsync(Uri baseUri, int maxPages, CancellationToken cancellationToken, bool allowPrivateNetworks = false)
@@ -493,7 +866,15 @@ public class AccessibilityScanner : IAsyncDisposable
         return discovered;
     }
 
-    private ScanResult AggregateResults(List<PageAuditResult> pageAudits, double totalDuration, string standard = "all")
+    private ScanResult AggregateResults(
+        List<PageAuditResult> pageAudits,
+        double totalDuration,
+        string standard = "all",
+        bool authWallDetected = false,
+        string? authWallReason = null,
+        int redirectedToLoginCount = 0,
+        int skippedDuplicatePagesCount = 0,
+        string? authenticatedModeUsed = null)
     {
         if (pageAudits.Count == 0)
         {
@@ -585,7 +966,12 @@ public class AccessibilityScanner : IAsyncDisposable
             Incomplete = incompleteMap.Values.ToList(),
             Metadata = pageAudits[0].Metadata,
             ScanDurationSeconds = Math.Round(totalDuration, 2),
-            ScannedPages = pageSummaries
+            ScannedPages = pageSummaries,
+            AuthWallDetected = authWallDetected,
+            AuthWallReason = authWallReason,
+            RedirectedToLoginCount = redirectedToLoginCount,
+            SkippedDuplicatePagesCount = skippedDuplicatePagesCount,
+            AuthenticatedModeUsed = authenticatedModeUsed
         };
     }
 
@@ -602,7 +988,12 @@ public class AccessibilityScanner : IAsyncDisposable
         PageMetadata Metadata,
         AxeResults AxeResults,
         List<string> DiscoveredLinks,
-        double DurationSeconds
+        double DurationSeconds,
+        Uri? LandedUri = null,
+        bool IsAuthPage = false,
+        bool RedirectedToAuth = false,
+        bool IsHttpBlocked = false,
+        bool DuplicateSkipped = false
     );
 
     private async Task InjectAxeCoreAsync(IPage page)

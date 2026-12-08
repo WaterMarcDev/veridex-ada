@@ -75,7 +75,8 @@ public class ScansController : ControllerBase
                 CurrentUserId,
                 CurrentUserEmail,
                 cancellationToken,
-                ciMetadata);
+                ciMetadata,
+                request.Auth);
             return AcceptedAtAction(nameof(GetScan), new { id = response.Id }, response);
         }
         catch (Exception ex)

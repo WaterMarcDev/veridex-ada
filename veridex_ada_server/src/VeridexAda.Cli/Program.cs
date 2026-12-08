@@ -68,6 +68,9 @@ public static class Program
     private static async Task<CiScanGateResponse> RunLocalScanAsync(CiCliOptions options, CancellationToken ct)
     {
         var normalizedUrl = UrlValidator.NormalizeUrl(options.Url);
+        var authConfig = options.BuildAuthConfig();
+        ScanService.ValidateAuthConfig(authConfig, allowPrivateNetworks: true);
+
         await using var scanner = new AccessibilityScanner();
         await scanner.EnsureInitializedAsync();
 
@@ -76,7 +79,8 @@ public static class Program
             options.MaxPages,
             options.Standard,
             ct,
-            allowPrivateNetworks: true);
+            allowPrivateNetworks: true,
+            auth: authConfig);
 
         var scan = new ScanResponse
         {
@@ -157,6 +161,9 @@ public static class Program
         }
 
         using var http = CreateApiClient(options.ApiUrl, options.ApiKey);
+        var authConfig = options.BuildAuthConfig();
+        ScanService.ValidateAuthConfig(authConfig, allowPrivateNetworks: false);
+
         var startRes = await http.PostAsJsonAsync("/api/ci/scans", new ScanRequest
         {
             Url = options.Url,
@@ -166,7 +173,8 @@ public static class Program
             Repository = options.Repository,
             Branch = options.Branch,
             PrNumber = options.PrNumber,
-            CommitSha = options.CommitSha
+            CommitSha = options.CommitSha,
+            Auth = authConfig
         }, JsonOptions, ct);
 
         if (!startRes.IsSuccessStatusCode)
@@ -254,6 +262,15 @@ public static class Program
         var score = gate.Scan.Result?.Score ?? 0;
         var summary = gate.Summary;
         Console.WriteLine($"Result: status={gate.Scan.Status}, score={score}/100, violations={summary?.TotalViolations ?? 0} (critical={summary?.Critical ?? 0}, serious={summary?.Serious ?? 0}, moderate={summary?.Moderate ?? 0}, minor={summary?.Minor ?? 0})");
+
+        if (gate.Scan.Result?.AuthWallDetected == true)
+        {
+            Console.WriteLine($"Auth Wall Notice: {gate.Scan.Result.AuthWallReason}");
+        }
+        else if (!string.IsNullOrWhiteSpace(gate.Scan.Result?.AuthenticatedModeUsed))
+        {
+            Console.WriteLine($"Authenticated Mode: {gate.Scan.Result.AuthenticatedModeUsed}");
+        }
 
         if (gate.Policy != null)
         {

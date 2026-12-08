@@ -1,7 +1,21 @@
+export interface ScanAuthConfig {
+  type?: 'none' | 'form' | 'bearer' | 'cookie' | 'storageState';
+  loginUrl?: string;
+  username?: string;
+  password?: string;
+  usernameSelector?: string;
+  passwordSelector?: string;
+  submitSelector?: string;
+  bearerToken?: string;
+  cookieHeader?: string;
+  storageStateJson?: string;
+}
+
 export interface ScanRequest {
   url: string;
   maxPages?: number;
   standard?: string;
+  auth?: ScanAuthConfig;
 }
 
 export interface ScanProgress {
@@ -70,6 +84,11 @@ export interface ScanResult {
   metadata: PageMetadata;
   scanDurationSeconds: number;
   scannedPages?: PageScanSummary[];
+  authWallDetected?: boolean;
+  authWallReason?: string;
+  redirectedToLoginCount?: number;
+  skippedDuplicatePagesCount?: number;
+  authenticatedModeUsed?: string;
 }
 
 export interface Violation {

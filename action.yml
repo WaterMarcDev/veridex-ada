@@ -53,6 +53,46 @@ inputs:
     description: "Output JSON result path"
     required: false
     default: "veridex-scan-result.json"
+  auth-type:
+    description: "Optional authentication mode for protected routes (none, form, bearer, cookie, storageState)"
+    required: false
+    default: ""
+  login-url:
+    description: "Optional login page URL when using form auth"
+    required: false
+    default: ""
+  login-user:
+    description: "Username or email for form login auth (pass via GitHub Secrets)"
+    required: false
+    default: ""
+  login-password:
+    description: "Password for form login auth (pass via GitHub Secrets)"
+    required: false
+    default: ""
+  username-selector:
+    description: "Optional custom CSS selector for the username/email input"
+    required: false
+    default: ""
+  password-selector:
+    description: "Optional custom CSS selector for the password input"
+    required: false
+    default: ""
+  submit-selector:
+    description: "Optional custom CSS selector for the login submit button"
+    required: false
+    default: ""
+  bearer-token:
+    description: "Optional Bearer token for API/SPA authorization (pass via GitHub Secrets)"
+    required: false
+    default: ""
+  cookie:
+    description: "Optional Cookie header string for session auth (pass via GitHub Secrets)"
+    required: false
+    default: ""
+  storage-state:
+    description: "Optional path to Playwright storageState.json file generated before running the audit"
+    required: false
+    default: ""
 
 outputs:
   passed:
@@ -106,6 +146,16 @@ runs:
         INPUT_VERIDEX_API_URL: ${{ inputs.veridex-api-url }}
         INPUT_VERIDEX_API_KEY: ${{ inputs.veridex-api-key }}
         INPUT_RESULT_FILE: ${{ inputs.result-file }}
+        INPUT_AUTH_TYPE: ${{ inputs.auth-type }}
+        INPUT_LOGIN_URL: ${{ inputs.login-url }}
+        INPUT_LOGIN_USER: ${{ inputs.login-user }}
+        INPUT_LOGIN_PASSWORD: ${{ inputs.login-password }}
+        INPUT_USERNAME_SELECTOR: ${{ inputs.username-selector }}
+        INPUT_PASSWORD_SELECTOR: ${{ inputs.password-selector }}
+        INPUT_SUBMIT_SELECTOR: ${{ inputs.submit-selector }}
+        INPUT_BEARER_TOKEN: ${{ inputs.bearer-token }}
+        INPUT_COOKIE: ${{ inputs.cookie }}
+        INPUT_STORAGE_STATE: ${{ inputs.storage-state }}
         VERIDEX_PR_NUMBER: ${{ github.event.pull_request.number }}
       run: |
         dotnet "${{ github.action_path }}/veridex_ada_server/src/VeridexAda.Cli/bin/Release/net10.0/VeridexAda.Cli.dll"
@@ -138,6 +188,10 @@ runs:
             ? `\n- **Reports:** [PDF Report](${apiBase}/api/Scans/${scan.id}/report.pdf) | [CSV Export](${apiBase}/api/Scans/${scan.id}/report.csv)`
             : '';
 
+          const authNotice = scan.result?.authWallDetected
+            ? `- **Auth Wall Notice:** ${scan.result.authWallReason || 'Protected routes redirected to login; configure test auth inputs for full coverage.'}`
+            : (scan.result?.authenticatedModeUsed ? `- **Auth Mode:** \`${scan.result.authenticatedModeUsed}\`` : '');
+
           const body = [
             marker,
             `## VeriDex ADA Compliance Report — **${statusLabel}**`,
@@ -146,9 +200,10 @@ runs:
             `- **Standard:** \`${scan.result?.standard || 'all'}\``,
             `- **Score:** **${scan.result?.score ?? 'N/A'}/100** (Min required: \`${policy.minScore ?? '-'}\`)`,
             `- **Severity Breakdown:** Critical: \`${summary.critical ?? 0}\` | Serious: \`${summary.serious ?? 0}\` | Moderate: \`${summary.moderate ?? 0}\` | Minor: \`${summary.minor ?? 0}\`${reportLinks}`,
+            authNotice,
             reasons ? `\n### Policy Gate Failures\n${reasons}` : '',
             topIssues ? `\n### Top Violations\n| Impact | Rule | Nodes | Remediation |\n|---|---|---|---|\n${topIssues}` : '\n_No automated violations detected._'
-          ].join('\n');
+          ].filter(line => line !== '').join('\n');
 
           const { data: comments } = await github.rest.issues.listComments({
             owner: context.repo.owner,

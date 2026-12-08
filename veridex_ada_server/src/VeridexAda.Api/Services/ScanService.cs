@@ -1,3 +1,4 @@
+using System.Text.Json;
 using VeridexAda.Api.Contracts;
 using VeridexAda.Api.Scanning;
 using VeridexAda.Api.Security;
@@ -31,8 +32,10 @@ public class ScanService
         string? userId = null,
         string? userEmail = null,
         CancellationToken cancellationToken = default,
-        CiMetadata? ciMetadata = null)
+        CiMetadata? ciMetadata = null,
+        ScanAuthConfig? auth = null)
     {
+        ValidateAuthConfig(auth, allowPrivateNetworks: false);
         var scanId = Guid.NewGuid().ToString();
         var clampedPages = Math.Clamp(maxPages, 1, 50);
         var normalizedUrl = UrlValidator.NormalizeUrl(url);
@@ -64,7 +67,8 @@ public class ScanService
         });
 
         // Detached from HttpContext.RequestAborted so client disconnect/navigation cannot cancel the scan.
-        _ = Task.Run(async () => await ExecuteScanAsync(entity));
+        // Credentials in `auth` stay strictly in-memory for this run and are never persisted to storage.
+        _ = Task.Run(async () => await ExecuteScanAsync(entity, auth));
 
         return MapToResponse(entity);
     }
@@ -106,7 +110,7 @@ public class ScanService
         return MapToResponse(entity);
     }
 
-    private async Task ExecuteScanAsync(ScanEntity entity)
+    private async Task ExecuteScanAsync(ScanEntity entity, ScanAuthConfig? auth = null)
     {
         var scanId = entity.Id;
         using var scanTimeoutCts = new CancellationTokenSource(TimeSpan.FromMinutes(10));
@@ -125,7 +129,9 @@ public class ScanService
                 entity.MaxPages,
                 entity.Standard,
                 scanTimeoutCts.Token,
-                progressReporter);
+                progressReporter,
+                allowPrivateNetworks: false,
+                auth: auth);
 
             entity.Status = "completed";
             entity.CompletedAt = DateTime.UtcNow;
@@ -315,6 +321,71 @@ public class ScanService
             SeriousCount = summary.Serious,
             FailureReasons = reasons
         };
+    }
+
+    public static void ValidateAuthConfig(ScanAuthConfig? auth, bool allowPrivateNetworks = false)
+    {
+        if (auth == null)
+        {
+            return;
+        }
+
+        var mode = AuthWallHelper.NormalizeAuthMode(auth.Type);
+        switch (mode)
+        {
+            case null:
+                return;
+
+            case "form":
+                if (string.IsNullOrWhiteSpace(auth.Username) || string.IsNullOrWhiteSpace(auth.Password))
+                {
+                    throw new ArgumentException("Form login authentication requires both a username/email and password.");
+                }
+
+                if (!string.IsNullOrWhiteSpace(auth.LoginUrl))
+                {
+                    var loginUrlValidation = UrlValidator.ValidateUrl(auth.LoginUrl, allowPrivateNetworks);
+                    if (!loginUrlValidation.IsValid)
+                    {
+                        throw new ArgumentException($"Invalid login URL: {loginUrlValidation.ErrorMessage}");
+                    }
+                }
+                return;
+
+            case "bearer":
+                if (string.IsNullOrWhiteSpace(auth.BearerToken))
+                {
+                    throw new ArgumentException("Bearer authentication requires a non-empty bearer token.");
+                }
+                return;
+
+            case "cookie":
+                if (string.IsNullOrWhiteSpace(auth.CookieHeader))
+                {
+                    throw new ArgumentException("Cookie authentication requires a non-empty cookie header string.");
+                }
+                return;
+
+            case "storageState":
+                if (string.IsNullOrWhiteSpace(auth.StorageStateJson))
+                {
+                    throw new ArgumentException("StorageState authentication requires non-empty Playwright storageState JSON.");
+                }
+
+                try
+                {
+                    using var doc = JsonDocument.Parse(auth.StorageStateJson);
+                    if (doc.RootElement.ValueKind != JsonValueKind.Object)
+                    {
+                        throw new ArgumentException("Playwright storageState must be a JSON object.");
+                    }
+                }
+                catch (JsonException)
+                {
+                    throw new ArgumentException("Invalid Playwright storageState JSON.");
+                }
+                return;
+        }
     }
 
     private static CiMetadata? NormalizeCiMetadata(CiMetadata? metadata)

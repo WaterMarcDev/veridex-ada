@@ -495,6 +495,37 @@ public class PdfReportGenerator
       display: block;
       margin-bottom: 4px;
     }
+
+    .auth-warning-callout {
+      background: #fffbeb;
+      border: 1px solid #fcd34d;
+      border-left: 4px solid #d97706;
+      border-radius: 6px;
+      padding: 12px 16px;
+      margin-bottom: 18px;
+      font-size: 11px;
+      color: #78350f;
+    }
+
+    .auth-warning-callout strong {
+      display: block;
+      font-size: 12px;
+      color: #92400e;
+      margin-bottom: 4px;
+    }
+
+    .auth-verified-pill {
+      display: inline-block;
+      margin-left: 6px;
+      padding: 2px 7px;
+      border-radius: 4px;
+      background: #ecfdf5;
+      border: 1px solid #a7f3d0;
+      color: #065f46;
+      font-size: 10px;
+      font-weight: 700;
+      text-transform: uppercase;
+    }
   </style>");
         sb.AppendLine("</head>");
         sb.AppendLine("<body>");
@@ -530,13 +561,31 @@ public class PdfReportGenerator
         sb.AppendLine("    </div>");
         sb.AppendLine("    <div class=\"meta-group\">");
         sb.AppendLine("      <dt>Audit Scope</dt>");
-        sb.AppendLine($"      <dd>{(isMultiPage ? $"Site-Wide Crawl ({totalPages} Pages)" : "Single Page Audit")}</dd>");
+        var scopeLabel = isMultiPage ? $"Site-Wide Crawl ({totalPages} Pages)" : "Single Page Audit";
+        var authPill = !string.IsNullOrWhiteSpace(result.AuthenticatedModeUsed)
+            ? $" <span class=\"auth-verified-pill\">Authenticated: {WebUtility.HtmlEncode(result.AuthenticatedModeUsed)}</span>"
+            : string.Empty;
+        sb.AppendLine($"      <dd>{scopeLabel}{authPill}</dd>");
         sb.AppendLine("    </div>");
         sb.AppendLine("    <div class=\"meta-group\">");
         sb.AppendLine("      <dt>Engine & Runtime</dt>");
         sb.AppendLine("      <dd>Chromium + axe-core</dd>");
         sb.AppendLine("    </div>");
         sb.AppendLine("  </div>");
+
+        if (result.AuthWallDetected)
+        {
+            var reasonText = !string.IsNullOrWhiteSpace(result.AuthWallReason)
+                ? result.AuthWallReason
+                : "One or more protected routes redirected to an authentication screen. Re-run with test credentials, session cookie, or Playwright storageState for full coverage.";
+            var dedupDetail = result.SkippedDuplicatePagesCount > 0
+                ? $" Deduplicated {result.SkippedDuplicatePagesCount} redundant redirect(s) to the login screen."
+                : string.Empty;
+            sb.AppendLine("  <div class=\"auth-warning-callout no-break\">");
+            sb.AppendLine("    <strong>Authentication Wall Detected — Partial Crawl Coverage</strong>");
+            sb.AppendLine($"    <div>{WebUtility.HtmlEncode(reasonText + dedupDetail)}</div>");
+            sb.AppendLine("  </div>");
+        }
 
         // Scorecard Hero
         sb.AppendLine("  <div class=\"scorecard-hero no-break\">");

@@ -20,6 +20,16 @@ public record CiCliOptions
     public string? CommitSha { get; init; }
     public string OutputPath { get; init; } = "veridex-scan-result.json";
     public int TimeoutSeconds { get; init; } = 300;
+    public string? AuthType { get; init; }
+    public string? LoginUrl { get; init; }
+    public string? LoginUser { get; init; }
+    public string? LoginPassword { get; init; }
+    public string? UsernameSelector { get; init; }
+    public string? PasswordSelector { get; init; }
+    public string? SubmitSelector { get; init; }
+    public string? BearerToken { get; init; }
+    public string? CookieHeader { get; init; }
+    public string? StorageStatePath { get; init; }
 
     public string ResolveEffectiveMode()
     {
@@ -146,7 +156,59 @@ public record CiCliOptions
             PrNumber = PickInt("pr", "VERIDEX_PR_NUMBER"),
             CommitSha = Pick("sha", "GITHUB_SHA"),
             OutputPath = Pick("output", "VERIDEX_OUTPUT", "INPUT_RESULT_FILE") ?? "veridex-scan-result.json",
-            TimeoutSeconds = Math.Clamp(PickInt("timeout-seconds", "VERIDEX_TIMEOUT_SECONDS") ?? 300, 15, 1800)
+            TimeoutSeconds = Math.Clamp(PickInt("timeout-seconds", "VERIDEX_TIMEOUT_SECONDS") ?? 300, 15, 1800),
+            AuthType = Pick("auth-type", "VERIDEX_AUTH_TYPE", "INPUT_AUTH_TYPE"),
+            LoginUrl = Pick("login-url", "VERIDEX_LOGIN_URL", "INPUT_LOGIN_URL"),
+            LoginUser = Pick("login-user", "VERIDEX_LOGIN_USER", "INPUT_LOGIN_USER"),
+            LoginPassword = Pick("login-password", "VERIDEX_LOGIN_PASSWORD", "INPUT_LOGIN_PASSWORD"),
+            UsernameSelector = Pick("username-selector", "VERIDEX_USERNAME_SELECTOR", "INPUT_USERNAME_SELECTOR"),
+            PasswordSelector = Pick("password-selector", "VERIDEX_PASSWORD_SELECTOR", "INPUT_PASSWORD_SELECTOR"),
+            SubmitSelector = Pick("submit-selector", "VERIDEX_SUBMIT_SELECTOR", "INPUT_SUBMIT_SELECTOR"),
+            BearerToken = Pick("bearer-token", "VERIDEX_BEARER_TOKEN", "INPUT_BEARER_TOKEN"),
+            CookieHeader = Pick("cookie", "VERIDEX_COOKIE", "INPUT_COOKIE"),
+            StorageStatePath = Pick("storage-state", "VERIDEX_STORAGE_STATE", "INPUT_STORAGE_STATE")
+        };
+    }
+
+    public VeridexAda.Api.Contracts.ScanAuthConfig? BuildAuthConfig()
+    {
+        var inferredType = AuthType;
+        if (string.IsNullOrWhiteSpace(inferredType))
+        {
+            if (!string.IsNullOrWhiteSpace(StorageStatePath)) inferredType = "storageState";
+            else if (!string.IsNullOrWhiteSpace(BearerToken)) inferredType = "bearer";
+            else if (!string.IsNullOrWhiteSpace(CookieHeader)) inferredType = "cookie";
+            else if (!string.IsNullOrWhiteSpace(LoginUser) || !string.IsNullOrWhiteSpace(LoginPassword)) inferredType = "form";
+        }
+
+        var normalizedMode = AuthWallHelper.NormalizeAuthMode(inferredType);
+        if (normalizedMode == null)
+        {
+            return null;
+        }
+
+        string? storageStateJson = null;
+        if (normalizedMode == "storageState")
+        {
+            if (string.IsNullOrWhiteSpace(StorageStatePath) || !File.Exists(StorageStatePath))
+            {
+                throw new FileNotFoundException($"Playwright storageState file not found: {StorageStatePath}");
+            }
+            storageStateJson = File.ReadAllText(StorageStatePath);
+        }
+
+        return new VeridexAda.Api.Contracts.ScanAuthConfig
+        {
+            Type = normalizedMode,
+            LoginUrl = LoginUrl,
+            Username = LoginUser,
+            Password = LoginPassword,
+            UsernameSelector = UsernameSelector,
+            PasswordSelector = PasswordSelector,
+            SubmitSelector = SubmitSelector,
+            BearerToken = BearerToken,
+            CookieHeader = CookieHeader,
+            StorageStateJson = storageStateJson
         };
     }
 }

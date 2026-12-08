@@ -95,15 +95,34 @@
         </div>
 
         <div v-else-if="scan.result" class="results">
+          <div v-if="scan.result.authWallDetected" class="auth-wall-banner" role="status">
+            <div class="auth-wall-body">
+              <div class="auth-wall-title">Authentication Wall Detected — Protected Pages Skipped</div>
+              <p class="auth-wall-text">
+                {{ scan.result.authWallReason || 'One or more protected pages redirected to a login screen and were deduplicated to avoid skewed accessibility metrics.' }}
+              </p>
+              <div v-if="(scan.result.redirectedToLoginCount ?? 0) > 0 || (scan.result.skippedDuplicatePagesCount ?? 0) > 0" class="auth-wall-counts">
+                <span v-if="scan.result.redirectedToLoginCount">Redirected routes: {{ scan.result.redirectedToLoginCount }}</span>
+                <span v-if="scan.result.skippedDuplicatePagesCount">Duplicate login audits skipped: {{ scan.result.skippedDuplicatePagesCount }}</span>
+              </div>
+            </div>
+            <router-link :to="reAuditWithAuthLocation" class="btn btn-primary auth-wall-cta">
+              Enter Test Credentials &amp; Re-Scan
+            </router-link>
+          </div>
+
           <div class="score-card">
             <div class="score-circle" :class="scoreClass">
               <div class="score-value">{{ scan.result.score }}</div>
               <div class="score-label">{{ isMultiPage ? 'Avg Score' : 'Score' }}</div>
             </div>
             <div class="score-info">
-              <div v-if="isMultiPage" class="scope-indicator">
-                <span class="scope-pill">Site-Wide Crawl</span>
-                <span class="scope-count">{{ scan.result.scannedPages?.length }} Pages Audited</span>
+              <div v-if="isMultiPage || scan.result.authenticatedModeUsed" class="scope-indicator">
+                <span v-if="isMultiPage" class="scope-pill">Site-Wide Crawl</span>
+                <span v-if="isMultiPage" class="scope-count">{{ scan.result.scannedPages?.length }} Pages Audited</span>
+                <span v-if="scan.result.authenticatedModeUsed" class="auth-mode-pill">
+                  Authenticated ({{ scan.result.authenticatedModeUsed }})
+                </span>
               </div>
               <p class="score-description">{{ scoreDescription }}</p>
               <p class="score-disclaimer">
@@ -355,6 +374,16 @@ async function downloadPdf() {
 const isMultiPage = computed(() => {
   return (scan.value?.result?.scannedPages?.length ?? 0) > 1;
 });
+
+const reAuditWithAuthLocation = computed(() => ({
+  path: '/audit',
+  query: {
+    url: scan.value?.url || '',
+    maxPages: (scan.value?.result?.scannedPages?.length ?? 1) > 1 ? '50' : '1',
+    standard: scan.value?.result?.standard || 'wcag21aa',
+    openAuth: '1'
+  }
+}));
 
 function getScoreClass(score: number): string {
   if (score >= 90) return 'score-excellent';
@@ -1277,5 +1306,63 @@ onUnmounted(stopPolling);
   .violation-card {
     padding: 1.25rem 1rem;
   }
+}
+
+.auth-wall-banner {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem 1.25rem;
+  padding: 1.1rem 1.25rem;
+  margin-bottom: 1.5rem;
+  border-radius: 0.75rem;
+  background: rgba(217, 119, 6, 0.11);
+  border: 1px solid rgba(217, 119, 6, 0.4);
+  border-left: 4px solid #d97706;
+}
+
+.auth-wall-body {
+  flex: 1 1 320px;
+}
+
+.auth-wall-title {
+  font-size: 0.98rem;
+  font-weight: 700;
+  color: var(--color-text-white);
+  margin-bottom: 0.25rem;
+}
+
+.auth-wall-text {
+  margin: 0;
+  font-size: 0.875rem;
+  line-height: 1.5;
+  color: var(--color-text-body);
+}
+
+.auth-wall-counts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem 1.25rem;
+  margin-top: 0.45rem;
+  font-size: 0.78rem;
+  font-family: var(--font-mono);
+  color: var(--color-text-muted);
+}
+
+.auth-wall-cta {
+  white-space: nowrap;
+}
+
+.auth-mode-pill {
+  font-size: 0.74rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  padding: 0.2rem 0.6rem;
+  border-radius: 9999px;
+  background: rgba(16, 185, 129, 0.14);
+  border: 1px solid rgba(16, 185, 129, 0.38);
+  color: var(--color-text-white);
 }
 </style>

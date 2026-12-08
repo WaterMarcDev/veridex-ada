@@ -47,4 +47,46 @@ public class CiCliOptionsTests
 
         opts.ResolveEffectiveMode().Should().Be("remote");
     }
+
+    [Fact]
+    public void ParseAndBuildAuthConfig_ShouldReadFormAndStorageStateOptions()
+    {
+        var opts = CiCliOptions.Parse(new[]
+        {
+            "--url", "https://app.example.com",
+            "--login-url", "https://app.example.com/login",
+            "--login-user", "qa@example.com",
+            "--login-password", "s3cr3t"
+        });
+
+        var auth = opts.BuildAuthConfig();
+        auth.Should().NotBeNull();
+        auth!.Type.Should().Be("form");
+        auth.LoginUrl.Should().Be("https://app.example.com/login");
+        auth.Username.Should().Be("qa@example.com");
+        auth.Password.Should().Be("s3cr3t");
+
+        var tempState = Path.Combine(Path.GetTempPath(), $"veridex_state_{Guid.NewGuid():N}.json");
+        try
+        {
+            File.WriteAllText(tempState, """{"cookies":[],"origins":[]}""");
+            var storageOpts = CiCliOptions.Parse(new[]
+            {
+                "--url", "https://app.example.com",
+                "--storage-state", tempState
+            });
+
+            var storageAuth = storageOpts.BuildAuthConfig();
+            storageAuth.Should().NotBeNull();
+            storageAuth!.Type.Should().Be("storageState");
+            storageAuth.StorageStateJson.Should().Contain("cookies");
+        }
+        finally
+        {
+            if (File.Exists(tempState))
+            {
+                File.Delete(tempState);
+            }
+        }
+    }
 }

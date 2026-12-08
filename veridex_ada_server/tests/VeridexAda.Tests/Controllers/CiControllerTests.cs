@@ -333,4 +333,76 @@ public class CiControllerTests : IDisposable
         request.Headers.Add("X-Api-Key", apiKey);
         return request;
     }
+
+    [Fact]
+    public async Task CreateCiScan_WithIncompleteFormAuth_ShouldReturnBadRequest()
+    {
+        using var client = _factory.CreateClient();
+        var apiKey = await IssueTestKeyAsync(client, "auth-validation-repo");
+
+        var req = new HttpRequestMessage(HttpMethod.Post, "/api/ci/scans")
+        {
+            Content = JsonContent.Create(new ScanRequest
+            {
+                Url = "https://example.com",
+                MaxPages = 3,
+                Standard = "wcag21aa",
+                Auth = new ScanAuthConfig
+                {
+                    Type = "form",
+                    Username = "qa@example.com"
+                    // Intentionally missing Password
+                }
+            })
+        };
+        req.Headers.Add("X-Api-Key", apiKey);
+
+        var res = await client.SendAsync(req);
+        res.StatusCode.Should().Be(HttpStatusCode.BadRequest);
+    }
+
+    [Fact]
+    public async Task IngestScan_ShouldPreserveAuthWallDiagnostics()
+    {
+        using var client = _factory.CreateClient();
+        var apiKey = await IssueTestKeyAsync(client, "auth-wall-ingest-repo");
+
+        var req = new HttpRequestMessage(HttpMethod.Post, "/api/ci/ingest")
+        {
+            Content = JsonContent.Create(new CiIngestRequest
+            {
+                Url = "https://app.example.com/dashboard",
+                Standard = "wcag21aa",
+                MaxPages = 5,
+                Result = new ScanResult
+                {
+                    Score = 95,
+                    ScoringVersion = "1.0",
+                    Standard = "wcag21aa",
+                    ViolationCount = 0,
+                    PassCount = 12,
+                    IncompleteCount = 0,
+                    AuthWallDetected = true,
+                    AuthWallReason = "3 route(s) redirected to the login page.",
+                    RedirectedToLoginCount = 3,
+                    SkippedDuplicatePagesCount = 2,
+                    Violations = new List<Violation>(),
+                    Passes = new List<Pass>(),
+                    Incomplete = new List<Incomplete>(),
+                    Metadata = new PageMetadata { Title = "Sign In", Url = "https://app.example.com/login", ScannedAt = DateTime.UtcNow },
+                    ScanDurationSeconds = 1.1
+                }
+            })
+        };
+        req.Headers.Add("X-Api-Key", apiKey);
+
+        var res = await client.SendAsync(req);
+        res.StatusCode.Should().Be(HttpStatusCode.Created);
+
+        var payload = await res.Content.ReadFromJsonAsync<CiScanGateResponse>();
+        payload!.Scan.Result!.AuthWallDetected.Should().BeTrue();
+        payload.Scan.Result.AuthWallReason.Should().Contain("redirected to the login page");
+        payload.Scan.Result.RedirectedToLoginCount.Should().Be(3);
+        payload.Scan.Result.SkippedDuplicatePagesCount.Should().Be(2);
+    }
 }

@@ -40,6 +40,11 @@ public record ScanResult
     public required PageMetadata Metadata { get; init; }
     public required double ScanDurationSeconds { get; init; }
     public List<PageScanSummary>? ScannedPages { get; init; }
+    public bool AuthWallDetected { get; init; }
+    public string? AuthWallReason { get; init; }
+    public int RedirectedToLoginCount { get; init; }
+    public int SkippedDuplicatePagesCount { get; init; }
+    public string? AuthenticatedModeUsed { get; init; }
 }
 
 public record PageScanSummary
